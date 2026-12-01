@@ -811,6 +811,8 @@ def _sympy_builders() -> dict[str, Callable[..., Any]]:
         "square": lambda x: x**2,
         "cube": lambda x: x**3,
         "exp": sympy.exp,
+        "sin": sympy.sin,
+        "cos": sympy.cos,
         "exp_scaled": lambda x, a: sympy.exp(a * x),
         "pow": lambda x, a: x**a,
         "inv_shift": lambda x, a: 1 / (x + a),

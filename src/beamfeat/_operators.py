@@ -222,6 +222,32 @@ register_operator(
 )
 
 
+# sin and cos take an angle in radians and are off by default. A phase needs no
+# constant of its own: cos(x + c) = cos(c)*cos(x) - sin(c)*sin(x), so the linear
+# model's coefficients on cos(x) and sin(x) carry it.
+
+register_operator(
+    OperatorSpec(
+        name="sin",
+        arity=1,
+        fn=lambda x: np.sin(x),
+        formula=lambda x: f"sin({x})",
+        unit_fn=_dimensionless_unit("sin"),
+    )
+)
+
+
+register_operator(
+    OperatorSpec(
+        name="cos",
+        arity=1,
+        fn=lambda x: np.cos(x),
+        formula=lambda x: f"cos({x})",
+        unit_fn=_dimensionless_unit("cos"),
+    )
+)
+
+
 # Parametric unary operators ------------------------------------------------ #
 #
 # Each carries one constant, fitted to the data by beamfeat.parametric when

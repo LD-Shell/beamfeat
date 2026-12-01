@@ -130,7 +130,8 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         target_fdr: Nominal false discovery rate for the selector.
         unary_ops: Unary operators to apply. ``"sign"``, off by default, adds
             switches at zero, such as ``x2*sign(x0)`` for a target whose
-            slope in ``x2`` changes sign with ``x0``.
+            slope in ``x2`` changes sign with ``x0``. ``"sin"`` and ``"cos"``,
+            off by default, take an angle in radians, such as ``x0*x1*sin(x2)``.
         binary_ops: Binary operators to apply.
         redundancy_threshold: Absolute correlation at or above which a
             candidate is treated as a duplicate.
