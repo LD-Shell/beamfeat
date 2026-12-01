@@ -1,4 +1,4 @@
-"""Release comparison: beamfeat 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0 and 0.8.0, and their options.
+"""Release comparison: beamfeat 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.8.0 and 0.8.2, and their options.
 
 The same rows, splits and seeds go through whichever beamfeat the running
 interpreter has. Data come from the repository's benchmark scripts
@@ -83,6 +83,13 @@ CONFIGS = {
         # The opt-in switches: at zero, and at a fitted threshold.
         "sign": {"unary_ops": ("log", "sqrt", "reciprocal", "square", "abs", "sign")},
         "sign_shift": {"fitted_ops": ("exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift")},
+    },
+    "0.8.2": {
+        # The same fits as 0.8.0's default: sin and cos are off by default.
+        "default": {},
+        # sin and cos on every expression; angle_columns, which applies them to
+        # named columns only, has its own study in benchmarks/angles/.
+        "sin_cos": {"unary_ops": ("log", "sqrt", "reciprocal", "square", "abs", "sin", "cos")},
     },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "alpha_conditional", "residual_slots", "residual_alpha"}
