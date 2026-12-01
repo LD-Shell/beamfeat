@@ -106,6 +106,21 @@ class _Rows(NamedTuple):
     fell_back_to_screened: bool
 
 
+def _check_angle_entries(angle_columns: Any) -> None:
+    """Reject an ``angle_columns`` that is one string, or has an entry that is neither a position nor a name.
+
+    Whether each entry names an input column is checked at fit time, against
+    the columns of ``X`` (``_BeamFeatBase._angle_names``).
+    """
+    if angle_columns is None:
+        return
+    if isinstance(angle_columns, str):
+        raise TypeError(f"angle_columns takes a sequence of columns, not one string: {angle_columns!r}")
+    for column in angle_columns:
+        if isinstance(column, bool) or not isinstance(column, (numbers.Integral, str)):
+            raise TypeError(f"angle_columns entries are column positions or names, got {column!r}")
+
+
 class _BeamFeatBase(_EquationsMixin, BaseEstimator):
     """Shared fitting machinery for the beamfeat estimators.
 
@@ -144,6 +159,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
+        angle_columns: Sequence[int | str] | None = None,
     ) -> None:
         self.scorer = scorer
         self.selector = selector
@@ -173,6 +189,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self.max_search_rows = max_search_rows
         self.input_test = input_test
         self.parsimony_alpha = parsimony_alpha
+        self.angle_columns = angle_columns
 
     # -- fitting ------------------------------------------------------------ #
 
@@ -332,6 +349,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 "input_test=True tests the inputs of the screened terms, and selector=None "
                 "runs no screen; pass a selector or input_test=False"
             )
+        _check_angle_entries(self.angle_columns)
 
     def _make_selector(self, warn: bool = False) -> Selector:
         """Build the configured selector.
@@ -824,6 +842,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             fitted_ops=self.fitted_ops,
             magnitude_slots=self._magnitude_slots(),
             residual_slots=self.residual_slots,
+            angle_columns=self._angle_names(feature_names),
         )
         search_result = search.run(search_data, y[sample], units=units)
         self.search_result_ = search_result
@@ -1258,6 +1277,28 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if names is not None:
             return [str(name) for name in names]
         return [f"x{index}" for index in range(n_features)]
+
+    def _angle_names(self, feature_names: Sequence[str]) -> tuple[str, ...]:
+        """The columns ``angle_columns`` names, as input names, in its order.
+
+        An entry is a column's position or its name (``_validate_params`` has
+        checked that each is one or the other). ``None`` or an empty sequence
+        names none.
+
+        Raises:
+            ValueError: If an entry names no input column.
+        """
+        names: list[str] = []
+        for column in () if self.angle_columns is None else self.angle_columns:
+            if isinstance(column, str):
+                if column not in feature_names:
+                    raise ValueError(f"angle_columns: no input column is named {column!r}")
+                names.append(column)
+            elif not 0 <= column < len(feature_names):
+                raise ValueError(f"angle_columns: position {column} is outside the {len(feature_names)} input columns")
+            else:
+                names.append(feature_names[column])
+        return tuple(dict.fromkeys(names))
 
     # -- transform ---------------------------------------------------------- #
 

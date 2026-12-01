@@ -25,6 +25,7 @@ leak.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -131,7 +132,9 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         unary_ops: Unary operators to apply. ``"sign"``, off by default, adds
             switches at zero, such as ``x2*sign(x0)`` for a target whose
             slope in ``x2`` changes sign with ``x0``. ``"sin"`` and ``"cos"``,
-            off by default, take an angle in radians, such as ``x0*x1*sin(x2)``.
+            off by default, take an angle in radians; listed here they apply
+            to every expression, while ``angle_columns`` applies them to the
+            columns it names only.
         binary_ops: Binary operators to apply.
         redundancy_threshold: Absolute correlation at or above which a
             candidate is treated as a duplicate.
@@ -329,6 +332,15 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             its guarantee is unchanged. What a sample can cost is a weak
             term: ranked on fewer rows, it can be cut before the screen
             tests it.
+        angle_columns: Input columns that are angles in radians, by
+            position or name, or ``None`` (default) for none. Each named
+            column also gets ``sin`` and ``cos`` among its transforms, so
+            laws such as ``x0*x1*sin(x2)`` are within reach; no other column
+            or expression does unless ``unary_ops`` lists them. Convert
+            degrees to radians first: a named column with a value beyond 2π
+            in absolute value draws a warning that it is likely in degrees.
+            ``sin`` and ``cos`` need a dimensionless operand, so with
+            ``units``, give a named column ``"rad"`` or ``"dimensionless"``.
 
     Attributes:
         features_: Selected :class:`~beamfeat.expression.Node` expressions.
@@ -430,6 +442,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
+        angle_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -460,6 +473,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             parsimony_alpha=parsimony_alpha,
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
+            angle_columns=angle_columns,
         )
         self.problem_type = problem_type
 
@@ -562,6 +576,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
+        angle_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -592,6 +607,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             parsimony_alpha=parsimony_alpha,
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
+            angle_columns=angle_columns,
         )
         self.alpha = alpha
 
@@ -823,6 +839,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
+        angle_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -853,6 +870,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             parsimony_alpha=parsimony_alpha,
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
+            angle_columns=angle_columns,
         )
         self.C = C
 

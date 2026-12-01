@@ -62,6 +62,7 @@ import logging
 import math
 import numbers
 import time
+import warnings
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
@@ -81,6 +82,7 @@ from beamfeat.expression import (
     UnitError,
     UnitRegistryError,
     combine,
+    leaf,
     parametric_operators,
     transform,
 )
@@ -125,6 +127,12 @@ DEFAULT_BINARY = ("mul", "div", "add", "sub")
 # The estimators' default fitted_ops: every built-in parametric operator but
 # sign_shift, which is opt-in. BeamSearch itself defaults to none.
 DEFAULT_FITTED = ("exp_scaled", "pow", "inv_shift", "log_shift")
+#: Applied to the input columns named in ``angle_columns``, and to no other
+#: expression unless ``unary_ops`` lists them too.
+ANGLE_OPS = ("sin", "cos")
+#: Largest absolute value a column named in ``angle_columns`` takes before
+#: :meth:`BeamSearch.run` warns that it may be in degrees: one full turn.
+ANGLE_LIMIT = 2 * math.pi
 
 # Candidate values held per chunk when ``chunk_size`` is not given. Peak memory
 # while a depth is scored is a few times this per worker, however many
@@ -452,6 +460,12 @@ class BeamSearch:
             :data:`RESIDUAL_ROWS` of them (fewer on a wide table, so that
             the candidate values stay within :data:`RESIDUAL_BYTES`, but at
             least :data:`MAGNITUDE_ROWS`), that many evenly spaced.
+        angle_columns: Input columns that are angles in radians. Each also
+            gets :data:`ANGLE_OPS` (sin and cos) among its transforms; no
+            other expression does unless ``unary_ops`` lists them. Empty by
+            default. :meth:`run` raises if one is not in the data, and warns
+            if one has a value beyond 2π in absolute value, as it is then
+            likely in degrees.
 
     Attributes:
         result_: :class:`SearchResult` from the most recent :meth:`run`.
@@ -477,6 +491,7 @@ class BeamSearch:
         fitted_ops: Sequence[str] = (),
         magnitude_slots: int = 0,
         residual_slots: int = 0,
+        angle_columns: Sequence[str] = (),
     ) -> None:
         if max_depth < 0:
             raise ValueError(f"max_depth must be non-negative, got {max_depth}")
@@ -561,6 +576,7 @@ class BeamSearch:
         self.fitted_ops = fitted_ops
         self.magnitude_slots = int(magnitude_slots)
         self.residual_slots = int(residual_slots)
+        self.angle_columns = _check_angle_columns(angle_columns)
 
         self.result_: SearchResult | None = None
 
@@ -592,7 +608,7 @@ class BeamSearch:
         rejected: set[Node] = set()
 
         for node in beam:
-            for op in self.unary_ops:
+            for op in self._unary_for(node):
                 if len(candidates) >= ceiling:
                     return candidates, n_unit_rejected, len(rejected)
                 try:
@@ -633,6 +649,42 @@ class BeamSearch:
                         candidates.append(candidate)
 
         return candidates, n_unit_rejected, len(rejected)
+
+    def _unary_for(self, node: Node) -> tuple[str, ...]:
+        """The unary operators applied to ``node``.
+
+        ``unary_ops``, and :data:`ANGLE_OPS` as well when ``node`` is an input
+        column named in ``angle_columns``.
+        """
+        if self.angle_columns and not node.children and node.column in self.angle_columns:
+            return self.unary_ops + tuple(op for op in ANGLE_OPS if op not in self.unary_ops)
+        return self.unary_ops
+
+    def _check_angles(self, evaluator: Evaluator) -> None:
+        """Check the columns ``angle_columns`` names against the data.
+
+        Raises if one is not in the data. Warns, once for all of them, when one
+        looks like degrees: a value beyond one full turn (:data:`ANGLE_LIMIT`,
+        2π) in absolute value.
+        """
+        if not self.angle_columns:
+            return
+        missing = [name for name in self.angle_columns if name not in evaluator.columns]
+        if missing:
+            raise ValueError(f"angle_columns names columns the data does not have: {missing}")
+        beyond = []
+        for name in self.angle_columns:
+            values = evaluator.transform_values(leaf(name))
+            peak = 0.0 if values is None else float(np.max(np.abs(values)))
+            if peak > ANGLE_LIMIT:
+                beyond.append(f"{name} (|x| up to {peak:.4g})")
+        if beyond:
+            warnings.warn(
+                f"beamfeat: angle_columns has values beyond 2π, likely degrees: {', '.join(beyond)}. "
+                "sin and cos take radians; convert with np.radians first.",
+                UserWarning,
+                stacklevel=3,
+            )
 
     # -- constraints -------------------------------------------------------- #
 
@@ -688,7 +740,7 @@ class BeamSearch:
         column order: a second pass, but the same result.
         """
         n = len(leaves)
-        n_proposals = n * len(self.unary_ops)
+        n_proposals = sum(len(self._unary_for(leaf)) for leaf in leaves)
         for op in self.binary_ops:
             n_pairs = n * (n - 1)
             n_proposals += n_pairs // 2 if OPERATORS[op].commutative else n_pairs
@@ -1179,6 +1231,7 @@ class BeamSearch:
         target = np.asarray(target).ravel()
         if target.shape[0] != evaluator.n_rows:
             raise ValueError(f"target has {target.shape[0]} rows, data has {evaluator.n_rows}")
+        self._check_angles(evaluator)
         self._profiles.clear()
 
         scorer = make_scorer(self.scorer, problem_type=self.problem_type, random_state=self.random_state)
@@ -1578,7 +1631,7 @@ class BeamSearch:
                 continue
             options = [operand] if operand.children or self.include_originals else []
             if operand.depth < self.max_depth:
-                for op in self.unary_ops:
+                for op in self._unary_for(operand):
                     try:
                         options.append(transform(op, operand))
                     except UnitRegistryError:
@@ -1855,6 +1908,16 @@ def _check_fitted_ops(fitted_ops: Sequence[str]) -> tuple[str, ...]:
     if len(set(fitted_ops)) != len(fitted_ops):
         raise ValueError(f"fitted_ops lists an operator more than once: {list(fitted_ops)}")
     return fitted_ops
+
+
+def _check_angle_columns(angle_columns: Sequence[str]) -> tuple[str, ...]:
+    """Validate ``angle_columns``: input column names, as a tuple."""
+    if isinstance(angle_columns, str):
+        raise TypeError(f"angle_columns takes a sequence of column names, not one string: {angle_columns!r}")
+    angle_columns = tuple(angle_columns)
+    if any(not isinstance(column, str) or not column for column in angle_columns):
+        raise ValueError(f"angle_columns must name input columns, got {angle_columns!r}")
+    return angle_columns
 
 
 def _run_chunk(
