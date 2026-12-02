@@ -1,5 +1,5 @@
 ---
-description: "Install beamfeat with pip, with optional extras for units and display, run its test suite, and set up the environment that reproduces the benchmarks."
+description: "Install beamfeat with pip or from conda-forge, with optional extras for units and display, run its test suite, and set up the environment that reproduces the benchmarks."
 ---
 
 # Installation
@@ -13,6 +13,13 @@ pip install beamfeat              # numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for dimensional analysis
 pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
+```
+
+Or from conda-forge:
+
+```bash
+conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
 Python 3.10 or newer. There are no upper version pins. The test suite is run

@@ -260,7 +260,8 @@ raises.
 `latex()` typesets `equation()`: the same terms, coefficients and options
 (`precision`, `max_terms`, `style`), and the same note when the guarantee
 covers more terms than are printed. It needs sympy (`pip install
-"beamfeat[display]"`), as `to_sympy()` does.
+"beamfeat[display]"`, or `conda install -c conda-forge sympy`), as
+`to_sympy()` does.
 
 ```python
 print(model.latex())

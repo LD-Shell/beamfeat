@@ -3,6 +3,7 @@
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-1104%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
+[![conda-forge](https://img.shields.io/conda/vn/conda-forge/beamfeat)](https://anaconda.org/conda-forge/beamfeat)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/LD-Shell/beamfeat/blob/main/LICENSE)
 [![TMLR](https://img.shields.io/badge/TMLR-2026-blue)](https://openreview.net/forum?id=UibXoy4h3u)
@@ -87,6 +88,13 @@ pip install beamfeat              # core: numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for units
 pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
+```
+
+Or from conda-forge:
+
+```bash
+conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
 Python 3.10 or newer, with no upper version pins: the 1,104 tests pass on

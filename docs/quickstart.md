@@ -18,6 +18,13 @@ pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
+Or from conda-forge:
+
+```bash
+conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
+```
+
 See [Installation](installation.md) for running the test suite or
 reproducing the benchmarks.
 

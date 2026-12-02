@@ -9,7 +9,7 @@ equation with no statement about whether its terms are real.
 [`screen_equation`](../api.md#beamfeat.screen) tests each term on rows the
 tool never saw, with the permutation test beamfeat's own fits use, and keeps
 the terms whose null is rejected under false discovery rate control. It needs
-sympy (`pip install 'beamfeat[display]'`).
+sympy (`pip install 'beamfeat[display]'`, or `conda install -c conda-forge sympy`).
 
 ## Hold rows out, then screen
 

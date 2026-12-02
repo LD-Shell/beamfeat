@@ -112,8 +112,8 @@ The order matters; each step feeds the next.
    the title, author, licence and keywords of the two files the same.
    `.zenodo.json` also links the TMLR paper, which Zenodo would not take
    from `CITATION.cff`'s `preferred-citation`.
-6. conda-forge: update `recipe/recipe.yaml` (`version`, the sdist `sha256`
-   from PyPI, and the `run` requirements when `pyproject.toml`'s dependencies
-   changed) for the pending `staged-recipes` submission; once the feedstock
-   exists, its bot opens the version-bump pull request instead, and the
-   requirements are still checked by hand.
+6. conda-forge: once the release is on PyPI, the bot of
+   [`conda-forge/beamfeat-feedstock`](https://github.com/conda-forge/beamfeat-feedstock)
+   opens a pull request there that bumps the version. Check its `run`
+   requirements against `pyproject.toml`'s dependencies before merging it,
+   and give `recipe/recipe.yaml` here the same `version` and `sha256`.

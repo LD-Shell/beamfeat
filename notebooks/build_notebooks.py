@@ -1469,8 +1469,8 @@ print(model.latex_formulas())
 `latex(note=False)` leaves the note off, for pasting into a document. The
 guarantee still covers the fifty screened terms, so say so wherever the
 equation appears. `latex_formulas()` gives the features alone, and the
-transformer has it too. Both need sympy (`pip install "beamfeat[display]"`), as
-`to_sympy()` does.
+transformer has it too. Both need sympy (`pip install "beamfeat[display]"`, or
+`conda install -c conda-forge sympy`), as `to_sympy()` does.
 
 ## Running it elsewhere
 
