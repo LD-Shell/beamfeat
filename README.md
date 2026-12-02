@@ -1,7 +1,7 @@
 # beamfeat
 
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1079%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
+[![Tests](https://img.shields.io/badge/tests-1104%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/LD-Shell/beamfeat/blob/main/LICENSE)
@@ -16,6 +16,16 @@ null is rejected, with a stated false-discovery-rate guarantee. The result is
 a short equation in your own column names, from a scikit-learn estimator you
 can fit, inspect and predict with. The method is described in a
 [TMLR 2026 paper](https://openreview.net/forum?id=UibXoy4h3u).
+
+**New in 0.8.2**
+
+- [`angle_columns`](https://ld-shell.github.io/beamfeat/guide/search/#angles)
+  names the input columns that are angles, in radians, and the search tries
+  `sin` and `cos` of those columns only. On 12 laws of the AI Feynman
+  database with an angle, such as `r F sin θ`, it printed the exact law in
+  27 of 60 fits, where the default printed none. A named column whose values
+  look like degrees draws a warning. It is off by default, and with nothing
+  named every fit is 0.8.1's.
 
 **New in 0.8.0**
 
@@ -79,7 +89,7 @@ pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
-Python 3.10 or newer, with no upper version pins: the 1,079 tests pass on
+Python 3.10 or newer, with no upper version pins: the 1,104 tests pass on
 Python 3.10 to 3.15 with the newest releases each supports, and the suite runs
 on the oldest supported stack too.
 [Installation](https://ld-shell.github.io/beamfeat/installation/) lists the

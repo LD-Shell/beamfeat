@@ -49,7 +49,7 @@ unpatched from scikit-learn 1.6 through 1.9.
 |---|---|---|
 | `feateng_steps=2` | `max_depth=2` | same meaning: composition depth |
 | `featsel_runs=5` | *(no equivalent)* | selection is a single FDR-controlled test; tune `target_fdr` (default 0.1) instead of a repetition count |
-| `transformations=('1/','exp','log','abs','sqrt','^2','^3')` | `unary_ops=("reciprocal","exp","log","abs","sqrt","square","cube")` | all seven exist; `beamfeat`'s default omits `exp` and `cube` |
+| `transformations=('1/','exp','log','abs','sqrt','^2','^3')` | `unary_ops=("reciprocal","exp","log","abs","sqrt","square","cube")` | all seven exist; `beamfeat`'s default omits `exp` and `cube`. autofeat's optional `'sin'` and `'cos'` are `"sin"` and `"cos"`; `angle_columns` applies them to the columns it names only |
 | *(no equivalent)* | `binary_ops=("mul","div","add","sub")` | binary operators are configurable |
 | `units={...}`, `apply_pi_theorem=True` | `units={...}` | accepts pint quantities or strings (`"kg"`, `"m / s**2"`); enforced at expression construction rather than as a separate theorem pass |
 | `categorical_cols=[...]` | *(not supported)* | compose explicitly: `make_pipeline(ColumnTransformer(...), BeamFeatRegressor(...))` |

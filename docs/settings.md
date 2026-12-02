@@ -1,5 +1,5 @@
 ---
-description: "Choose between beamfeat's default, a short equation (parsimony_alpha) and every column tested (input_test), and when to use the options for tall data, switches and weak terms: what each prints, what it costs, what was measured."
+description: "Choose between beamfeat's default, a short equation (parsimony_alpha) and every column tested (input_test), and when to use the options for tall data, switches, weak terms and angles: what each prints, what it costs, what was measured."
 ---
 
 # Choosing a setting
@@ -159,6 +159,20 @@ the comparison's 11 real regression datasets its held-out score was within
 housing.
 [A weak term beside a dominant one](guide/search.md#a-weak-term-beside-a-dominant-one)
 has the details.
+
+## A law with an angle: `angle_columns`
+
+`sin` and `cos` are off by default. `BeamFeatRegressor(angle_columns=[2])`
+names column 2 as an angle, in radians, and the search tries `sin` and `cos`
+of it and of no other column, so that a law such as `x0*x1*sin(x2)` can be
+built. On 12 laws of the AI Feynman database with an angle, it printed the
+exact law in 27 of 60 fits, where the default printed none; with nothing
+named, every fit is the default's. Listing `sin` and `cos` in `unary_ops`
+applies them to every expression instead, which on real data put them
+around columns that are not angles in radians and lowered held-out score.
+Convert degrees to radians first: a named column with a value beyond 2π
+draws a warning that it is likely in degrees.
+[Angles](guide/search.md#angles) has the details.
 
 ## What was measured
 

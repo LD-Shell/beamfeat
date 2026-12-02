@@ -82,7 +82,7 @@ config:
 flowchart TD
     zero["_depth_zero<br/>score the input columns:<br/>the beam of depth 0"]
     zero --> depth{"_run_depth<br/>for depth 1 … max_depth"}
-    depth --> cand["_depth_candidates<br/>_propose: transforms and pairs<br/>from the beam and pool<br/>_fit: constants of fitted_ops"]
+    depth --> cand["_depth_candidates<br/>_propose: transforms and pairs<br/>from the beam and pool<br/>(sin and cos of angle_columns)<br/>_fit: constants of fitted_ops"]
     cand --> score["_score_round<br/>evaluate; rank on the larger of<br/>the score against the target<br/>and against the residual"]
     score --> keep["_prune_redundant / _prune_evaluated:<br/>keep beam_width<br/>_reserve: magnitude_slots<br/>_extra_parents: more parents<br/>for the next round's fits"]
     keep --> record["trace and verbose report"]
@@ -152,7 +152,7 @@ exists.
 | `_forward.py` | the forward step's path through the screened set and its chance check (`parsimony_alpha`), where that check would stop the default step (`alpha_stop`), and the short path the search's residual slots take (`forward_order`) |
 | `_rendering.py` | number and LaTeX formatting, the equation list (`equations`, for all three estimators) and the notes on what the guarantee covers |
 | `_prediction.py` | the row-by-row evaluation of an expression that fails on some rows |
-| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), and `report`, the verbose output |
+| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), the angle columns (`ANGLE_OPS`, `_unary_for`, `_check_angles`), and `report`, the verbose output |
 | `parametric.py` | the constants inside `exp(a*x)`, `x^a`, `1/(x + a)`, `log(x + a)` and `sign(x + a)` |
 | `expression.py` | `Node`, the expression DAG; `Evaluator`; units; the operator registry |
 | `_operators.py` | the built-in operators: function, formula, unit rule, domain, constant grid |
@@ -180,7 +180,8 @@ The test files follow the code by topic: `tests/test_estimators.py` for the
 estimators' API and prediction, `tests/test_screening.py` for the screen
 inside a fit, `tests/test_parsimony.py` for the forward step, the re-test and
 what the guarantee covers, `tests/test_rendering.py` for the renderings,
-`tests/test_sign.py` for the sign operators, `tests/test_screen_equation.py`
+`tests/test_sign.py` for the sign operators, `tests/test_trig.py` for `sin`,
+`cos` and `angle_columns`, `tests/test_screen_equation.py`
 for `screen_equation`, and one file each for `expression`, `parametric`,
 `scoring`, `search`, `selection`, `stability` and `_compat`. ruff
 (`pyproject.toml`) limits the complexity and the number of statements of a

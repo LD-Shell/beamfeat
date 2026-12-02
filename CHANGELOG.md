@@ -4,6 +4,32 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `angle_columns`: the input columns that are angles, in radians, by
+  position or name. The search tries `sin` and `cos` of those columns and of
+  no other expression, so that a law such as `x0*x1*sin(x2)` can be built. On
+  the 12 laws of the AI Feynman database that `sin` and `cos` of an input
+  can build, at the Feynman panel's settings and five draws each, it printed
+  the exact law in 27 of 60 fits, where the default printed none, and it
+  printed no `sin` or `cos` of a column it did not name
+  (`benchmarks/angles/`). A named column with a value beyond 2π in absolute
+  value draws a warning that it is likely in degrees, and one that is not in
+  the data raises. Off by default.
+- `sin` and `cos`, unary operators off by default. Listed in `unary_ops`
+  they apply to every expression: on the same laws they did as well as
+  `angle_columns`, but in `benchmarks/release_comparison/` they printed
+  `sin` and `cos` of columns that are not angles in radians, such as
+  longitude in degrees, in 32 of the main suite's 35 real-data fits, and
+  lowered the held-out score of 5 of its 12 real datasets by more than
+  0.005 (eyedata's by 0.31), so `angle_columns` is the way to use them. Both run inside the search, so the screen's guarantee is
+  unchanged: on the four null designs of
+  `benchmarks/search_stress/null.py`, the share of fits with a false
+  discovery was 0.010 to 0.020 with either, against 0.015 to 0.020 at the
+  default.
+
 ## [0.8.1] - 2026-11-09
 
 A compatibility release. The one change is to how the classification

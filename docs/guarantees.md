@@ -230,6 +230,15 @@ with any went from 0 to 0.020 on `x0*x1/x2` and from 0.020 to 0.040 on
 `x0*x1*x2`, and the false discovery rate from 0.0000 to 0.0004 and from
 0.0047 to 0.0055 (`benchmarks/search_stress/results/residual_slots/`).
 
+`sin` and `cos`, whether `angle_columns` applies them to the columns it
+names or `unary_ops` lists them for every expression, change only which
+expressions the search builds, and the guarantee is unchanged. On the four
+null designs of `null.py`, 200 paired replicates each, the share of fits
+with any false discovery was 0.010 to 0.020 with either setting, against
+0.015 to 0.020 at the default; on the two planted designs the false
+discovery rate was 0.000 and 0.004 to 0.005 under all three
+(`benchmarks/search_stress/results/angles/`).
+
 ## Columns inside a term (`input_test`)
 
 The screen's null is that a term is independent of the target, so

@@ -1,5 +1,5 @@
 ---
-description: "beamfeat's search options: units and dimensional analysis, constants inside expressions, magnitude and residual slots, switches at a threshold, search constraints, and speed and memory."
+description: "beamfeat's search options: units and dimensional analysis, constants inside expressions, magnitude and residual slots, switches at a threshold, angles, search constraints, and speed and memory."
 ---
 
 # Search options
@@ -361,6 +361,67 @@ score from 0.841 to 0.999; on the other datasets of
 `benchmarks/release_comparison/` it moved held-out score little, raising it
 on penguins by 0.025 and lowering the classifier's accuracy on breast_cancer
 by 0.022.
+
+## Angles
+
+`sin` and `cos` are off by default. `angle_columns` names the input columns
+that are angles, in radians, by position or by name; the search then tries
+`sin` and `cos` of those columns, and of nothing else:
+
+```python
+import numpy as np
+from beamfeat import BeamFeatRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(1, 5, (500, 3))
+y = X[:, 0] * np.cos(X[:, 1]) + rng.normal(0, 0.01, 500)
+for angles in (None, [1]):
+    print(BeamFeatRegressor(random_state=0, angle_columns=angles).fit(X, y).equation())
+```
+
+```text
+y = - 29.93*((x0 / x1) / x1) - 26.01*(log(x0) - (x0 / x1)) + 14.56*((x0 / x1) - x0) + 21.26*log((x0 * x1)) + 2.407*((x0 * x1) - (x0 / x1)) - 28.75*sqrt(x1) + 6.467*((x0 / x1) * (x1)^(-3)) + 3.015*((x1)^(-3) - log(x0)) - 0.1024*(sqrt(x1) * (x0)^2) - 14.68*(exp(-0.351*x1) * x1) - 6.198*exp((-1/3)*(x0 * x1)) - 0.4979*(x1 / x0) - 2.842*((x1 / x0) * (x1)^(-3)) - 1.884*(1/(x1) / (x0)^2) - 0.001048*((x2 / x0) * (x1)^(-3)) + 43.42   [15 of 48 certified terms; parsimony=None prints all 48]
+y = 0.9995*(cos(x1) * x0) - 0.001426   [1 of 50 certified terms; parsimony=None prints all 50]
+```
+
+Without the name, fifteen terms stand in for the cosine. A phase needs no
+constant of its own: `cos(x + c)` is `cos(c)*cos(x) - sin(c)*sin(x)`, so the
+linear model's coefficients on `cos(x)` and `sin(x)` carry it.
+
+Convert degrees to radians first, with `np.radians`. A named column with a
+value beyond 2π in absolute value draws a warning, since it is then likely
+in degrees; the fit goes on. With column 1 above in degrees:
+
+```text
+UserWarning: beamfeat: angle_columns has values beyond 2π, likely degrees: x1 (|x| up to 284.1). sin and cos take radians; convert with np.radians first.
+```
+
+A column of radians that winds more than once around the circle draws it
+too. With `units`, give an angle column `"rad"` or `"dimensionless"`: `sin`
+and `cos` take a dimensionless operand only, and a column with a dimension
+gets neither.
+
+On the 12 laws of the AI Feynman database that `sin` and `cos` of an input
+can build, at the Feynman panel's settings (`max_depth=3, beam_width=40`),
+five draws each, naming each law's angles printed the exact law in 27 of 60
+fits, the default in none (`benchmarks/angles/`). `r F sin θ`,
+`m r v sin θ`, `−μ B cos θ`, `−p E cos θ` and `β (1 + α cos θ)` came out
+exactly in every draw. Out of reach are an angle that is a product of
+inputs, such as `cos(k*d)` or `cos(ω*t)`, since only input columns can be
+named, and terms of five or six factors, deeper than `max_depth=3`.
+
+Listing `"sin"` and `"cos"` in `unary_ops` instead applies them to every
+expression. On those laws it did as well, but in
+`benchmarks/release_comparison/` it printed them around columns that are not
+angles in radians, such as longitude in degrees, in 32 of the 35 fits on the
+main suite's real datasets, and lowered the held-out score of 5 of its 12
+real datasets by more than 0.005, eyedata's by 0.31. `angle_columns`
+printed no `sin` or `cos` of a column it did not name; with nothing named,
+every fit is the default's. On California housing, with latitude and
+longitude in radians and named, every fit was the one without them named.
+The operators run inside the search, on the search rows only, so the
+screen's guarantee is unchanged (see the
+[guarantees page](../guarantees.md#selective-inference-why-the-estimators-split-their-data)).
 
 ## Search constraints
 

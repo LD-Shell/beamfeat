@@ -127,11 +127,11 @@ DEFAULT_BINARY = ("mul", "div", "add", "sub")
 # The estimators' default fitted_ops: every built-in parametric operator but
 # sign_shift, which is opt-in. BeamSearch itself defaults to none.
 DEFAULT_FITTED = ("exp_scaled", "pow", "inv_shift", "log_shift")
-#: Applied to the input columns named in ``angle_columns``, and to no other
-#: expression unless ``unary_ops`` lists them too.
+# Applied to the input columns named in angle_columns, and to no other
+# expression unless unary_ops lists them too.
 ANGLE_OPS = ("sin", "cos")
-#: Largest absolute value a column named in ``angle_columns`` takes before
-#: :meth:`BeamSearch.run` warns that it may be in degrees: one full turn.
+# The largest absolute value a column named in angle_columns can take before
+# BeamSearch.run warns that it is likely in degrees: one full turn.
 ANGLE_LIMIT = 2 * math.pi
 
 # Candidate values held per chunk when ``chunk_size`` is not given. Peak memory

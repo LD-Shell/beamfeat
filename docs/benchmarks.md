@@ -299,11 +299,11 @@ comparison study's mean R² is 0.803 at the default, 0.784 with
 ## Release comparison
 
 [`benchmarks/release_comparison/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/release_comparison)
-runs the same benchmarks, data, splits and seeds through six releases, from
-0.4.2, the paper's, to 0.8.0, on one software stack: about 30,000 fits. The
+runs the same benchmarks, data, splits and seeds through seven releases, from
+0.4.2, the paper's, to 0.8.2, on one software stack: about 33,000 fits. The
 paper's release against the current one, at their defaults:
 
-| measure | 0.4.2 (the paper's) | 0.8.0 |
+| measure | 0.4.2 (the paper's) | 0.8.2 |
 | :-- | --: | --: |
 | Feynman panel, fits solved of 60 | 47 | 50 |
 | search stress laws, exact recovery | 0.883 | 1.000 |
@@ -318,7 +318,7 @@ default.
 
 ## Test suite
 
-1,079 tests at 97% statement coverage, with a 90% floor enforced in CI,
+1,104 tests at 97% statement coverage, with a 90% floor enforced in CI,
 including scikit-learn's full estimator-conformance checks.
 
 <a id="corrections-since-the-paper"></a>
@@ -389,5 +389,5 @@ dataset without changing any feature, p-value or prediction, and a default
 fit on 1000 columns and 600 rows that peaked at 2.6 GB of memory peaks at
 0.35 GB in 0.5.0. Over the eight timing items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.8.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
+0.8.2 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
 [changelog](changelog.md) lists every change.
