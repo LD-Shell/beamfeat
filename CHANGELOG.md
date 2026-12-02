@@ -4,7 +4,13 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.2] - 2026-12-01
+
+Every fit at the defaults is 0.8.1's: on all 1,430 items of
+`benchmarks/release_comparison/` the printed formulas and held-out scores
+are those of 0.8.0, which 0.8.1 shares, at the same speed and memory. What
+is new is `angle_columns`, for laws with an angle, and the `sin` and `cos`
+operators it applies, both off by default.
 
 ### Added
 
