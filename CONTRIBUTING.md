@@ -12,6 +12,27 @@ exceeding the nominal level is not by itself a bug, but a measured mean over
 trials that does is one, and we treat those as the highest-priority class of
 issue.
 
+## Support and governance
+
+beamfeat is maintained by Olanrewaju M. Daramola
+([@LD-Shell](https://github.com/LD-Shell)), who reviews every change and
+makes the releases.
+
+- **Questions and bugs.** Support is best effort: issues are usually
+  answered within three weeks, and suspected statistical problems come first.
+- **What is supported.** The latest release, on the Python versions and the
+  oldest dependency stack that CI tests. Fixes go into the next release;
+  earlier releases are not patched, but each stays installable from PyPI
+  and archived on Zenodo.
+- **How changes are decided.** By the maintainer, under the standards below:
+  a new option ships only when measurements show it does better than the
+  previous release on the cases it targets, and it is on by default only if
+  it costs nothing measurable on real data. `CHANGELOG.md` lists every
+  release's changes, and versions follow semantic versioning.
+- **Contributions.** Pull requests are welcome. For anything larger than a
+  fix, open an issue first, so that the measurement the change needs can be
+  agreed before the work starts.
+
 ## Development setup
 
 ```bash
