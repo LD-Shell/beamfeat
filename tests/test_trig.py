@@ -127,3 +127,10 @@ class TestAngleColumns:
     def test_search_raises_for_an_angle_column_not_in_the_data(self):
         with pytest.raises(ValueError, match="angle_columns names columns the data does not have"):
             BeamSearch(angle_columns=("theta",)).run({"a": np.arange(1.0, 11.0)}, np.arange(10.0))
+
+    def test_search_takes_column_names_only(self):
+        with pytest.raises(TypeError, match="not one string"):
+            BeamSearch(angle_columns="theta")
+        for value in ((2,), ("",)):
+            with pytest.raises(ValueError, match="angle_columns must name input columns"):
+                BeamSearch(angle_columns=value)
