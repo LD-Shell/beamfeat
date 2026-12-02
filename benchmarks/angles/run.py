@@ -215,8 +215,8 @@ def report(folder):
         return [pick[("laws", f"{name}:{d}", version, config)] for d in DRAWS
                 if ("laws", f"{name}:{d}", version, config) in pick]
 
-    print("## The 19 laws, five draws each", "")
-    print("Solved (probe R² > 0.999) and exact form, of 5 fits; `—` where no exact form is expected.", "")
+    print("## The 19 laws, five draws each\n")
+    print("Solved (probe R² > 0.999) and exact form, of 5 fits; `—` where no exact form is expected.\n")
     print("| law | the law | columns named | " + " | ".join(names[s] for s in settings) + " |")
     print("| :-- | :-- | :-- |" + " :-- |" * len(settings))
     for name, _, _, expected, words in table:
@@ -227,7 +227,7 @@ def report(folder):
             line.append(f"solved {sum(r['solved'] for r in f)}, exact {exact}" if f else "—")
         print("| " + " | ".join(line) + " |")
     print()
-    print("## Totals", "")
+    print("## Totals\n")
     print("| | " + " | ".join(names[s] for s in settings) + " |")
     print("| :-- |" + " --: |" * len(settings))
     with_form = [e[0] for e in table if e[3] is not None]
@@ -245,7 +245,7 @@ def report(folder):
         f = [r for name, *_ in table for r in fits(name, version, config)]
         line.append(f"{sum(bool(r['trig']) for r in f)} of {len(f)}")
     print("| " + " | ".join(line) + " |")
-    line = ["sin or cos of anything but a named column"]
+    line = ["sin or cos of anything but a named column (occurrences)"]
     for version, config in settings:
         f = [(name, r) for name, *_ in table for r in fits(name, version, config)]
         stray = sum(a not in {f"x{j}" for j in ANGLES[name]} for name, r in f for a in r["trig"])
@@ -256,9 +256,9 @@ def report(folder):
              if k[2:] == ("0.8.0", "default") and (k[0], k[1], "0.8.2", "default") in pick]
     identical = sum(a["formulas"] == b["formulas"] and a["score"] == b["score"] for a, b in pairs)
     print(f"0.8.2's default against 0.8.0's: {identical} of {len(pairs)} records identical "
-          "(formulas and score).", "")
-    print("## California housing, latitude and longitude in radians", "")
-    print("Held-out R² by split; formulas compared with the 0.8.2 default's.", "")
+          "(formulas and score).\n")
+    print("## California housing, latitude and longitude in radians\n")
+    print("Held-out R² by split; formulas compared with the 0.8.2 default's.\n")
     print("| split | 0.8.0 | 0.8.2 | 0.8.2 `angle_columns=[6, 7]` | same formulas as the 0.8.2 default |")
     print("| :-- | --: | --: | --: | :-- |")
     for split in range(5):

@@ -161,6 +161,13 @@ lists), then `--compare results/default` and `--timing`; `null.py --out <dir>`
 for the null study; and the commands in `suites.py`'s docstring for the
 suites.
 
+It writes `parts/` (one record file per cell, while running),
+`records.csv.gz` (one row per fit), `summary.json` (provenance and every
+aggregate) and `tables.md`; `stress.log` is its output. The default
+settings' records are in `results/default/`, copied from the directory the
+run wrote to, which the log shows as `<out>`; `--tabulate` rebuilds their
+`summary.json` and `tables.md` from `records.csv.gz` alone, byte for byte.
+
 The `residual_slots` null study (`results/residual_slots/`) ran at commit
 `e1a2839` on the same designs and seeds, with the setting chosen before its
 first fit:
@@ -170,9 +177,13 @@ python benchmarks/search_stress/null.py --out <dir> \
     --settings '{"default": {}, "residual_slots=10": {"residual_slots": 10}}'
 ```
 
-It writes `parts/` (one record file per cell, while running),
-`records.csv.gz` (one row per fit), `summary.json` (provenance and every
-aggregate) and `tables.md`; `stress.log` is its output. The default
-settings' records are in `results/default/`, copied from the directory the
-run wrote to, which the log shows as `<out>`; `--tabulate` rebuilds their
-`summary.json` and `tables.md` from `records.csv.gz` alone, byte for byte.
+The null study of `sin`, `cos` and `angle_columns` (`results/angles/`) ran at
+commit `f7410e3`, 0.8.2.dev0 from the release comparison's 0.8.2 environment,
+on the same designs and seeds, with the settings chosen before its first fit
+(the run split the designs between two invocations, as their
+`provenance_*.json` files show):
+
+```bash
+python benchmarks/search_stress/null.py --out <dir> \
+    --settings '{"default": {}, "sin_cos": {"unary_ops": ["log", "sqrt", "reciprocal", "square", "abs", "sin", "cos"]}, "angle_columns=[0,1]": {"angle_columns": [0, 1]}}'
+```

@@ -284,6 +284,31 @@ the law, beside 50 and 15 screened features on average. The default here is
 the `magnitude_slots` study above, so on the same seeds it differs from that
 study's rows with the option on three designs (0.020 against 0.025).
 
+## `sin`, `cos` and `angle_columns` (0.8.2)
+
+0.8.2 adds the `sin` and `cos` operators, off by default, and
+`angle_columns`, which applies them to the input columns it names only.
+`null.py` ran the same six designs and 200 paired replicates at 0.8.2's
+default, with `sin` and `cos` among the unary operators, which applies them
+to every expression, and with `angle_columns=[0, 1]` (commit `f7410e3`;
+`results/angles/`). The default's records are 0.8.0's, seed for seed, on all
+1,200 replicates.
+
+| design | any false feature, default | `sin`, `cos` | `angle_columns=[0, 1]` | discordant, `sin`, `cos` (option only / default only) | discordant, `angle_columns` | FDR, default → `sin`, `cos` → `angle_columns` |
+| :-- | --: | --: | --: | :-- | :-- | :-- |
+| null, U(0.5, 3), 8 columns | 0.020 ± 0.010 | 0.020 ± 0.010 | 0.020 ± 0.010 | 0 / 0 | 0 / 0 | 0.020 → 0.020 → 0.020 |
+| null, U(-1, 1), 8 columns | 0.020 ± 0.010 | 0.015 ± 0.009 | 0.020 ± 0.010 | 1 / 2 | 1 / 1 | 0.020 → 0.015 → 0.020 |
+| null, N(0, 1), 8 columns | 0.015 ± 0.009 | 0.010 ± 0.007 | 0.010 ± 0.007 | 0 / 1 | 0 / 1 | 0.015 → 0.010 → 0.010 |
+| null, U(-1, 1), 200 columns | 0.020 ± 0.010 | 0.020 ± 0.010 | 0.020 ± 0.010 | 0 / 0 | 0 / 0 | 0.020 → 0.020 → 0.020 |
+| `x0*x1/x2`, U(0.5, 3), 8 columns | 0.000 | 0.000 | 0.000 | 0 / 0 | 0 / 0 | 0.000 → 0.000 → 0.000 |
+| `x0*x1*x2`, U(-1, 1), 20 columns | 0.020 ± 0.010 | 0.025 ± 0.011 | 0.020 ± 0.010 | 1 / 0 | 0 / 0 | 0.005 → 0.004 → 0.005 |
+
+Neither setting raised the share of null fits with a screened feature; for
+each design and setting, at most three of the 200 pairs differed in whether
+a false feature was screened. On the planted centred design, `sin` and `cos`
+on every expression added a false feature in one fit of 200, and the false
+discovery rate went from 0.005 to 0.004.
+
 ## Scope
 
 Three laws, two products and a product beside a visible term, at depth 2
@@ -304,8 +329,9 @@ the tables for every cell; `stress.log`, the run's output.
 three invocations that `summary.json` lists with their commits, with
 `compare.md`, the paired comparison with the default cell by cell, and
 `timing.md`, the side-by-side times. `results/null/` holds the null study's
-records, one file per design, and its table, and `results/residual_slots/`
-the same for `residual_slots=10`; `results/suites/` the suites'
+records, one file per design, and its table, `results/residual_slots/`
+the same for `residual_slots=10`, and `results/angles/` for `sin` and `cos`
+and `angle_columns=[0, 1]`; `results/suites/` the suites'
 outputs for the default, for the option with the row cap and for the first
 run without it, with `suites.md`. Every table can be rebuilt from the
 records: `stress.py --tabulate` and `--compare`, `null.py --tabulate` and

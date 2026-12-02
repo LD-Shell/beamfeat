@@ -221,6 +221,26 @@
  },
  {
   "study": "highdim",
+  "item": "communities:0",
+  "version": "0.8.2",
+  "config": "default",
+  "score": 0.6646115408232094,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.8.2",
+  "config": "sin_cos",
+  "score": 0.6776991345349295,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
   "item": "communities:2",
   "version": "0.4.2",
   "config": "default",
@@ -440,6 +460,26 @@
   "rows": 598
  },
  {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.8.2",
+  "config": "default",
+  "score": 0.6876444692313597,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.8.2",
+  "config": "sin_cos",
+  "score": 0.6876444692313597,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
   "study": "suite",
   "item": "california_housing:4",
   "version": "0.4.2",
@@ -645,6 +685,26 @@
   "version": "0.8.0",
   "config": "sign_shift",
   "score": 0.6725219765255124,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.8.2",
+  "config": "default",
+  "score": 0.6715823084509143,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.8.2",
+  "config": "sin_cos",
+  "score": 0.6755515061467674,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 6192
