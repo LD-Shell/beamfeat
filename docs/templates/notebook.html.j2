@@ -1,0 +1,38 @@
+{#- The tutorial notebooks, rendered like the rest of the site: code and
+    outputs are the theme's own code blocks, so the pages need neither
+    JupyterLab's stylesheet nor a copy widget of their own. -#}
+{%- extends "mkdocs_html/notebook.html.j2" -%}
+
+{%- block header -%}
+{%- endblock header -%}
+
+{%- macro python_block(html) -%}
+{{ html
+   | replace('highlight hl-ipython3"', 'language-python highlight"', 1)
+   | replace('<pre><span></span>', '<pre><span></span><code>', 1)
+   | replace('</pre></div>', '</code></pre></div>') }}
+{%- endmacro -%}
+
+{%- macro text_block(text) -%}
+<div class="language-text highlight"><pre><span></span><code>{{ text | ansi2html }}</code></pre></div>
+{%- endmacro -%}
+
+{% block input %}
+{{ python_block(cell.source | highlight2html(language="ipython3", metadata=cell.metadata)) }}
+{% endblock input %}
+
+{% block stream_stdout -%}
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain">{{ text_block(output.text) }}</div>
+{%- endblock stream_stdout %}
+
+{% block stream_stderr -%}
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr">{{ text_block(output.text) }}</div>
+{%- endblock stream_stderr %}
+
+{%- block data_text scoped -%}
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain">{{ text_block(output.data['text/plain']) }}</div>
+{%- endblock data_text -%}
+
+{% block error -%}
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr">{{ text_block(output.traceback | join('\n')) }}</div>
+{%- endblock error %}

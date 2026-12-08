@@ -66,6 +66,10 @@ plugins:
   - search
   - mkdocs-jupyter:
       include_source: true
+      no_prompt: true
+      custom_template: docs/templates/notebook.html.j2
+      html_exporter_options:
+        exclude_anchor_links: true
   - mkdocstrings:
       handlers:
         python:
