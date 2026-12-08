@@ -223,6 +223,42 @@ def test_each_option_chosen_is_written_and_only_at_the_advanced_level(data):
             assert f"{name}=" not in _constructor(low["script"], called), state
 
 
+def _changes(before, after):
+    """The page's marks for a script whose lines went from ``before`` to ``after``."""
+    program = """
+const writer = require(process.argv[1]);
+const [before, after] = JSON.parse(process.argv[2]);
+process.stdout.write(JSON.stringify(writer.changes(before, after)));
+"""
+    done = subprocess.run(
+        [NODE, "-e", program, str(WRITER), json.dumps([before, after])],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+@needs_node
+def test_a_change_marks_the_lines_written_and_where_lines_went():
+    assert _changes(["a", "b", "c"], ["a", "b", "c"]) == {"added": [], "removed": []}
+    assert _changes(["a", "c"], ["a", "b", "c"]) == {"added": [1], "removed": []}
+    assert _changes(["a", "b", "c"], ["a", "x", "c"]) == {"added": [1], "removed": []}
+    assert _changes(["a", "b", "c"], ["a", "c"]) == {"added": [], "removed": [1]}
+    assert _changes(["a", "b", "c"], ["a", "b"]) == {"added": [], "removed": [2]}
+    # Blank lines are never marked, and taking one out marks nothing.
+    assert _changes(["a", "c"], ["a", "", "b", "", "c"]) == {"added": [2], "removed": []}
+    assert _changes(["a", "", "b"], ["a", "b"]) == {"added": [], "removed": []}
+    # Saving the model writes its import and the line that saves it, nothing else.
+    plain, saved = _write([{"task": "regression"}, {"task": "regression", "outputs": ["heldout", "save"]}])
+    before, after = plain["script"].splitlines(), saved["script"].splitlines()
+    marks = _changes(before, after)
+    dump = next(line for line in after if line.startswith("joblib.dump("))
+    assert [after[index] for index in marks["added"]] == ["import joblib", dump]
+    assert marks["removed"] == []
+    assert _changes(after, before) == {"added": [], "removed": [after.index("import joblib"), len(before)]}
+
+
 def _random_states(count, seed=0):
     """Answers drawn at random, including ones a task does not offer."""
     generator = random.Random(seed)

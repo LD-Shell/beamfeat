@@ -7,9 +7,10 @@ hide:
 
 # Build your script
 
-Answer the questions and the script changes with each answer; copy it, or
-download it as a `.py` file. Each **?** says what an option does and links
-to the user guide and the API reference. **Beginner** asks a few questions
-and leaves every other option at its default; **Advanced** adds the rest.
-The script writes only the options that differ from beamfeat's defaults, and
-[Choosing a setting](settings.md) compares the main ones.
+Answer the questions and the script follows each answer, marking what the
+last one changed; copy it, or download it as a `.py` file. Each **?** says
+what an option does and links to the user guide and the API reference.
+**Beginner** asks a few questions and leaves every other option at its
+default; **Advanced** adds the rest. The script writes only the options that
+differ from beamfeat's defaults, and [Choosing a setting](settings.md)
+compares the main ones.

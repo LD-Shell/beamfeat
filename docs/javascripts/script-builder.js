@@ -740,9 +740,58 @@
     return html;
   }
 
+  /* ------------------------------------------------- what a change touched */
+
+  // Compares two versions of the script line by line. `added` lists the lines
+  // of `after` that are new or rewritten; `removed` lists where lines were
+  // taken out with nothing written in their place, as the index of the line
+  // that now follows (after.length at the end). Blank lines count as neither,
+  // so spacing that moves between blocks marks nothing.
+  function changes(before, after) {
+    const width = after.length + 1;
+    // shared[i * width + j]: the most lines before[i:] and after[j:] share in order.
+    const shared = new Uint16Array((before.length + 1) * width);
+    for (let i = before.length - 1; i >= 0; i -= 1) {
+      for (let j = after.length - 1; j >= 0; j -= 1) {
+        shared[i * width + j] = before[i] === after[j]
+          ? shared[(i + 1) * width + j + 1] + 1
+          : Math.max(shared[(i + 1) * width + j], shared[i * width + j + 1]);
+      }
+    }
+    const added = [];
+    const removed = [];
+    let taken = false;
+    let written = false;
+    const close = (at) => {
+      if (taken && !written) removed.push(at);
+      taken = false;
+      written = false;
+    };
+    let i = 0;
+    let j = 0;
+    while (i < before.length || j < after.length) {
+      if (i < before.length && j < after.length && before[i] === after[j]) {
+        close(j);
+        i += 1;
+        j += 1;
+      } else if (j < after.length && (i === before.length || shared[i * width + j + 1] >= shared[(i + 1) * width + j])) {
+        if (after[j].trim()) {
+          added.push(j);
+          written = true;
+        }
+        j += 1;
+      } else {
+        if (before[i].trim()) taken = true;
+        i += 1;
+      }
+    }
+    close(after.length);
+    return { added, removed };
+  }
+
   const api = {
     generate, normalise, initialState, parameters, choices, settings, hasOptions,
-    readQuery, writeQuery, highlight, OUTPUTS, PRIORITIES, TASKS, DATA,
+    readQuery, writeQuery, highlight, changes, OUTPUTS, PRIORITIES, TASKS, DATA,
   };
 
   if (typeof module === "object" && module.exports) {
@@ -1159,21 +1208,51 @@
       shapeBody.replaceChildren(...box);
     }
 
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const header = document.querySelector(".md-header");
+
+    // Scrolls the script, never the page, to the first change after the
+    // imports (most choices change an import too) when it is out of sight.
+    function reveal(lines, rows, marks) {
+      const box = scriptCode;
+      if (!marks.length || box.scrollHeight <= box.clientHeight + 1) return;
+      const body = lines.findIndex((line) => /^(?!#|import |from )\S/.test(line));
+      const later = marks.filter((index) => index >= body);
+      const first = later.length ? later[0] : marks[0];
+      let last = first;
+      while (marks.includes(last + 1)) last += 1;
+      const frame = box.getBoundingClientRect();
+      const top = Math.max(frame.top, header ? header.getBoundingClientRect().bottom : 0);
+      const bottom = Math.min(frame.bottom, window.innerHeight);
+      const room = 2 * rows[first].offsetHeight;
+      const start = rows[first].getBoundingClientRect().top - room;
+      const end = rows[last].getBoundingClientRect().bottom + room;
+      let by = 0;
+      if (start < top) by = start - top;
+      else if (end > bottom) by = Math.min(start - top, end - bottom);
+      if (by) box.scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" });
+    }
+
+    // The lines the last change wrote stay marked, and so does each place
+    // lines were taken out, until the script changes again.
     function renderScript(script) {
       const lines = script.replace(/\n$/, "").split("\n");
-      const before = new Map();
-      for (const line of previous || []) before.set(line, (before.get(line) || 0) + 1);
-      scriptCode.replaceChildren(...lines.map((line) => {
+      if (previous && lines.join("\n") === previous.join("\n")) return;
+      const { added, removed } = previous ? changes(previous, lines) : { added: [], removed: [] };
+      const rows = lines.map((line) => {
         const row = element("span", { className: "sb-line" });
         row.innerHTML = line ? highlight(line) : " ";
-        if (previous) {
-          const left = before.get(line) || 0;
-          if (left) before.set(line, left - 1);
-          else if (line.trim()) row.classList.add("sb-line--changed");
-        }
         return row;
-      }));
+      });
+      for (const index of added) rows[index].classList.add("sb-line--changed");
+      for (const index of removed) {
+        if (index < rows.length) rows[index].classList.add("sb-line--removed-above");
+        else rows[rows.length - 1].classList.add("sb-line--removed-below");
+      }
+      scriptCode.replaceChildren(...rows);
       previous = lines;
+      const marks = [...new Set(added.concat(removed.map((index) => Math.min(index, rows.length - 1))))];
+      reveal(lines, rows, marks.sort((a, b) => a - b));
     }
 
     function update() {

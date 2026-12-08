@@ -374,28 +374,47 @@
   font-size: 0.75em;
 }
 
+/* One row per line, all as wide as the longest, and each reaching into the
+   theme's code padding, so a mark spans the panel even scrolled sideways. */
+.md-typeset .sb-panel--script pre > code {
+  display: grid;
+  align-content: start;
+}
+
 .sb-line {
   display: block;
+  margin: 0 -1.1764705882em;
+  padding: 0 1.1764705882em;
 }
+
+/* What the last change did, in the theme's colours for highlighted lines:
+   lines written are tinted, and a dashed rule shows where lines went. */
 
 .sb-line--changed {
-  animation: sb-changed 1.6s ease-out;
+  background-color: var(--md-code-hl-color--light);
+  box-shadow: inset 0.1rem 0 var(--md-code-hl-color);
 }
 
-@keyframes sb-changed {
-  from {
-    background-color: var(--md-typeset-mark-color);
-  }
-
-  to {
-    background-color: transparent;
-  }
+.sb-line--removed-above,
+.sb-line--removed-below {
+  position: relative;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sb-line--changed {
-    animation: none;
-  }
+.sb-line--removed-above::before,
+.sb-line--removed-below::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 0.1rem dashed var(--md-code-hl-color);
+  content: "";
+}
+
+.sb-line--removed-above::before {
+  top: -0.05rem;
+}
+
+.sb-line--removed-below::after {
+  bottom: -0.05rem;
 }
 
 .sb-status,
