@@ -88,7 +88,6 @@ markdown_extensions:
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true
-  - pymdownx.arithmatex
 extra:
   home_title: "beamfeat: symbolic feature construction with FDR control"
   author:
