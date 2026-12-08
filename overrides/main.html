@@ -36,15 +36,19 @@
 {% block extrahead %}
   {%- set description = page_description() -%}
   {%- set title = page_title() -%}
-  {%- set image = config.site_url ~ "assets/tecator.png" -%}
+  {%- set person = config.extra.author -%}
+  {%- set software = config.extra.software -%}
+  {%- set paper = config.extra.paper -%}
+  {%- set social = config.extra.social_image -%}
+  {%- set image = config.site_url ~ social.path -%}
   {%- set author = {
     "@type": "Person",
-    "name": "Olanrewaju M. Daramola",
-    "@id": "https://orcid.org/0009-0006-3327-2047",
-    "url": "https://orcid.org/0009-0006-3327-2047",
-    "affiliation": {"@type": "Organization", "name": "Universiti Teknologi PETRONAS"}
+    "name": config.site_author,
+    "@id": person.orcid,
+    "url": person.orcid,
+    "affiliation": {"@type": "Organization", "name": person.affiliation}
   } -%}
-  <link rel="author" href="https://orcid.org/0009-0006-3327-2047">
+  <link rel="author" href="{{ person.orcid }}">
   {%- if not (page and page.canonical_url) %}
   {#- The 404 page: no canonical address, nothing to index or describe. #}
   <meta name="robots" content="noindex">
@@ -56,14 +60,14 @@
   <meta property="og:description" content="{{ description | e }}">
   <meta property="og:url" content="{{ page.canonical_url }}">
   <meta property="og:image" content="{{ image }}">
-  <meta property="og:image:width" content="1352">
-  <meta property="og:image:height" content="621">
-  <meta property="og:image:alt" content="{{ config.extra.social_image_alt | e }}">
+  <meta property="og:image:width" content="{{ social.width }}">
+  <meta property="og:image:height" content="{{ social.height }}">
+  <meta property="og:image:alt" content="{{ social.alt | e }}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ title | e }}">
   <meta name="twitter:description" content="{{ description | e }}">
   <meta name="twitter:image" content="{{ image }}">
-  <meta name="twitter:image:alt" content="{{ config.extra.social_image_alt | e }}">
+  <meta name="twitter:image:alt" content="{{ social.alt | e }}">
   <script type="application/ld+json">
   {%- if page.is_homepage %}
   {{ {
@@ -78,26 +82,26 @@
       },
       {
         "@type": "SoftwareSourceCode",
-        "name": "beamfeat",
+        "name": config.site_name,
         "description": config.site_description,
         "url": config.site_url,
-        "codeRepository": "https://github.com/LD-Shell/beamfeat",
+        "codeRepository": config.repo_url,
         "programmingLanguage": "Python",
-        "license": "https://opensource.org/licenses/MIT",
-        "identifier": "https://doi.org/10.5281/zenodo.21619567",
+        "license": software.license,
+        "identifier": software.doi,
         "keywords": config.extra.keywords,
         "author": author,
         "citation": {
           "@type": "ScholarlyArticle",
-          "name": "Symbolic feature construction with false discovery rate control",
+          "name": paper.title,
           "author": author,
-          "datePublished": "2026-10",
+          "datePublished": paper.published,
           "isPartOf": {
             "@type": "Periodical",
-            "name": "Transactions on Machine Learning Research",
-            "issn": "2835-8856"
+            "name": paper.journal,
+            "issn": paper.issn
           },
-          "url": "https://openreview.net/forum?id=UibXoy4h3u"
+          "url": paper.url
         }
       }
     ]
@@ -114,8 +118,8 @@
     "isPartOf": {"@type": "WebSite", "name": config.site_name, "url": config.site_url},
     "about": {
       "@type": "SoftwareSourceCode",
-      "name": "beamfeat",
-      "codeRepository": "https://github.com/LD-Shell/beamfeat"
+      "name": config.site_name,
+      "codeRepository": config.repo_url
     }
   } | tojson }}
   {%- endif %}

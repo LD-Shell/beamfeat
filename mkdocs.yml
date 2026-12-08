@@ -91,9 +91,25 @@ markdown_extensions:
   - pymdownx.arithmatex
 extra:
   home_title: "beamfeat: symbolic feature construction with FDR control"
-  social_image_alt: >-
-    Held-out R² on tecator over five splits: beamfeat 0.991 from three or four
-    formulas; ridge 0.957, LightGBM 0.756 and random forest 0.717 on all 100 channels
+  author:
+    orcid: https://orcid.org/0009-0006-3327-2047
+    affiliation: Universiti Teknologi PETRONAS
+  software:
+    license: https://opensource.org/licenses/MIT
+    doi: https://doi.org/10.5281/zenodo.21619567
+  paper:
+    title: Symbolic feature construction with false discovery rate control
+    published: "2026-10"
+    journal: Transactions on Machine Learning Research
+    issn: "2835-8856"
+    url: https://openreview.net/forum?id=UibXoy4h3u
+  social_image:
+    path: assets/tecator.png
+    width: 1352
+    height: 621
+    alt: >-
+      Held-out R² on tecator over five splits: beamfeat 0.991 from three or four
+      formulas; ridge 0.957, LightGBM 0.756 and random forest 0.717 on all 100 channels
   keywords:
     - feature engineering
     - feature construction
