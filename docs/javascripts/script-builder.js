@@ -35,13 +35,13 @@
     features: "BeamFeatTransformer",
   };
   const SCREEN_PARAMETERS = ["q", "correction", "random_state"];
-  const TEXT_FIELDS = ["file", "target", "equation", "angles", "units"];
+  const TEXT_FIELDS = ["file", "target", "equation", "angles", "units", "time"];
   const LINE = 79;
 
   function hasOptions(state) {
-    if (state.task === "screen") return ["missing"];
-    if (state.data === "numpy") return ["missing", "angles", "units", "tall"];
-    return ["missing", "categorical", "angles", "units", "tall"];
+    if (state.task === "screen") return ["missing", "ordered"];
+    if (state.data === "numpy") return ["missing", "angles", "units", "tall", "ordered"];
+    return ["missing", "categorical", "angles", "units", "tall", "ordered"];
   }
 
   function targetKind(state) {
@@ -60,6 +60,7 @@
       case "equation": return numpy ? examples.equation_numpy : examples.equation;
       case "angles": return numpy ? examples.angles_numpy : examples.angles;
       case "units": return numpy ? examples.units_numpy : examples.units;
+      case "time": return examples.time;
     }
     return "";
   }
@@ -177,6 +178,12 @@
   function field(state, name, data) {
     const value = state[name].trim();
     return value || example(name, state.data, data);
+  }
+
+  // The column that orders rows recorded over time: none when it is left
+  // empty, and none for arrays, whose rows are taken as already in order.
+  function timeColumn(state) {
+    return state.has.includes("ordered") && state.data !== "numpy" ? state.time.trim() : "";
   }
 
   /* -------------------------------------------- the options a script sets */
@@ -373,6 +380,8 @@
     const numpy = state.data === "numpy";
     const screen = state.task === "screen";
     const target = field(state, "target", data);
+    const ordered = has("ordered");
+    const time = timeColumn(state);
     const blocks = [];
 
     // The data.
@@ -380,10 +389,12 @@
     if (state.data === "csv" || state.data === "excel") {
       imports.module("pandas");
       const reader = state.data === "csv" ? "read_csv" : "read_excel";
-      load.push("data = pd." + reader + "(" + py(field(state, "file", data)) + ")");
+      const kwargs = time ? [["parse_dates", { list: [time] }]] : [];
+      load.push(...render("data = ", call("pd." + reader, [node(field(state, "file", data))], kwargs), 0));
     } else if (state.data === "dataframe") {
       load.push("data = ...  # your DataFrame, with the target in column " + py(target));
     }
+    if (time) load.push("data = data.sort_values(" + py(time) + ")");
     if (numpy) {
       load.push("X = ...  # your inputs: one row per sample, one column per input");
       load.push("y = ...  # your target: one value per row");
@@ -395,23 +406,29 @@
       if (has("missing")) {
         load.push(screen ? "data = data.dropna()" : "data = data.dropna(subset=[" + py(target) + "])");
       }
-      load.push("X = data.drop(columns=" + py(target) + ")", "y = data[" + py(target) + "]");
+      const dropped = time ? { list: [target, time] } : target;
+      load.push(...render("X = ", call("data.drop", [], [["columns", dropped]]), 0));
+      load.push("y = data[" + py(target) + "]");
     }
     blocks.push(load);
 
     if (screen) {
       imports.names("sklearn.model_selection", "train_test_split");
       imports.names("beamfeat", "screen_equation");
+      const half = [["test_size", code("0.5")], ordered ? ["shuffle", code("False")] : ["random_state", code("0")]];
       blocks.push([
-        "# Fit the other tool on X_search, y_search only; the screen needs unseen rows.",
+        ordered
+          ? "# Fit the other tool on X_search, y_search (the earlier half) only."
+          : "# Fit the other tool on X_search, y_search only; the screen needs unseen rows.",
         ...render("X_search, X_held, y_search, y_held = ", call("train_test_split",
-          [code("X"), code("y")], [["test_size", code("0.5")], ["random_state", code("0")]]), 0),
+          [code("X"), code("y")], half), 0),
       ]);
       blocks.push([
         "reported = " + py(field(state, "equation", data)),
         ...render("found = ", call("screen_equation",
           [code("reported"), code("X_held"), code("y_held")], settings(state, data)), 0),
         "print(found.summary())",
+        ...(ordered ? noGuarantee("The screen's test assumes", "its FDR guarantee") : []),
       ]);
       return finish(state, data, imports, blocks);
     }
@@ -421,8 +438,13 @@
     if (heldout) {
       imports.names("sklearn.model_selection", "train_test_split");
       const kwargs = [["test_size", code("0.25")]];
-      if (classTarget) kwargs.push(["stratify", code("y")]);
-      kwargs.push(["random_state", code("0")]);
+      if (ordered) {
+        kwargs.push(["shuffle", code("False")]);
+        load.push("# The latest 25% of rows are held out, to score the model on later data.");
+      } else {
+        if (classTarget) kwargs.push(["stratify", code("y")]);
+        kwargs.push(["random_state", code("0")]);
+      }
       load.push(...render("X_train, X_test, y_train, y_test = ",
         call("train_test_split", [code("X"), code("y")], kwargs), 0));
     }
@@ -500,11 +522,17 @@
 
     const results = [
       state.task === "features" ? "print(features.formulas())" : "print(" + model + ".equation())",
-      "if " + model + ".fdr_controlled_:",
-      '    print("The FDR guarantee covers the", ' + model + ".fdr_scope_)",
-      "else:",
-      '    print("No FDR guarantee: see the warning above")',
     ];
+    if (ordered) {
+      results.push(...noGuarantee("beamfeat's tests assume", "the FDR guarantee"));
+    } else {
+      results.push(
+        "if " + model + ".fdr_controlled_:",
+        '    print("The FDR guarantee covers the", ' + model + ".fdr_scope_)",
+        "else:",
+        '    print("No FDR guarantee: see the warning above")',
+      );
+    }
     if (heldout) {
       results.push("print(" + py("Held-out " + (classTarget ? "accuracy:" : "R^2:"))
         + ", round(" + whole + ".score(X_test, y_test), 3))");
@@ -529,6 +557,7 @@
     if (wants("stability")) {
       imports.names("beamfeat", "stability_report");
       blocks.push([
+        ...(ordered ? ["# It holds out random rows, so its scores are optimistic for a time series."] : []),
         ...render("report = ", call("stability_report", [code(model), code(seen), code("y")]), 0),
         "print(report)",
       ]);
@@ -538,6 +567,15 @@
       blocks.push(["joblib.dump(" + whole + ', "model.joblib")  # joblib.load reads it back']);
     }
     return finish(state, data, imports, blocks);
+  }
+
+  // What the script says about the guarantee when the rows are in time order.
+  function noGuarantee(tests, guarantee) {
+    return [
+      "# " + tests + " independent rows; rows close in time usually",
+      "# move together, so " + guarantee + " does not apply here.",
+      'print("No FDR guarantee: the rows are in time order")',
+    ];
   }
 
   function finish(state, data, imports, blocks) {
@@ -579,6 +617,7 @@
   const SAMPLE_CATEGORY = ["steel", "glass", "steel"];
   const SAMPLE_NUMBER = ["6.9", "7.2", "3.5"];
   const SAMPLE_CLASS = ["yes", "no", "yes"];
+  const SAMPLE_TIME = ["2026-01-05", "2026-01-06", "2026-01-07"];
 
   function shape(state, data) {
     const words = data.shape;
@@ -586,7 +625,8 @@
     const numpy = state.data === "numpy";
     const screen = state.task === "screen";
     const target = field(state, "target", data);
-    const fill = (text) => text.replace("{target}", target);
+    const time = timeColumn(state);
+    const fill = (text) => text.replace("{target}", target).replace("{time}", time);
 
     let inputs = numpy ? ["x0", "x1", "x2"] : data.examples.inputs.slice();
     if (!numpy && !screen && has("units")) {
@@ -604,10 +644,12 @@
     }
     const classTarget = targetKind(state) === "class";
     columns.push({ name: numpy ? "y" : target, values: classTarget ? SAMPLE_CLASS : SAMPLE_NUMBER, target: true });
+    if (time) columns.unshift({ name: time, values: SAMPLE_TIME });
     const missing = has("missing");
     const empty = state.data === "csv" || state.data === "excel" ? "" : "NaN";
+    const gap = time ? 1 : 0;  // the column of the example's missing value: the first input
     const rows = [0, 1, 2].map((row) => columns.map((column, index) =>
-      missing && row === 1 && index === 0 ? empty : column.values[row]));
+      missing && row === 1 && index === gap ? empty : column.values[row]));
 
     const notes = [words[state.data]];
     if (!numpy) {
@@ -621,6 +663,7 @@
     }
     if (!screen && has("angles")) notes.push(words.angles);
     if (!screen && has("units")) notes.push(words.units);
+    if (has("ordered")) notes.push(time ? fill(words.ordered_time) : words.ordered);
     if (screen) notes.push(words.equation);
     return {
       csv: state.data === "csv",
@@ -633,7 +676,9 @@
   /* ------------------------------------------------------- the URL's part */
 
   const QUERY = { task: "task", level: "level", target_kind: "target", data: "data", priority: "priority" };
-  const QUERY_TEXT = { file: "file", target: "column", equation: "equation", angles: "angles", units: "units" };
+  const QUERY_TEXT = {
+    file: "file", target: "column", equation: "equation", angles: "angles", units: "units", time: "time",
+  };
 
   function encode(value) {
     if (value === null) return "None";
@@ -1073,6 +1118,10 @@
       if (option === "tall") {
         return [parameterControl("max_search_rows", (current) => current.level === "advanced"
           && current.has.includes("tall"))];
+      }
+      if (option === "ordered") {
+        return [when(textField("time", words.has.options.ordered.field),
+          (current) => current.has.includes("ordered") && current.data !== "numpy")];
       }
       return [];
     }));

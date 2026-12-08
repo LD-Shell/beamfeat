@@ -280,7 +280,8 @@
 .md-typeset .sb-shape table:not([class]) th,
 .md-typeset .sb-shape table:not([class]) td {
   min-width: 0;
-  padding: 0.3em 0.8em;
+  padding: 0.3em 0.6em;
+  white-space: nowrap;
 }
 
 .md-typeset .sb-shape pre {

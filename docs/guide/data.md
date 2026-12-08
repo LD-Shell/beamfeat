@@ -58,6 +58,35 @@ pipe = make_pipeline(SimpleImputer(strategy="median"),
                      BeamFeatRegressor(random_state=0))
 ```
 
+## Rows in time order
+
+beamfeat's tests, in the fit and in `screen_equation`, assume the rows are
+independent of one another. The permutation test, for one, compares each
+candidate's correlation with the target against its correlation with
+shuffled copies of the target, a fair comparison only when the order of the
+rows carries no information. Rows recorded one after another, such as a
+plant's sensor log, rarely qualify: neighbouring rows move together, and two
+unrelated series that both drift slowly often correlate strongly by chance.
+The tests then reject true nulls more often than their level allows, so the
+FDR guarantee does not apply to such a record
+([assumptions](../guarantees.md)). For the same reason a random split, and
+`stability_report`, score the model on rows next to ones it was fitted on,
+which flatters it.
+
+On such data, sort the rows by time, hold out the latest ones and score the
+model on them:
+
+```python
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, shuffle=False
+)
+```
+
+Read the formulas as candidates, to keep only if they still predict the
+held-out rows. [Build your script](../build-your-script.md) writes this when
+**Rows in time order** is ticked, and sorts the rows by a time column if one
+is named.
+
 ## Rows outside a formula's domain
 
 A fitted formula can be undefined on new data that the training data never

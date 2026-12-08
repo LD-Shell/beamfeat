@@ -28,6 +28,14 @@ Under the global null, where every H₀ⱼ is true, V = R, so the FDR is the
 probability of rejecting any null at all. Controlling it at q then means that
 at most a fraction q of pure-noise fits select anything.
 
+Each procedure below also assumes that the rows are independent of one
+another: the permutation test treats them as exchangeable, fixed-X knockoffs
+need noise independent from row to row, model-X knockoffs independent rows,
+and the split between search and selection rows needs the two halves
+independent. Rows recorded in time order usually depend on their neighbours,
+so the guarantee does not apply to them: see
+[Rows in time order](guide/data.md#rows-in-time-order).
+
 ## Permutation selector (default)
 
 **Statistic.** |Pearson correlation| (regression) or eta-squared

@@ -107,9 +107,11 @@ process.stdin.on("end", () => {
       state: result.state,
       script: result.script,
       install: result.install,
+      shape: result.shape,
       settings: writer.settings(result.state, data),
       has: writer.hasOptions(result.state),
       outputs: writer.OUTPUTS[result.state.task],
+      reread: writer.generate(writer.readQuery("?" + writer.writeQuery(result.state, data), data), data),
     };
   })));
 });
@@ -310,10 +312,62 @@ def test_a_change_marks_the_lines_written_and_where_lines_went():
     assert _changes(after, before) == {"added": [], "removed": [after.index("import joblib"), len(before)]}
 
 
+@needs_node
+def test_rows_in_time_order_hold_out_the_latest_and_claim_no_guarantee():
+    states = [
+        {"task": "regression", "has": ["ordered", "missing"], "outputs": ["heldout", "stability"]},
+        {"task": "classification", "data": "excel", "file": "data.xlsx", "has": ["ordered"], "time": ""},
+        {"task": "screen", "data": "dataframe", "has": ["ordered"]},
+        {"task": "features", "data": "numpy", "has": ["ordered"], "target_kind": "class"},
+        {"task": "classification"},
+    ]
+    sorted_by_time, untimed, screened, arrays, plain = (result["script"] for result in _write(states))
+    for script in (sorted_by_time, untimed, screened, arrays):
+        assert "shuffle=False" in script and "random_state=0" not in script and "stratify" not in script
+        assert 'print("No FDR guarantee: the rows are in time order")' in script
+        assert "fdr_controlled_" not in script
+    assert 'pd.read_csv("data.csv", parse_dates=["date"])' in sorted_by_time
+    assert 'data = data.sort_values("date")' in sorted_by_time
+    assert 'X = data.drop(columns=["y", "date"])' in sorted_by_time
+    assert "# It holds out random rows" in sorted_by_time
+    assert '"date"' not in untimed and 'X = data.drop(columns="y")' in untimed
+    assert "test_size=0.5, shuffle=False" in screened and 'data.sort_values("date")' in screened
+    assert '"date"' not in arrays
+    # Rows in no particular order keep a random, stratified split and the guarantee's check.
+    assert "stratify=y" in plain and "random_state=0" in plain and "fdr_controlled_" in plain
+    assert "time order" not in plain
+
+
+@needs_node
+def test_a_link_to_the_page_opens_the_same_script():
+    states = _random_states(300, seed=1)
+    for state, result in zip(states, _write(states)):
+        again = result["reread"]
+        assert again["script"] == result["script"], state
+        for answer in ("task", "level", "data", "priority", "has", "outputs", "time"):
+            assert again["state"][answer] == result["state"][answer], (answer, state)
+
+
+@needs_node
+def test_the_data_preview_shows_the_time_column_first():
+    timed, untimed = _write(
+        [
+            {"task": "regression", "has": ["ordered", "missing"]},
+            {"task": "regression", "has": ["ordered"], "time": ""},
+        ]
+    )
+    assert timed["shape"]["head"][0] == "date"
+    assert timed["shape"]["rows"][1][1] == ""  # the missing value sits in an input, not in the time
+    notes = timed["shape"]["notes"]
+    assert any(note.startswith("date holds when each row was recorded") for note in notes)
+    assert "date" not in untimed["shape"]["head"]
+    assert "Rows run from oldest to newest." in untimed["shape"]["notes"]
+
+
 def _random_states(count, seed=0):
     """Answers drawn at random, including ones a task does not offer."""
     generator = random.Random(seed)
-    has = ["missing", "categorical", "angles", "units", "tall"]
+    has = ["missing", "categorical", "angles", "units", "tall", "ordered"]
     outputs = ["heldout", "sizes", "latex", "sympy", "table", "stability", "save"]
     priorities = ["prediction", "short", "tested", "both", "terms", "columns"]
     states = []
@@ -332,6 +386,7 @@ def _random_states(count, seed=0):
                 "has": [option for option in has if generator.random() < 0.4],
                 "outputs": [output for output in outputs if generator.random() < 0.4],
                 "params": params,
+                "time": generator.choice(["date", "recorded_at", ""]),
             }
         )
     return states
@@ -372,6 +427,8 @@ def _answers(result):
     answers |= {("has " + option, option in state["has"]) for option in result["has"]}
     answers |= {("output " + output, output in state["outputs"]) for output in result["outputs"]}
     answers |= {("set " + name, json.dumps(value, sort_keys=True)) for name, value in result["settings"]}
+    if "ordered" in state["has"] and state["data"] != "numpy":
+        answers.add(("time column", bool(state["time"].strip())))
     return answers
 
 
@@ -388,7 +445,7 @@ def _covering(results):
 
 
 def _frame(state, rows=400, seed=0):
-    """Synthetic data the example names fit: mass, volume, time and an angle in radians."""
+    """Synthetic data the example names fit: mass, volume, speed and an angle in radians."""
     import pandas as pd
 
     rng = np.random.default_rng(seed)
@@ -396,11 +453,11 @@ def _frame(state, rows=400, seed=0):
         {
             "mass": rng.uniform(1, 5, rows),
             "volume": rng.uniform(1, 5, rows),
-            "time": rng.uniform(1, 5, rows),
+            "speed": rng.uniform(1, 5, rows),
             "angle": rng.uniform(0, 3, rows),
         }
     )
-    signal = frame["mass"] / frame["volume"] + 0.3 * frame["time"] + 0.5 * np.sin(frame["angle"])
+    signal = frame["mass"] / frame["volume"] + 0.3 * frame["speed"] + 0.5 * np.sin(frame["angle"])
     if "categorical" in state["has"]:
         frame["material"] = rng.choice(["steel", "glass"], rows)
         signal = signal + 0.8 * (frame["material"] == "steel")
@@ -409,10 +466,15 @@ def _frame(state, rows=400, seed=0):
         y = pd.Series(np.where(signal > signal.median(), "yes", "no"))
     frame["y"] = y
     if "missing" in state["has"]:
-        for column in ("mass", "time"):
+        for column in ("mass", "speed"):
             frame.loc[rng.choice(rows, rows // 20, replace=False), column] = np.nan
         if state["data"] != "numpy":
             frame.loc[rng.choice(rows, rows // 50, replace=False), "y"] = np.nan
+    time = state["time"].strip() if "ordered" in state["has"] and state["data"] != "numpy" else ""
+    if time:
+        # One row a day, saved out of order, as an export may be: the script sorts them.
+        frame.insert(0, time, pd.date_range("2026-01-05", periods=rows, freq="D"))
+        frame = frame.sample(frac=1, random_state=seed)
     return frame
 
 
@@ -430,7 +492,7 @@ def _run(result, folder):
         frame.to_pickle(folder / "data.pkl")
         script = re.sub(r"^data = \.\.\..*$", 'data = pd.read_pickle("data.pkl")', script, flags=re.M)
     else:
-        np.save(folder / "X.npy", frame[["mass", "volume", "time", "angle"]].to_numpy())
+        np.save(folder / "X.npy", frame[["mass", "volume", "speed", "angle"]].to_numpy())
         np.save(folder / "y.npy", frame["y"].to_numpy(dtype=float if frame["y"].dtype.kind == "f" else str))
         script = re.sub(r"^X = \.\.\..*$", 'X = np.load("X.npy")', script, flags=re.M)
         script = re.sub(r"^y = \.\.\..*$", 'y = np.load("y.npy")', script, flags=re.M)

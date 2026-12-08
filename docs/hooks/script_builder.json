@@ -114,6 +114,13 @@
         "label": "Many rows",
         "help": "max_search_rows runs the search on a random draw of rows and the screen on every selection row, so the guarantee is unchanged.",
         "link": "settings/#tall-data-max_search_rows"
+      },
+      "ordered": {
+        "label": "Rows in time order",
+        "help": "A record taken over time, such as a sensor log. The script holds out the latest rows rather than a random set, and claims no FDR guarantee: beamfeat's tests assume independent rows.",
+        "help_screen": "A record taken over time, such as a sensor log. The other tool fits the earlier half and the screen tests the later half; the screen's test assumes independent rows, so the script claims no FDR guarantee.",
+        "link": "guide/data/#rows-in-time-order",
+        "field": "Time column (empty if none)"
       }
     }
   },
@@ -134,6 +141,8 @@
     "missing_screen": "Rows with a missing value are left out of the screen.",
     "angles": "Angles are in radians: multiply degrees by π/180.",
     "units": "Every column has a line in the units list, dimensionless for one with no unit.",
+    "ordered": "Rows run from oldest to newest.",
+    "ordered_time": "{time} holds when each row was recorded; the script sorts the rows by it and leaves it out of the inputs.",
     "equation": "The equation uses the same column names as the data."
   },
   "priority": {
@@ -419,13 +428,14 @@
     "csv": "data.csv",
     "excel": "data.xlsx",
     "target": "y",
-    "inputs": ["mass", "volume", "time"],
+    "inputs": ["mass", "volume", "speed"],
     "category": "material",
-    "equation": "2.1*mass/volume + 0.3*time",
+    "equation": "2.1*mass/volume + 0.3*speed",
     "equation_numpy": "2.1*x0/x1 + 0.3*x2",
     "angles": "angle",
     "angles_numpy": "3",
-    "units": "mass, kg\nvolume, m**3\ntime, s",
-    "units_numpy": "x0, kg\nx1, m**3\nx2, s"
+    "units": "mass, kg\nvolume, m**3\nspeed, m/s",
+    "units_numpy": "x0, kg\nx1, m**3\nx2, m/s",
+    "time": "date"
   }
 }
