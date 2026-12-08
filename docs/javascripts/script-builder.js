@@ -298,24 +298,28 @@
     return Boolean(item.items) && item.items.some(([, child]) => child.note || hasNote(child));
   }
 
-  // Black's layout, at PEP 8's line length: one line if it fits; else the
-  // contents on one indented line; else one item per line, each with a
-  // trailing comma.
-  function render(prefix, item, indent) {
+  // Black's layout, at PEP 8's line length: one line if it fits; else, for a
+  // call, the arguments on one indented line; else one item per line, each
+  // with a trailing comma. A list, tuple or dict of several items that does
+  // not fit goes straight to one item per line, as Black does. `tail` counts
+  // what follows the item's last line, such as that comma, which the line
+  // must leave room for.
+  function render(prefix, item, indent, tail = 0) {
     const pad = " ".repeat(indent);
     const flat = pad + prefix + inline(item);
-    if (item.code !== undefined || !item.items.length || (!hasNote(item) && flat.length <= LINE)) {
+    if (item.code !== undefined || !item.items.length || (!hasNote(item) && flat.length + tail <= LINE)) {
       return [flat];
     }
     const close = pad + item.close + (item.after || "");
-    if (!hasNote(item)) {
+    const literal = ["(", "[", "{"].includes(item.open) && item.items.length > 1;
+    if (!hasNote(item) && !literal) {
       const inner = " ".repeat(indent + 4)
         + item.items.map(([key, child]) => key + inline(child)).join(", ");
       if (inner.length <= LINE) return [pad + prefix + item.open, inner, close];
     }
     const lines = [pad + prefix + item.open];
     for (const [key, child] of item.items) {
-      const part = render(key, child, indent + 4);
+      const part = render(key, child, indent + 4, 1);
       part[part.length - 1] += ",";
       if (child.note) part[part.length - 1] += "  # " + child.note;
       lines.push(...part);

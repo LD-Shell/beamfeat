@@ -304,6 +304,15 @@ def test_every_script_compiles_and_names_what_it_installs():
         assert ("openpyxl" in pip) == ("read_excel" in script)
 
 
+@needs_node
+def test_every_script_is_laid_out_as_black_lays_it_out():
+    # The writer follows Black at PEP 8's 79 columns; skipped without Black.
+    black = pytest.importorskip("black")
+    mode = black.Mode(line_length=79)
+    for script in sorted({result["script"] for result in _sample()}):
+        assert black.format_str(script, mode=mode) == script
+
+
 def _answers(result):
     state = result["state"]
     answers = {("task", state["task"]), ("level", state["level"]), ("data", state["data"]), ("priority", state["priority"])}
