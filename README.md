@@ -188,6 +188,9 @@ gives each procedure's assumptions and what was measured.
 
 - [Quickstart](https://ld-shell.github.io/beamfeat/quickstart/): a first fit
   and how to read it.
+- [Build your script](https://ld-shell.github.io/beamfeat/build-your-script/):
+  choose your task, your data and what you want out, and copy a script that
+  does it.
 - [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/): the
   default, a short equation, or every column tested.
 - [User guide](https://ld-shell.github.io/beamfeat/guide/): reading a fit,
@@ -195,9 +198,6 @@ gives each procedure's assumptions and what was measured.
   screening another tool's equation.
 - [Tutorials](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/):
   four notebooks, from a first fit to reading one in detail.
-- [Build your script](https://ld-shell.github.io/beamfeat/build-your-script/):
-  choose your task, your data and what you want out, and copy a script that
-  does it.
 - [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/):
   what the guarantee covers, its assumptions, and what was measured.
 - [Benchmarks](https://ld-shell.github.io/beamfeat/benchmarks/): every

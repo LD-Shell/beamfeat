@@ -3,6 +3,7 @@ description: "Choose your task, your data and what you want out, and copy a beam
 template: script-builder.html
 hide:
   - toc
+  - footer
 ---
 
 # Build your script

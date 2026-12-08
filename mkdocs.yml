@@ -44,6 +44,7 @@ nav:
   - Get started:
       - Installation: installation.md
       - Quickstart: quickstart.md
+      - Build your script: build-your-script.md
       - Choosing a setting: settings.md
       - Migrating from autofeat: migrating-from-autofeat.md
   - User guide:
