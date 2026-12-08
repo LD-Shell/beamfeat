@@ -68,6 +68,9 @@ plugins:
       include_source: true
       no_prompt: true
       custom_template: docs/templates/notebook.html.j2
+      # The template loads MathJax itself, on the notebooks that show math;
+      # version 2 only stops the plugin adding its own loader to every page.
+      mathjax_version: 2
       html_exporter_options:
         exclude_anchor_links: true
   - mkdocstrings:

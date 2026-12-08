@@ -3,7 +3,17 @@
     JupyterLab's stylesheet nor a copy widget of their own. -#}
 {%- extends "mkdocs_html/notebook.html.j2" -%}
 
+{#- MathJax only where a notebook shows math. -#}
 {%- block header -%}
+{%- set math = namespace(found=false) -%}
+{%- for cell in nb.cells if cell.cell_type == "code" -%}
+{%- for output in cell.outputs if "text/latex" in output.get("data", {}) -%}
+{%- set math.found = true -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- if math.found %}
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js"></script>
+{%- endif -%}
 {%- endblock header -%}
 
 {%- macro python_block(html) -%}
@@ -36,3 +46,7 @@
 {% block error -%}
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr">{{ text_block(output.traceback | join('\n')) }}</div>
 {%- endblock error %}
+
+{% block data_latex scoped %}
+<div class="jp-RenderedLatex jp-OutputArea-output" data-mime-type="text/latex">{{ output.data['text/latex'] | normalize_latex_output | e }}</div>
+{% endblock data_latex %}

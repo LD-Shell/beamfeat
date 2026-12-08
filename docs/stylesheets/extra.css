@@ -8,3 +8,8 @@
 .md-typeset .md-button {
   text-decoration: none;
 }
+
+/* Math output in the tutorials scrolls inside its own box on narrow screens. */
+.jp-RenderedLatex {
+  overflow-x: auto;
+}
