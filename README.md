@@ -1,7 +1,7 @@
 # beamfeat
 
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1104%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
+[![Tests](https://img.shields.io/badge/tests-1111%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/beamfeat)](https://anaconda.org/conda-forge/beamfeat)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
@@ -97,7 +97,7 @@ conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, 
 conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
-Python 3.10 or newer, with no upper version pins: the 1,104 tests pass on
+Python 3.10 or newer, with no upper version pins: the 1,111 tests pass on
 Python 3.10 to 3.15 with the newest releases each supports, and the suite runs
 on the oldest supported stack too.
 [Installation](https://ld-shell.github.io/beamfeat/installation/) lists the
@@ -195,6 +195,9 @@ gives each procedure's assumptions and what was measured.
   screening another tool's equation.
 - [Tutorials](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/):
   four notebooks, from a first fit to reading one in detail.
+- [Build your script](https://ld-shell.github.io/beamfeat/build-your-script/):
+  choose your task, your data and what you want out, and copy a script that
+  does it.
 - [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/):
   what the guarantee covers, its assumptions, and what was measured.
 - [Benchmarks](https://ld-shell.github.io/beamfeat/benchmarks/): every
