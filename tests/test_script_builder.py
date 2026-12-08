@@ -134,6 +134,24 @@ def _constructor(script, name):
     return " ".join(script[start : end - 1].split())
 
 
+def _entry(name, default):
+    """A wording entry to start from for a parameter the page does not know yet."""
+    if isinstance(default, bool):
+        control = {"type": "bool"}
+    elif isinstance(default, int):
+        control = {"type": "int", "min": 0, "max": max(10, 2 * default)}
+    elif isinstance(default, float):
+        control = {"type": "float", "min": 0, "max": max(1.0, 2 * default), "step": 0.01}
+    elif isinstance(default, list):
+        control = {"type": "set", "choices": default}
+    elif isinstance(default, str):
+        control = {"type": "choice", "choices": [default]}
+    else:
+        control = {"type": "int", "min": 0, "max": 10, "optional": True}
+    entry = {"group": "search", "label": "...", "help": "...", "link": "settings/", "control": control}
+    return f'"{name}": {json.dumps(entry)},'
+
+
 def test_every_parameter_is_offered_set_by_a_question_or_left_out(data):
     offered = set(data["parameters"])
     by_question = set(data["set_by_questions"])
@@ -141,11 +159,23 @@ def test_every_parameter_is_offered_set_by_a_question_or_left_out(data):
     assert not (offered & by_question or offered & left_out or by_question & left_out)
     every = set()
     for task, defaults in data["defaults"].items():
-        missing = set(defaults) - offered - by_question - left_out
-        assert not missing, f"{task}: {sorted(missing)} are neither offered nor left out"
+        missing = sorted(set(defaults) - offered - by_question - left_out)
+        assert not missing, (
+            f"{CALLS[task]} takes {missing}, which docs/hooks/script_builder.json "
+            'neither offers nor leaves out. Add each to its "parameters" (and a '
+            "non-default value to ALTERNATIVES in this file), or to its "
+            '"left_out" with the reason. An entry to start from:\n'
+            + "\n".join(_entry(name, defaults[name]) for name in missing)
+        )
         every |= set(defaults)
-    assert offered | by_question | left_out <= every, "an entry names no parameter"
-    assert set(ALTERNATIVES) == offered
+    stale = sorted((offered | by_question | left_out) - every)
+    assert not stale, (
+        f"docs/hooks/script_builder.json names {stale}, which beamfeat no longer takes: remove them"
+    )
+    assert set(ALTERNATIVES) == offered, (
+        f"ALTERNATIVES in this file lacks {sorted(offered - set(ALTERNATIVES))} "
+        f"and has {sorted(set(ALTERNATIVES) - offered)} too many"
+    )
 
 
 def test_the_choices_are_beamfeats(data):
@@ -156,6 +186,11 @@ def test_the_choices_are_beamfeats(data):
     assert set(control["unary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 1}
     assert set(control["binary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 2}
     assert set(control["fitted_ops"]["choices"]) == {name for name, spec in OPERATORS.items() if spec.parametric}
+    # The page lists the default first, so a new name lands after it.
+    for name in ("unary_ops", "binary_ops", "fitted_ops", "scorer", "selector"):
+        default = data["defaults"]["regression"][name]
+        first = default if isinstance(default, list) else [default]
+        assert control[name]["choices"][: len(first)] == first, name
     for name in ("on_no_discoveries", "selection_correction", "parsimony"):
         for value in control[name]["choices"]:
             BeamFeatRegressor(**{name: value})._validate_params()
@@ -165,6 +200,22 @@ def test_the_choices_are_beamfeats(data):
     X = rng.uniform(1, 2, (40, 2))
     for value in control["correction"]["choices"]:
         screen_equation("x0", X, X[:, 0], correction=value)
+
+
+# A fit this small draws notes from the selectors, such as knockoff+ needing
+# ten candidates; those are UserWarnings. The suite turns a FutureWarning, and
+# a DeprecationWarning from beamfeat, into an error (pyproject.toml), so a name
+# beamfeat deprecates still fails here.
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_every_name_offered_fits_with_no_deprecation_warning(data):
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 2, (80, 3))
+    y = X[:, 0] * X[:, 1] / X[:, 2] + rng.normal(0, 0.01, 80)
+    for name in ("unary_ops", "binary_ops", "fitted_ops", "scorer", "selector"):
+        control = data["parameters"][name]["control"]
+        for value in control["choices"]:
+            setting = (value,) if control["type"] == "set" else value
+            BeamFeatRegressor(**{name: setting}, max_depth=1, beam_width=5, random_state=0).fit(X, y)
 
 
 def test_options_hidden_for_a_class_are_ones_a_classifier_refuses(data):

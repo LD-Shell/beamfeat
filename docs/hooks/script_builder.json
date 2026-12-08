@@ -253,19 +253,19 @@
       "group": "search", "label": "One-input operators",
       "help": "Applied to columns and formulas. sin and cos here apply to every expression; for angles, the angles question is the better choice.",
       "link": "guide/search/#angles",
-      "control": {"type": "set", "choices": ["log", "sqrt", "reciprocal", "square", "abs", "cube", "exp", "sign", "sin", "cos"]}
+      "control": {"type": "set"}
     },
     "binary_ops": {
       "group": "search", "label": "Two-input operators",
       "help": "How two expressions combine.",
       "link": "notebooks/02_search_and_scoring/#how-depth-controls-expressiveness",
-      "control": {"type": "set", "choices": ["mul", "div", "add", "sub"]}
+      "control": {"type": "set"}
     },
     "fitted_ops": {
       "group": "search", "label": "Operators with a fitted constant",
       "help": "exp(a·x), x^a, 1/(x + a) and log(x + a), each with its constant fitted inside the expression; sign_shift fits a switch at a threshold.",
       "link": "guide/search/#constants-inside-expressions",
-      "control": {"type": "set", "choices": ["exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift"]}
+      "control": {"type": "set"}
     },
     "max_inputs": {
       "group": "search", "label": "Most columns in one formula",
@@ -314,7 +314,7 @@
       "group": "scoring", "label": "Score",
       "help": "How the search ranks candidates: correlation, spearman for ranks, mutual_information, or gradient_boosting, the slowest.",
       "link": "notebooks/02_search_and_scoring/#choosing-a-scorer",
-      "control": {"type": "choice", "choices": ["correlation", "spearman", "mutual_information", "gradient_boosting"]}
+      "control": {"type": "choice"}
     },
     "target_fdr": {
       "group": "selection", "label": "Target FDR",
@@ -326,7 +326,7 @@
       "group": "selection", "label": "Screen",
       "help": "permutation: a permutation test per formula under a step-up correction. knockoff: the knockoff filter, for a numeric target, the case its guarantee is stated for; it selects no formula or at least 1/target_fdr of them.",
       "link": "notebooks/03_selection_and_units/#knockoffs-two-constructions-two-sets-of-assumptions",
-      "control": {"type": "choice", "choices": ["permutation", "knockoff"], "number_only": ["knockoff"]}
+      "control": {"type": "choice", "number_only": ["knockoff"]}
     },
     "selection_correction": {
       "group": "selection", "label": "Correction",
