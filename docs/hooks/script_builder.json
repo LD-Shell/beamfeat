@@ -1,0 +1,431 @@
+{
+  "noscript": "The builder needs JavaScript.",
+  "level": {
+    "label": "How much to set",
+    "options": {
+      "beginner": {
+        "label": "Beginner",
+        "help": "A few questions; every other option stays at its default."
+      },
+      "advanced": {
+        "label": "Advanced",
+        "help": "Adds every other option, grouped as in the user guide."
+      }
+    }
+  },
+  "task": {
+    "label": "What do you want to do?",
+    "options": {
+      "regression": {
+        "label": "Predict a number",
+        "help": "BeamFeatRegressor: a linear model on the formulas the screen certifies, printed as one equation.",
+        "link": "quickstart/#sixty-seconds-to-a-vetted-equation",
+        "api": "api/#beamfeat.BeamFeatRegressor"
+      },
+      "classification": {
+        "label": "Predict a class",
+        "help": "BeamFeatClassifier: the same search and screen with a logistic model; the equation gives the log-odds of a class.",
+        "link": "quickstart/#classification",
+        "api": "api/#beamfeat.BeamFeatClassifier"
+      },
+      "features": {
+        "label": "Add formula features to my own model",
+        "help": "BeamFeatTransformer: the certified formulas as new columns beside yours, for a scikit-learn model.",
+        "link": "guide/data/#predicting-with-the-original-columns-as-well",
+        "api": "api/#beamfeat.BeamFeatTransformer"
+      },
+      "screen": {
+        "label": "Check an equation another tool found",
+        "help": "screen_equation: tests each term of an equation from PySR, Operon, gplearn or PySINDy on rows the tool never saw.",
+        "link": "guide/other-tools/",
+        "api": "api/#beamfeat.screen.screen_equation"
+      }
+    }
+  },
+  "target_kind": {
+    "label": "Your target is",
+    "options": {
+      "number": {
+        "label": "A number",
+        "help": "The model after the features is ridge regression, scored by R²."
+      },
+      "class": {
+        "label": "A class",
+        "help": "The model after the features is logistic regression, scored by accuracy."
+      }
+    }
+  },
+  "data": {
+    "label": "Your data is",
+    "options": {
+      "csv": {
+        "label": "A CSV file",
+        "help": "Read with pandas. Give the file and the column that holds the target."
+      },
+      "excel": {
+        "label": "An Excel file",
+        "help": "The first sheet, read with pandas and openpyxl. Give the file and the column that holds the target."
+      },
+      "dataframe": {
+        "label": "A pandas DataFrame",
+        "help": "Already loaded, with the target as one of its columns."
+      },
+      "numpy": {
+        "label": "NumPy arrays",
+        "help": "X with one row per sample and one column per input, y with one value per row."
+      }
+    },
+    "file": "File",
+    "target": "Target column"
+  },
+  "equation": {
+    "label": "The other tool's equation",
+    "help": "As the tool printed it, in your column names, written so sympy can read it: * for products, ** for powers.",
+    "link": "guide/other-tools/#hold-rows-out-then-screen"
+  },
+  "has": {
+    "label": "Your data has",
+    "options": {
+      "missing": {
+        "label": "Missing values",
+        "help": "beamfeat never fills them in silently, so the script puts a median imputer in front of the model.",
+        "help_screen": "The script drops the rows with a missing value.",
+        "link": "guide/data/#real-data-with-missing-values-or-categoricals"
+      },
+      "categorical": {
+        "label": "Text or category columns",
+        "help": "Encoded as one column per category before the fit; the equation names those columns.",
+        "link": "guide/data/#real-data-with-missing-values-or-categoricals"
+      },
+      "angles": {
+        "label": "Angles",
+        "help": "angle_columns lets the search try sin and cos of these columns and of no other.",
+        "link": "settings/#a-law-with-an-angle-angle_columns",
+        "field": "Angle columns, separated by commas",
+        "field_numpy": "Angle columns, by position, separated by commas"
+      },
+      "units": {
+        "label": "Physical units",
+        "help": "units rules out formulas that mix dimensions, such as metres plus kilograms.",
+        "link": "guide/search/#dimensional-analysis",
+        "field": "One column per line: its name, a comma, its unit"
+      },
+      "tall": {
+        "label": "Many rows",
+        "help": "max_search_rows runs the search on a random draw of rows and the screen on every selection row, so the guarantee is unchanged.",
+        "link": "settings/#tall-data-max_search_rows"
+      }
+    }
+  },
+  "shape": {
+    "label": "Your data should look like this",
+    "csv": "A header row names the columns; each row after it is one sample.",
+    "excel": "The first sheet: a header row names the columns, and each row after it is one sample.",
+    "dataframe": "One row per sample, one column per input, and the target as a column.",
+    "numpy": "X has one row per sample and one column per input; the equation calls the columns x0, x1, and so on. y has one value per row.",
+    "number": "{target} holds the number to predict.",
+    "class": "{target} holds the class of each row, as text or numbers.",
+    "screened": "{target} holds the target the equation predicts.",
+    "inputs": "The other columns hold numbers.",
+    "inputs_categorical": "The other columns hold numbers, or text in the category columns.",
+    "missing_file": "A missing value is an empty cell; rows with no target are left out.",
+    "missing_frame": "A missing value is NaN; rows with no target are left out.",
+    "missing_numpy": "A missing value is NaN in X; y has no missing values.",
+    "missing_screen": "Rows with a missing value are left out of the screen.",
+    "angles": "Angles are in radians: multiply degrees by π/180.",
+    "units": "Every column has a line in the units list, dimensionless for one with no unit.",
+    "equation": "The equation uses the same column names as the data."
+  },
+  "priority": {
+    "label": "What matters most?",
+    "options": {
+      "prediction": {
+        "label": "The best prediction",
+        "help": "The default. The equation adds certified formulas while each adds at least 0.001 to R²; on a noisy target that can mean extra terms.",
+        "link": "settings/#the-default-the-best-prediction"
+      },
+      "short": {
+        "label": "A short equation",
+        "help": "parsimony_alpha=0.05 stops at the first term whose gain fails to reject the null that chance reaches it: usually one to three terms, at some cost in accuracy.",
+        "link": "settings/#a-short-equation-parsimony_alpha005"
+      },
+      "tested": {
+        "label": "Every column tested",
+        "help": "input_test=True also tests each column inside each formula and drops a formula when the test fails to reject that column's null. It takes 2 to 7 times as long.",
+        "link": "settings/#every-column-tested-input_testtrue"
+      },
+      "both": {
+        "label": "A short equation, every column tested",
+        "help": "parsimony_alpha=0.05 and input_test=True together. No more accurate than the short equation alone, and as slow as the column test.",
+        "link": "settings/#both"
+      },
+      "terms": {
+        "label": "Test each term",
+        "help": "Each top-level term of the sum is a candidate; its null is that it is independent of the target on the held-out rows.",
+        "link": "guide/other-tools/#hold-rows-out-then-screen"
+      },
+      "columns": {
+        "label": "Test each term and every column in it",
+        "help": "input_test=True also tests each variable inside each term of more than one, by permuting that variable inside the term alone.",
+        "link": "guide/other-tools/#every-column-tested-the-input-test"
+      }
+    }
+  },
+  "outputs": {
+    "label": "What you want out",
+    "note": "The script always prints the equation and what the FDR guarantee covers.",
+    "options": {
+      "heldout": {
+        "label": "A score on rows the fit never saw",
+        "help": "Fits on 75% of the rows and scores the other 25%: R² for a number, accuracy for a class."
+      },
+      "sizes": {
+        "label": "The equation at every size",
+        "help": "equations() lists the forward path, one line per number of terms, with what each term adds to R².",
+        "link": "guide/reading-a-fit/#the-equation-at-every-size",
+        "method": "equations"
+      },
+      "latex": {
+        "label": "LaTeX",
+        "help": "latex() typesets the equation for a document. Needs sympy.",
+        "help_features": "latex_formulas() typesets each formula. Needs sympy.",
+        "link": "guide/reading-a-fit/#latex",
+        "method": "latex",
+        "method_features": "latex_formulas"
+      },
+      "sympy": {
+        "label": "SymPy expressions",
+        "help": "to_sympy() returns each formula as a sympy expression, which sympy.lambdify turns into a NumPy, JAX or PyTorch function. Needs sympy.",
+        "link": "guide/reading-a-fit/#export-to-numpy-jax-or-pytorch",
+        "method": "to_sympy"
+      },
+      "table": {
+        "label": "The formula values as a table",
+        "help": "The certified formulas evaluated on your rows, one column each, named by their formula.",
+        "method": "transform"
+      },
+      "stability": {
+        "label": "Stability over splits",
+        "help": "stability_report refits on 30 random splits and shows whether this equation is the only good one or one of many. It takes 30 fits.",
+        "link": "guide/reading-a-fit/#one-equation-or-one-of-many",
+        "api": "api/#beamfeat.stability.stability_report"
+      },
+      "save": {
+        "label": "Save the model",
+        "help": "joblib.dump writes the fitted model to a file, and joblib.load reads it back."
+      }
+    }
+  },
+  "panels": {
+    "install": "Install",
+    "script": "Your script",
+    "copy": "Copy",
+    "copied": "Copied",
+    "download": "Download .py",
+    "filename": "beamfeat_script.py",
+    "jump": "Jump to the script",
+    "more": "More",
+    "api": "API",
+    "about": "About"
+  },
+  "groups": {
+    "search": "Search",
+    "scoring": "Scoring",
+    "selection": "Selection",
+    "equation": "The printed equation",
+    "model": "The linear model",
+    "running": "Running"
+  },
+  "parameters": {
+    "max_depth": {
+      "group": "search", "label": "Depth",
+      "help": "How deeply operators nest: 2 builds forms such as (x0 * x1) / x2. Each level costs more time.",
+      "link": "notebooks/02_search_and_scoring/#how-depth-controls-expressiveness",
+      "control": {"type": "int", "min": 1, "max": 4}
+    },
+    "beam_width": {
+      "group": "search", "label": "Beam width",
+      "help": "Expressions carried to the next depth of the search. Wider finds more and costs more.",
+      "link": "notebooks/02_search_and_scoring/#how-beam-width-controls-cost",
+      "control": {"type": "int", "min": 1, "max": 1000}
+    },
+    "unary_ops": {
+      "group": "search", "label": "One-input operators",
+      "help": "Applied to columns and formulas. sin and cos here apply to every expression; for angles, the angles question is the better choice.",
+      "link": "guide/search/#angles",
+      "control": {"type": "set", "choices": ["log", "sqrt", "reciprocal", "square", "abs", "cube", "exp", "sign", "sin", "cos"]}
+    },
+    "binary_ops": {
+      "group": "search", "label": "Two-input operators",
+      "help": "How two expressions combine.",
+      "link": "notebooks/02_search_and_scoring/#how-depth-controls-expressiveness",
+      "control": {"type": "set", "choices": ["mul", "div", "add", "sub"]}
+    },
+    "fitted_ops": {
+      "group": "search", "label": "Operators with a fitted constant",
+      "help": "exp(a·x), x^a, 1/(x + a) and log(x + a), each with its constant fitted inside the expression; sign_shift fits a switch at a threshold.",
+      "link": "guide/search/#constants-inside-expressions",
+      "control": {"type": "set", "choices": ["exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift"]}
+    },
+    "max_inputs": {
+      "group": "search", "label": "Most columns in one formula",
+      "help": "Rules out candidates that read more distinct columns than this. Blank for no limit.",
+      "link": "guide/search/#search-constraints",
+      "control": {"type": "int", "min": 1, "max": 16, "optional": true}
+    },
+    "include_originals": {
+      "group": "search", "label": "Columns compete as they are",
+      "help": "Whether the input columns themselves compete beside the constructed formulas.",
+      "control": {"type": "bool"}
+    },
+    "redundancy_threshold": {
+      "group": "search", "label": "Duplicate threshold",
+      "help": "Absolute correlation at or above which a candidate counts as a duplicate of a stronger one.",
+      "link": "notebooks/02_search_and_scoring/#redundancy-control",
+      "control": {"type": "float", "min": 0.5, "max": 1, "step": 0.01}
+    },
+    "max_features": {
+      "group": "search", "label": "Most candidates ranked",
+      "help": "Caps the candidates the search ranks before the screen. Blank for the beam width.",
+      "control": {"type": "int", "min": 1, "max": 1000, "optional": true}
+    },
+    "magnitude_slots": {
+      "group": "search", "label": "Magnitude slots",
+      "help": "Beam places for candidates whose magnitude tracks the target's, for laws whose parts the score cannot see. Blank for auto, which is 10.",
+      "link": "guide/search/#laws-whose-parts-the-score-cannot-see",
+      "control": {"type": "int", "min": 0, "max": 100, "optional": true, "blank": "auto"},
+      "number_only": true
+    },
+    "residual_slots": {
+      "group": "search", "label": "Residual slots",
+      "help": "Places in the final ranking for terms that explain what the leading terms leave. 10, with a short equation, suits a law with a weak term.",
+      "link": "settings/#a-law-with-a-weak-term-residual_slots10",
+      "control": {"type": "int", "min": 0, "max": 100},
+      "number_only": true
+    },
+    "max_search_rows": {
+      "group": "search", "label": "Rows the search runs on",
+      "help": "A random draw of this many rows for the search; the screen still uses every selection row.",
+      "link": "settings/#tall-data-max_search_rows",
+      "control": {"type": "int", "min": 100, "max": 100000000, "suggest": 10000},
+      "with": ["tall"]
+    },
+    "scorer": {
+      "group": "scoring", "label": "Score",
+      "help": "How the search ranks candidates: correlation, spearman for ranks, mutual_information, or gradient_boosting, the slowest.",
+      "link": "notebooks/02_search_and_scoring/#choosing-a-scorer",
+      "control": {"type": "choice", "choices": ["correlation", "spearman", "mutual_information", "gradient_boosting"]}
+    },
+    "target_fdr": {
+      "group": "selection", "label": "Target FDR",
+      "help": "The false discovery rate the screen controls among the formulas whose null it rejects.",
+      "link": "guarantees/",
+      "control": {"type": "float", "min": 0.01, "max": 0.5, "step": 0.01}
+    },
+    "selector": {
+      "group": "selection", "label": "Screen",
+      "help": "permutation: a permutation test per formula under a step-up correction. knockoff: the knockoff filter, for a numeric target, the case its guarantee is stated for; it selects no formula or at least 1/target_fdr of them.",
+      "link": "notebooks/03_selection_and_units/#knockoffs-two-constructions-two-sets-of-assumptions",
+      "control": {"type": "choice", "choices": ["permutation", "knockoff"], "number_only": ["knockoff"]}
+    },
+    "selection_correction": {
+      "group": "selection", "label": "Correction",
+      "help": "by (Benjamini-Yekutieli) holds under any dependence between formulas; bh (Benjamini-Hochberg) needs positive dependence and rejects more.",
+      "link": "guarantees/",
+      "control": {"type": "choice", "choices": ["by", "bh"]}
+    },
+    "selection_holdout": {
+      "group": "selection", "label": "Selection rows",
+      "help": "The share of rows held out of the search for the screen; the guarantee needs rows the search never saw.",
+      "link": "guarantees/",
+      "control": {"type": "float", "min": 0.1, "max": 0.9, "step": 0.05}
+    },
+    "on_no_discoveries": {
+      "group": "selection", "label": "When no null is rejected",
+      "help": "empty: no constructed features. fallback: the unfiltered search output, without the guarantee. raise: an error.",
+      "link": "guide/reading-a-fit/#when-no-null-is-rejected",
+      "control": {"type": "choice", "choices": ["empty", "fallback", "raise"]}
+    },
+    "parsimony": {
+      "group": "equation", "label": "Printed formulas",
+      "help": "forward: a compact subset chosen by forward selection. None: every certified formula, so the guarantee covers the printed equation itself.",
+      "link": "guide/printed-equation/#the-whole-certified-set-parsimonynone",
+      "control": {"type": "choice", "choices": ["forward", null]}
+    },
+    "parsimony_tol": {
+      "group": "equation", "label": "Smallest gain",
+      "help": "The least R² a term must add for the forward step to include it.",
+      "link": "settings/#the-default-the-best-prediction",
+      "control": {"type": "float", "min": 0, "max": 0.1, "step": 0.0005}
+    },
+    "parsimony_alpha": {
+      "group": "equation", "label": "Level of the chance check",
+      "help": "The level at which the forward step tests each term's gain against chance.",
+      "link": "guide/printed-equation/#a-short-equation-parsimony_alpha",
+      "control": {"type": "float", "min": 0.001, "max": 0.5, "step": 0.001, "suggest": 0.05},
+      "with": ["short", "both"]
+    },
+    "alpha": {
+      "group": "model", "label": "Ridge penalty",
+      "help": "Blank for auto, which picks it by leave-one-out cross-validation; a number fixes it.",
+      "control": {"type": "float", "min": 0, "max": 1000000, "step": "any", "optional": true, "blank": "auto"}
+    },
+    "C": {
+      "group": "model", "label": "Inverse penalty",
+      "help": "Inverse regularisation strength of the logistic model: smaller means a stronger penalty.",
+      "control": {"type": "float", "min": 0.0001, "max": 10000, "step": "any"}
+    },
+    "n_jobs": {
+      "group": "running", "label": "Workers",
+      "help": "Threads that evaluate and score the search's candidates; -1 uses every core. The result is the same for every value.",
+      "link": "guide/search/#speed-and-memory",
+      "control": {"type": "int", "min": -1, "max": 256, "not": [0]}
+    },
+    "random_state": {
+      "group": "running", "label": "Seed",
+      "help": "Fixes the random draws, so a rerun gives the same result.",
+      "control": {"type": "int", "min": 0, "max": 4294967295}
+    },
+    "verbose": {
+      "group": "running", "label": "Progress",
+      "help": "0 is silent, 1 prints a line per stage, 2 adds the search in detail.",
+      "control": {"type": "choice", "choices": [0, 1, 2]}
+    },
+    "q": {
+      "group": "selection", "label": "Target FDR",
+      "help": "The false discovery rate level over the terms whose null is rejected.",
+      "link": "guide/other-tools/#hold-rows-out-then-screen",
+      "control": {"type": "float", "min": 0.01, "max": 0.5, "step": 0.01}
+    },
+    "correction": {
+      "group": "selection", "label": "Correction",
+      "help": "by (Benjamini-Yekutieli) holds under any dependence between terms; bh (Benjamini-Hochberg) needs positive dependence.",
+      "link": "guide/other-tools/#hold-rows-out-then-screen",
+      "control": {"type": "choice", "choices": ["by", "bh"]}
+    }
+  },
+  "set_by_questions": {
+    "input_test": "priority",
+    "units": "has",
+    "angle_columns": "has",
+    "problem_type": "target_kind"
+  },
+  "left_out": {
+    "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
+    "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
+    "feature_names": "The script passes a DataFrame, or arrays whose columns are named x0, x1, and so on."
+  },
+  "examples": {
+    "csv": "data.csv",
+    "excel": "data.xlsx",
+    "target": "y",
+    "inputs": ["mass", "volume", "time"],
+    "category": "material",
+    "equation": "2.1*mass/volume + 0.3*time",
+    "equation_numpy": "2.1*x0/x1 + 0.3*x2",
+    "angles": "angle",
+    "angles_numpy": "3",
+    "units": "mass, kg\nvolume, m**3\ntime, s",
+    "units_numpy": "x0, kg\nx1, m**3\nx2, s"
+  }
+}

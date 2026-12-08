@@ -31,6 +31,9 @@ extra_css:
   - stylesheets/extra.css
 exclude_docs: |
   sphinx_roles.py
+  hooks/
+hooks:
+  - docs/hooks/script_builder.py
 validation:
   omitted_files: warn
   absolute_links: warn
@@ -55,6 +58,7 @@ nav:
       - Search and scoring: notebooks/02_search_and_scoring.ipynb
       - Selection and units: notebooks/03_selection_and_units.ipynb
       - Reading a fit: notebooks/04_reading_a_fit.ipynb
+      - Build your script: build-your-script.md
   - Reference and API:
       - API reference: api.md
       - Statistical guarantees: guarantees.md

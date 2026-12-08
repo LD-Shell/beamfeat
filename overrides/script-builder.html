@@ -1,0 +1,20 @@
+{#- The Build your script page: its stylesheet, its script, and the data the
+    script works from, which docs/hooks/script_builder.py provides. -#}
+{% extends "main.html" %}
+
+{% block styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ 'stylesheets/script-builder.css' | url }}">
+{% endblock %}
+
+{% block content %}
+  {{ super() }}
+  <div id="script-builder" data-base="{{ base_url }}"></div>
+  <noscript><p>{{ script_builder.noscript }}</p></noscript>
+  <script id="script-builder-data" type="application/json">{{ script_builder.json }}</script>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ 'javascripts/script-builder.js' | url }}"></script>
+{% endblock %}

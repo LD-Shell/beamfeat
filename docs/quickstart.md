@@ -132,5 +132,7 @@ logit P(y = 1) = - 0.526*((x2 * x3) - (x0 * x1)) - 1.005*((x2 / x0) + (x3 / x1))
   equation.
 - [Tutorials](notebooks/01_getting_started.ipynb): four notebooks with real
   outputs.
+- [Build your script](build-your-script.md): choose your task, your data
+  and what you want out, and copy a script that does it.
 - [Statistical guarantees](guarantees.md): what the guarantee covers, and
   what was measured.
