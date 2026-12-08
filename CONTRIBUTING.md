@@ -81,17 +81,30 @@ and excluded from the default configuration.
   `jupyter nbconvert --to notebook --execute --inplace`), and copy them to
   `docs/notebooks/` with `python notebooks/build_notebooks.py --sync-docs`.
 - `mkdocs build --strict` fails on a broken link or anchor.
+- The Build your script page (`docs/build-your-script.md`) writes its
+  scripts in the browser with `docs/javascripts/script-builder.js`, from the
+  wording in `docs/hooks/script_builder.json`. The hook beside that file
+  reads the parameters and their defaults, the names the operator, scorer
+  and selector options accept, and the version from the installed beamfeat,
+  so these follow a release unaided. A new parameter needs an entry in the
+  wording file, or in its `left_out` with the reason, and a value in
+  `ALTERNATIVES` in `tests/test_script_builder.py`; that test, which needs
+  Node, names what is missing and prints an entry to start from. With
+  `BEAMFEAT_SCRIPT_BUILDER_RUN=1` it also runs a set of the scripts on
+  synthetic data (about ten minutes), as CI's `scripts` job does; that job
+  also checks the scripts' layout against Black.
 
 ## Keeping up with dependencies
 
 Three checks are meant to catch a dependency release that breaks beamfeat
 before a user meets it:
 
-- `ci.yml` also runs every Monday, so the newest releases are tested even
-  when nothing here has changed.
-- `upcoming.yml` runs the suite every Monday against the pre-releases and
-  nightly builds of numpy, SciPy, scikit-learn and pandas. Its failures block
-  no pull request and no release; they are notice of a change on its way.
+- `ci.yml` also runs every Monday, its `scripts` job included, so the
+  newest releases are tested even when nothing here has changed.
+- `upcoming.yml` runs the suite and those scripts every Monday against the
+  pre-releases and nightly builds of numpy, SciPy, scikit-learn and pandas.
+  Its failures block no pull request and no release; they are notice of a
+  change on its way.
 - The suite fails on any `FutureWarning`, scikit-learn's channel for
   announcing a removal, and on a `DeprecationWarning` raised from beamfeat or
   its tests (`filterwarnings` in `pyproject.toml`), so a deprecated call is
@@ -115,7 +128,7 @@ The order matters; each step feeds the next.
    read from it), add the release section to `CHANGELOG.md`, and update
    `version` and `date-released` in `CITATION.cff`.
 3. Commit, push `main`, and wait for CI to pass on all jobs, including the
-   oldest-stack and notebook jobs.
+   oldest-stack, notebook and scripts jobs.
 4. Tag the release commit and push the tag:
 
    ```bash

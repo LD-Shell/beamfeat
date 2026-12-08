@@ -5,7 +5,8 @@ The page's wording is ``docs/hooks/script_builder.json`` and its script writer
 not in the tree, as in the sdist, and the writer's tests skip without Node.
 The written scripts compile in every run. With
 ``BEAMFEAT_SCRIPT_BUILDER_RUN=1`` a set of them covering every pair of
-answers is also run on synthetic data.
+answers is also run on synthetic data, as CI's ``scripts`` job does on every
+push and the weekly upcoming-dependencies run does on pre-releases.
 """
 
 from __future__ import annotations
@@ -511,14 +512,13 @@ def _run(result, folder):
     return done.stdout
 
 
-@needs_node
 @pytest.mark.slow
 @pytest.mark.skipif(os.environ.get("BEAMFEAT_SCRIPT_BUILDER_RUN") != "1", reason="set BEAMFEAT_SCRIPT_BUILDER_RUN=1")
 def test_a_covering_set_of_scripts_runs(tmp_path):
-    pytest.importorskip("pandas")
-    pytest.importorskip("openpyxl")
-    pytest.importorskip("sympy")
-    pytest.importorskip("pint")
+    # Asked for by name, so a missing tool fails the run instead of skipping it.
+    assert NODE is not None, "the script writer needs Node"
+    for module in ("pandas", "openpyxl", "sympy", "pint"):
+        importlib.import_module(module)
     chosen = _covering(_sample())
     workers = int(os.environ.get("BEAMFEAT_SCRIPT_BUILDER_WORKERS", "3"))
     with ThreadPoolExecutor(workers) as pool:

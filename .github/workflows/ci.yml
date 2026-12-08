@@ -60,3 +60,20 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[all]" nbmake
       - run: python -m pytest --nbmake notebooks/*.ipynb --nbmake-timeout=900 -q
+
+  # The docs' Build your script page writes scripts; a set of them covering
+  # every pair of answers runs here on synthetic data, so a change in
+  # beamfeat, scikit-learn or pandas that breaks one fails here first.
+  scripts:
+    name: Build your script page's scripts, run on synthetic data
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[all]" openpyxl "black>=26.1,<27"
+      - run: python -m pytest -q tests/test_script_builder.py
+        env:
+          BEAMFEAT_SCRIPT_BUILDER_RUN: "1"
