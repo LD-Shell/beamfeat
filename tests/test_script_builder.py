@@ -1,0 +1,374 @@
+"""The docs' Build your script page: its options are beamfeat's, and its scripts run.
+
+The page's wording is ``docs/hooks/script_builder.json`` and its script writer
+``docs/javascripts/script-builder.js``; these tests skip where the docs are
+not in the tree, as in the sdist, and the writer's tests skip without Node.
+The written scripts compile in every run. With
+``BEAMFEAT_SCRIPT_BUILDER_RUN=1`` a set of them covering every pair of
+answers is also run on synthetic data.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from itertools import combinations
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from beamfeat import BeamFeatClassifier, BeamFeatRegressor, screen_equation
+from beamfeat.expression import OPERATORS
+from beamfeat.scoring import _SCORERS
+from beamfeat.selection import _SELECTORS
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = ROOT / "docs" / "hooks" / "script_builder.py"
+WRITER = ROOT / "docs" / "javascripts" / "script-builder.js"
+NODE = shutil.which("node")
+
+pytestmark = pytest.mark.skipif(not HOOK.exists() or not WRITER.exists(), reason="the docs are not in this tree")
+needs_node = pytest.mark.skipif(NODE is None, reason="needs Node")
+
+TASKS = ("regression", "classification", "features", "screen")
+CALLS = {
+    "regression": "BeamFeatRegressor",
+    "classification": "BeamFeatClassifier",
+    "features": "BeamFeatTransformer",
+    "screen": "screen_equation",
+}
+# Values other than the default for each option of the Advanced level.
+ALTERNATIVES = {
+    "max_depth": [1],
+    "beam_width": [10],
+    "unary_ops": [["log", "sqrt", "sin", "cos"], ["log", "sqrt", "reciprocal", "square", "abs", "cube", "exp", "sign"]],
+    "binary_ops": [["mul", "div"]],
+    "fitted_ops": [[], ["exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift"]],
+    "max_inputs": [2],
+    "include_originals": [False],
+    "redundancy_threshold": [0.9],
+    "max_features": [20],
+    "magnitude_slots": [0, 5],
+    "residual_slots": [5],
+    "max_search_rows": [100],
+    "scorer": ["spearman", "mutual_information", "gradient_boosting"],
+    "target_fdr": [0.2],
+    "selector": ["knockoff"],
+    "selection_correction": ["bh"],
+    "selection_holdout": [0.4],
+    "on_no_discoveries": ["fallback", "raise"],
+    "parsimony": [None],
+    "parsimony_tol": [0.01],
+    "parsimony_alpha": [0.1],
+    "alpha": [1.0],
+    "C": [0.5],
+    "n_jobs": [2],
+    "random_state": [1],
+    "verbose": [1, 2],
+    "q": [0.2],
+    "correction": ["bh"],
+}
+
+
+@pytest.fixture(scope="module")
+def data():
+    return _data()
+
+
+@lru_cache(maxsize=1)
+def _data():
+    spec = importlib.util.spec_from_file_location("script_builder_hook", HOOK)
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    return hook.builder_data()
+
+
+def _write(states):
+    """The writer's result for each state: the state as normalised, the options set, the script."""
+    program = """
+const writer = require(process.argv[1]);
+let input = "";
+process.stdin.on("data", (chunk) => { input += chunk; });
+process.stdin.on("end", () => {
+  const { data, states } = JSON.parse(input);
+  process.stdout.write(JSON.stringify(states.map((state) => {
+    const result = writer.generate(state, data);
+    return {
+      state: result.state,
+      script: result.script,
+      install: result.install,
+      settings: writer.settings(result.state, data),
+      has: writer.hasOptions(result.state),
+      outputs: writer.OUTPUTS[result.state.task],
+    };
+  })));
+});
+"""
+    done = subprocess.run(
+        [NODE, "-e", program, str(WRITER)],
+        input=json.dumps({"data": _data(), "states": states}),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+def _constructor(script, name):
+    """The arguments of the first call to ``name`` in a script, on one line."""
+    start = script.index(name + "(") + len(name) + 1
+    depth, end = 1, start
+    while depth:
+        depth += {"(": 1, ")": -1}.get(script[end], 0)
+        end += 1
+    return " ".join(script[start : end - 1].split())
+
+
+def test_every_parameter_is_offered_set_by_a_question_or_left_out(data):
+    offered = set(data["parameters"])
+    by_question = set(data["set_by_questions"])
+    left_out = set(data["left_out"])
+    assert not (offered & by_question or offered & left_out or by_question & left_out)
+    every = set()
+    for task, defaults in data["defaults"].items():
+        missing = set(defaults) - offered - by_question - left_out
+        assert not missing, f"{task}: {sorted(missing)} are neither offered nor left out"
+        every |= set(defaults)
+    assert offered | by_question | left_out <= every, "an entry names no parameter"
+    assert set(ALTERNATIVES) == offered
+
+
+def test_the_choices_are_beamfeats(data):
+    control = {name: spec["control"] for name, spec in data["parameters"].items()}
+    assert set(control["scorer"]["choices"]) == set(_SCORERS)
+    assert set(control["selector"]["choices"]) == set(_SELECTORS)
+    plain = {name for name, spec in OPERATORS.items() if not spec.parametric}
+    assert set(control["unary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 1}
+    assert set(control["binary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 2}
+    assert set(control["fitted_ops"]["choices"]) == {name for name, spec in OPERATORS.items() if spec.parametric}
+    for name in ("on_no_discoveries", "selection_correction", "parsimony"):
+        for value in control[name]["choices"]:
+            BeamFeatRegressor(**{name: value})._validate_params()
+            with pytest.raises(ValueError):
+                BeamFeatRegressor(**{name: "something else"})._validate_params()
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 2, (40, 2))
+    for value in control["correction"]["choices"]:
+        screen_equation("x0", X, X[:, 0], correction=value)
+
+
+def test_options_hidden_for_a_class_are_ones_a_classifier_refuses(data):
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 2, (120, 3))
+    labels = (X[:, 0] * X[:, 1] > 2.2).astype(int)
+    hidden = [name for name, spec in data["parameters"].items() if spec.get("number_only")]
+    assert hidden == ["magnitude_slots", "residual_slots"]
+    for name in hidden:
+        with pytest.raises(ValueError, match="regression only"):
+            BeamFeatClassifier(**{name: 1}, max_depth=1, beam_width=5).fit(X, labels)
+    assert data["parameters"]["selector"]["control"]["number_only"] == ["knockoff"]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        BeamFeatClassifier(selector="knockoff", max_depth=1, beam_width=10).fit(X, labels)
+    assert any("the classification path is heuristic" in str(warning.message) for warning in caught)
+
+
+@needs_node
+def test_a_script_with_no_option_chosen_sets_none(data):
+    results = _write([{"task": task} for task in TASKS] + [{"task": task, "level": "advanced"} for task in TASKS])
+    for result in results:
+        assert result["settings"] == []
+        script = result["script"]
+        arguments = "reported, X_held, y_held" if result["state"]["task"] == "screen" else ""
+        assert CALLS[result["state"]["task"]] + "(" + arguments + ")" in script
+        assert f"# Written for beamfeat {data['version']}." in script
+
+
+@needs_node
+def test_each_option_chosen_is_written_and_only_at_the_advanced_level(data):
+    states = []
+    for task in TASKS:
+        own = data["defaults"][task]
+        for name, values in ALTERNATIVES.items():
+            if name not in own or (task == "classification" and data["parameters"][name].get("number_only")):
+                continue
+            if name == "selector" and task == "classification":
+                continue
+            for value in values:
+                state = {"task": task, "params": {name: value}, "level": "advanced"}
+                if name == "parsimony_alpha":
+                    state["priority"] = "short"
+                if name == "max_search_rows":
+                    state["has"] = ["tall"]
+                states.append(state)
+    advanced = _write(states)
+    beginner = _write([dict(state, level="beginner") for state in states])
+    for state, high, low in zip(states, advanced, beginner):
+        (name, value), = state["params"].items()
+        called = CALLS[state["task"]]
+        arguments = _constructor(high["script"], called)
+        assert f"{name}=" in arguments, (state, arguments)
+        assert [entry[0] for entry in high["settings"]].count(name) == 1
+        if name not in ("parsimony_alpha", "max_search_rows"):
+            assert f"{name}=" not in _constructor(low["script"], called), state
+
+
+def _random_states(count, seed=0):
+    """Answers drawn at random, including ones a task does not offer."""
+    generator = random.Random(seed)
+    has = ["missing", "categorical", "angles", "units", "tall"]
+    outputs = ["heldout", "sizes", "latex", "sympy", "table", "stability", "save"]
+    priorities = ["prediction", "short", "tested", "both", "terms", "columns"]
+    states = []
+    for _ in range(count):
+        params = {}
+        for name, values in ALTERNATIVES.items():
+            if generator.random() < 0.3:
+                params[name] = generator.choice(values)
+        states.append(
+            {
+                "task": generator.choice(TASKS),
+                "level": generator.choice(["beginner", "advanced"]),
+                "target_kind": generator.choice(["number", "class"]),
+                "data": generator.choice(["csv", "excel", "dataframe", "numpy"]),
+                "priority": generator.choice(priorities),
+                "has": [option for option in has if generator.random() < 0.4],
+                "outputs": [output for output in outputs if generator.random() < 0.4],
+                "params": params,
+            }
+        )
+    return states
+
+
+@lru_cache(maxsize=1)
+def _sample():
+    return _write(_random_states(1500))
+
+
+@needs_node
+def test_every_script_compiles_and_names_what_it_installs():
+    for result in _sample():
+        script = result["script"]
+        compile(script, "beamfeat_script.py", "exec")
+        assert max(len(line) for line in script.splitlines()) <= 79
+        pip = result["install"]["pip"]
+        assert ("pandas" in pip) == ("pd." in script or result["state"]["data"] == "dataframe")
+        assert ("units" in pip) == ("units=" in script)
+        assert ("display" in pip) == bool(re.search(r"\.(latex|latex_formulas|to_sympy)\(|screen_equation\(", script))
+        assert ("openpyxl" in pip) == ("read_excel" in script)
+
+
+def _answers(result):
+    state = result["state"]
+    answers = {("task", state["task"]), ("level", state["level"]), ("data", state["data"]), ("priority", state["priority"])}
+    if state["task"] == "features":
+        answers.add(("target", state["target_kind"]))
+    answers |= {("has " + option, option in state["has"]) for option in result["has"]}
+    answers |= {("output " + output, output in state["outputs"]) for output in result["outputs"]}
+    answers |= {("set " + name, json.dumps(value, sort_keys=True)) for name, value in result["settings"]}
+    return answers
+
+
+def _covering(results):
+    """A few states that together show every pair of answers any state shows."""
+    pairs = [set(combinations(sorted(_answers(result)), 2)) for result in results]
+    left = set().union(*pairs)
+    chosen = []
+    while left:
+        best = max(range(len(results)), key=lambda index: len(pairs[index] & left))
+        chosen.append(results[best])
+        left -= pairs[best]
+    return chosen
+
+
+def _frame(state, rows=400, seed=0):
+    """Synthetic data the example names fit: mass, volume, time and an angle in radians."""
+    import pandas as pd
+
+    rng = np.random.default_rng(seed)
+    frame = pd.DataFrame(
+        {
+            "mass": rng.uniform(1, 5, rows),
+            "volume": rng.uniform(1, 5, rows),
+            "time": rng.uniform(1, 5, rows),
+            "angle": rng.uniform(0, 3, rows),
+        }
+    )
+    signal = frame["mass"] / frame["volume"] + 0.3 * frame["time"] + 0.5 * np.sin(frame["angle"])
+    if "categorical" in state["has"]:
+        frame["material"] = rng.choice(["steel", "glass"], rows)
+        signal = signal + 0.8 * (frame["material"] == "steel")
+    y = signal + rng.normal(0, 0.05 * signal.std(), rows)
+    if state["task"] == "classification" or (state["task"] == "features" and state["target_kind"] == "class"):
+        y = pd.Series(np.where(signal > signal.median(), "yes", "no"))
+    frame["y"] = y
+    if "missing" in state["has"]:
+        for column in ("mass", "time"):
+            frame.loc[rng.choice(rows, rows // 20, replace=False), column] = np.nan
+        if state["data"] != "numpy":
+            frame.loc[rng.choice(rows, rows // 50, replace=False), "y"] = np.nan
+    return frame
+
+
+def _run(result, folder):
+    """Run one script on its synthetic data; return what it printed, or raise."""
+    state = result["state"]
+    folder.mkdir()
+    frame = _frame(state)
+    script = result["script"]
+    if state["data"] == "csv":
+        frame.to_csv(folder / "data.csv", index=False)
+    elif state["data"] == "excel":
+        frame.to_excel(folder / "data.xlsx", index=False)
+    elif state["data"] == "dataframe":
+        frame.to_pickle(folder / "data.pkl")
+        script = re.sub(r"^data = \.\.\..*$", 'data = pd.read_pickle("data.pkl")', script, flags=re.M)
+    else:
+        np.save(folder / "X.npy", frame[["mass", "volume", "time", "angle"]].to_numpy())
+        np.save(folder / "y.npy", frame["y"].to_numpy(dtype=float if frame["y"].dtype.kind == "f" else str))
+        script = re.sub(r"^X = \.\.\..*$", 'X = np.load("X.npy")', script, flags=re.M)
+        script = re.sub(r"^y = \.\.\..*$", 'y = np.load("y.npy")', script, flags=re.M)
+    # Three splits, not thirty, keep the run short; the code path is the same.
+    script = re.sub(r"stability_report\((.*)\)$", r"stability_report(\1, n_splits=3)", script, flags=re.M)
+    (folder / "script.py").write_text("import numpy as np\nimport pandas as pd\n" + script, encoding="utf-8")
+    environment = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    done = subprocess.run(
+        [sys.executable, "script.py"], cwd=folder, capture_output=True, text=True, timeout=1800, env=environment
+    )
+    if done.returncode:
+        # on_no_discoveries="raise" raises when the screen rejects no null, as asked.
+        if ["on_no_discoveries", "raise"] in result["settings"] and "NoDiscoveriesError" in done.stderr:
+            return None
+        raise AssertionError(f"{json.dumps(state)}\n{done.stderr[-3000:]}")
+    return done.stdout
+
+
+@needs_node
+@pytest.mark.slow
+@pytest.mark.skipif(os.environ.get("BEAMFEAT_SCRIPT_BUILDER_RUN") != "1", reason="set BEAMFEAT_SCRIPT_BUILDER_RUN=1")
+def test_a_covering_set_of_scripts_runs(tmp_path):
+    pytest.importorskip("pandas")
+    pytest.importorskip("openpyxl")
+    pytest.importorskip("sympy")
+    pytest.importorskip("pint")
+    chosen = _covering(_sample())
+    workers = int(os.environ.get("BEAMFEAT_SCRIPT_BUILDER_WORKERS", "3"))
+    with ThreadPoolExecutor(workers) as pool:
+        printed = list(pool.map(lambda pair: _run(pair[1], tmp_path / f"script{pair[0]}"), enumerate(chosen)))
+    for result, output in zip(chosen, printed):
+        if output is None:
+            continue
+        if result["state"]["task"] == "screen":
+            assert output.startswith("screen_equation:"), output
+        else:
+            assert "FDR guarantee" in output, output
