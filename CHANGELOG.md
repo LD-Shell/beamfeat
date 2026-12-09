@@ -4,7 +4,14 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.3] - 2026-12-09
+
+The search's guard against quotients near zero asks less of an input column,
+so that a law that divides by one can be built in a small sample again: of
+four such laws, 0.8.2 printed none and 0.8.3 prints all four. Fits change on
+122 of the 1,430 items of `benchmarks/release_comparison/`; no real
+dataset's held-out score moves by more than 0.005, at the same speed and
+memory.
 
 ### Changed
 
