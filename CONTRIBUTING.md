@@ -127,8 +127,17 @@ The order matters; each step feeds the next.
 2. Bump `__version__` in `src/beamfeat/__init__.py` (the package version is
    read from it), add the release section to `CHANGELOG.md`, and update
    `version` and `date-released` in `CITATION.cff`.
-3. Commit, push `main`, and wait for CI to pass on all jobs, including the
-   Windows, macOS, oldest-stack, notebook and scripts jobs.
+3. Commit on a branch `feature/X.Y.Z`, push it, and open a pull request
+   "Release X.Y.Z" against `main`. Wait for CI to pass on all jobs,
+   including the Windows, macOS, oldest-stack, notebook and scripts jobs.
+   Then fast-forward `main` to the branch and push it, so the release
+   commit itself is on `main`:
+
+   ```bash
+   git checkout main && git merge --ff-only feature/X.Y.Z && git push origin main
+   ```
+
+   GitHub marks the pull request merged once `main` holds its commits.
 4. Tag the release commit and push the tag:
 
    ```bash
