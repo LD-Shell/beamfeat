@@ -77,6 +77,8 @@ On such data, sort the rows by time, hold out the latest ones and score the
 model on them:
 
 ```python
+from sklearn.model_selection import train_test_split
+
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.25, shuffle=False
 )
