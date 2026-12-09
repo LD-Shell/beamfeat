@@ -1160,10 +1160,9 @@ print(
     ),
     markdown(
         """
-The physics is still in there — `(rho / eta) * (H * Q)`, the same law
-spelled another way — but `noise_0` has been bolted onto it, and
-`fdr_controlled_` is still
-`True`. The R^2 is unchanged to four decimals. We searched four times as many
+The physics is still in there — `(H * Q) / (eta / rho)`, spelled as at the
+defaults — but `noise_0` has been bolted onto it, and `fdr_controlled_` is
+still `True`. The R^2 is unchanged to four decimals. We searched four times as many
 candidates for an equation nobody can read.
 
 ### Why the flag is still True
