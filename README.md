@@ -1,5 +1,11 @@
-# beamfeat
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LD-Shell/beamfeat/main/logo/svg/beamfeat-logo-dark.svg">
+    <img alt="beamfeat" src="https://raw.githubusercontent.com/LD-Shell/beamfeat/main/logo/svg/beamfeat-logo.svg" width="300">
+  </picture>
+</h1>
 
+<!-- --8<-- [start:docs] -->
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-1115%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
@@ -245,3 +251,5 @@ lists which work goes with which option, with BibTeX.
 ## License
 
 [MIT](https://github.com/LD-Shell/beamfeat/blob/main/LICENSE).
+
+<!-- --8<-- [end:docs] -->

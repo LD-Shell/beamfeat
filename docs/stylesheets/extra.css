@@ -13,3 +13,13 @@
 .jp-RenderedLatex {
   overflow-x: auto;
 }
+
+/* The torch fills less of its square than an icon does, so the header draws it
+   larger and takes the room from the button's padding, keeping the bar's height. */
+.md-header__button.md-logo {
+  padding: 0.2rem;
+}
+
+.md-header__button.md-logo img {
+  height: 1.6rem;
+}
