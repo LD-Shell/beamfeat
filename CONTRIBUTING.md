@@ -128,7 +128,7 @@ The order matters; each step feeds the next.
    read from it), add the release section to `CHANGELOG.md`, and update
    `version` and `date-released` in `CITATION.cff`.
 3. Commit, push `main`, and wait for CI to pass on all jobs, including the
-   oldest-stack, notebook and scripts jobs.
+   Windows, macOS, oldest-stack, notebook and scripts jobs.
 4. Tag the release commit and push the tag:
 
    ```bash

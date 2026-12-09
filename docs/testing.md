@@ -71,8 +71,9 @@ runs on every push to `main`, on every pull request and every Monday, so a new
 release of a dependency is tested even when nothing in beamfeat has changed.
 It runs:
 
-- the full suite on Python 3.10 to 3.15 with the newest dependencies, with
-  line coverage of at least 90% required;
+- the full suite on Linux with Python 3.10 to 3.15 and the newest
+  dependencies, with line coverage of at least 90% required;
+- the same suite on Windows and macOS, with Python 3.10 and 3.15;
 - the suite on the oldest supported stack (Python 3.10, numpy 1.26,
   scikit-learn 1.6, joblib 1.2) without pint;
 - the four tutorial notebooks, executed end to end;

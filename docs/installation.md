@@ -22,15 +22,16 @@ conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, 
 conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
-Python 3.10 or newer. There are no upper version pins. The test suite is run
-against the newest releases on Python 3.10 to 3.15, where all 1,115 tests pass
-(scikit-learn 1.9.1 from Python 3.11, and 1.7.2, the newest that supports it,
-on 3.10; numpy 2.2 to 2.5), and against the oldest supported stack
-(scikit-learn 1.6.1, numpy 1.26, joblib 1.2), which leaves pint and pandas
-out so that the tests that need them show they skip cleanly without them.
-CI repeats this every week, and runs the suite against the upcoming releases
-of numpy, SciPy, scikit-learn and pandas too, so that a breaking change
-upstream is seen before it ships.
+Python 3.10 or newer, on Linux, macOS or Windows. There are no upper version
+pins. The test suite is run against the newest releases on Python 3.10 to
+3.15, where all 1,115 tests pass (scikit-learn 1.9.1 from Python 3.11, and
+1.7.2, the newest that supports it, on 3.10; numpy 2.2 to 2.5), and against
+the oldest supported stack (scikit-learn 1.6.1, numpy 1.26, joblib 1.2),
+which leaves pint and pandas out so that the tests that need them show they
+skip cleanly without them. The same tests pass on Windows and macOS with
+Python 3.10 and 3.15. CI repeats this every week, and runs the suite against
+the upcoming releases of numpy, SciPy, scikit-learn and pandas too, so that a
+breaking change upstream is seen before it ships.
 
 Nothing below is needed to use `beamfeat`.
 
