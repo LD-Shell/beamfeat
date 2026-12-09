@@ -117,11 +117,13 @@ process.stdin.on("end", () => {
   })));
 });
 """
+    # Node writes UTF-8 on every platform; text=True would decode it in the
+    # locale's code page, which is cp1252 on Windows.
     done = subprocess.run(
         [NODE, "-e", program, str(WRITER)],
         input=json.dumps({"data": _data(), "states": states}),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     return json.loads(done.stdout)
@@ -287,7 +289,7 @@ process.stdout.write(JSON.stringify(writer.changes(before, after)));
     done = subprocess.run(
         [NODE, "-e", program, str(WRITER), json.dumps([before, after])],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     return json.loads(done.stdout)
@@ -500,9 +502,17 @@ def _run(result, folder):
     # Three splits, not thirty, keep the run short; the code path is the same.
     script = re.sub(r"stability_report\((.*)\)$", r"stability_report(\1, n_splits=3)", script, flags=re.M)
     (folder / "script.py").write_text("import numpy as np\nimport pandas as pd\n" + script, encoding="utf-8")
-    environment = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    # The script prints UTF-8 and is read as UTF-8, whatever the platform's code page.
+    environment = dict(
+        os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", PYTHONIOENCODING="utf-8"
+    )
     done = subprocess.run(
-        [sys.executable, "script.py"], cwd=folder, capture_output=True, text=True, timeout=1800, env=environment
+        [sys.executable, "script.py"],
+        cwd=folder,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=1800,
+        env=environment,
     )
     if done.returncode:
         # on_no_discoveries="raise" raises when the screen rejects no null, as asked.
