@@ -44,7 +44,7 @@ from beamfeat.selection import (
 )
 from beamfeat.stability import StabilityReport, stability_report
 
-__version__ = "0.8.2"
+__version__ = "0.8.3.dev0"
 
 __all__ = [
     "BeamFeatClassifier", "BeamFeatRegressor", "BeamFeatTransformer",
