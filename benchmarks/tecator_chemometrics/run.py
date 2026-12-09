@@ -5,8 +5,10 @@
     python report.py > REPORT.md
 
 ``--release`` fits the installed beamfeat at its defaults on the documented
-split, five seeds, for comparing an earlier release; REPORT.md has a row for
-each results_<version>.jsonl present.
+split, five seeds, on the raw channels and on second-derivative spectra, for
+comparing an earlier release; REPORT.md has rows for each
+results_<version>.jsonl present (results_0.6.1.jsonl has the raw channels
+only).
 
 The data and the five 75/25 splits are those of the paper's high-dimensional
 study (benchmarks/additional_experiments/bench.py, Table 6). Every baseline
@@ -145,7 +147,8 @@ def documented(X, y, out, release=False):
     parts = {name: (X[rows], y[rows]) for name, rows in DOCUMENTED.items()}
     X_train, y_train = parts["train"]
     if release:
-        fits = [(f"beamfeat {beamfeat.__version__}", seed, BEAMFEAT_DOCUMENTED["beamfeat"]) for seed in range(5)]
+        fits = [(f"beamfeat {beamfeat.__version__}{suffix}", seed, BEAMFEAT_DOCUMENTED[name])
+                for name, suffix in (("beamfeat", ""), ("beamfeat, derivative", ", derivative")) for seed in range(5)]
     else:
         fits = [(name, None, make) for name, make in METHODS.items() if not name.startswith("beamfeat")]
         fits += [(name, seed, make) for name, make in BEAMFEAT_DOCUMENTED.items() for seed in range(5)]

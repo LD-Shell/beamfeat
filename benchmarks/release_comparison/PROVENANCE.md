@@ -15,6 +15,7 @@ from `REPORT.md` or `TABLES.md`.
 | 0.7.0 | its release branch, from the commit that keeps a denominator's pole margin in the search, the last change to fits; later commits change documentation only |
 | 0.8.0 | its branch as 0.8.0.dev0, from commit e1a2839, which has the code of the release (later commits change documentation and benchmarks only); the first part of the run used 6c1ccad, whose only difference is that the residual slots were on by default (see below); the fifth timing pass used the PyPI release |
 | 0.8.2 | its branch as 0.8.2.dev0, from commit f7410e3, which has the code of the release (later commits change documentation, comments and benchmarks only) |
+| 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI |
 
 Each release has its own environment with the same stack: Python 3.12,
 numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, sympy 1.14.0.
@@ -34,9 +35,11 @@ uv pip install --python venvs/0.7.0 "beamfeat==0.7.0" numpy==2.5.4 scipy==1.18.1
 uv venv --python 3.12 venvs/0.8.0
 uv pip install --python venvs/0.8.0 "beamfeat==0.8.0" numpy==2.5.4 scipy==1.18.1 \
   scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
-uv venv --python 3.12 venvs/0.8.2
-uv pip install --python venvs/0.8.2 ../.. numpy==2.5.4 scipy==1.18.1 \
-  scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
+for v in 0.8.2 0.8.3; do
+  uv venv --python 3.12 venvs/$v
+  uv pip install --python venvs/$v "beamfeat==$v" numpy==2.5.4 scipy==1.18.1 \
+    scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
+done
 ./run_all.sh
 ```
 
@@ -63,7 +66,8 @@ Settings: every release at its defaults; 0.6.0 with `fitted_ops=()`,
 the conditional re-test alone and with `parsimony_alpha=0.05`; 0.8.0 with
 `residual_slots=10`, alone and with `parsimony_alpha=0.05`, with `sign` among
 the unary operators, and with `sign_shift` among the fitted ones; 0.8.2
-with `sin` and `cos` among the unary operators. A positive
+with `sin` and `cos` among the unary operators; 0.8.3 at its default only,
+since it adds no option. A positive
 `magnitude_slots`, the conditional re-test and the residual slots are
 regression only, so breast_cancer has no entry for them.
 
@@ -144,6 +148,19 @@ data are loaded.
   in REPORT.md are 0.8.0's there times its ratio to 0.8.0 in that pass, and
   its memory is that pass's. `angle_columns` names columns dataset by
   dataset, so it is measured in a study of its own, `benchmarks/angles/`.
+- **0.8.3** was added with the same harness and data, on a frozen install of
+  its branch at commit ac7caad, at its default. It gives 0.8.2's records on
+  1,308 of 1,430 items; the other 122 are the items on which
+  `benchmarks/denominator_guard/` found the narrower rule for input-column
+  denominators changes the fit, and on all 1,430 items 0.8.3 gives that
+  study's records for the rule, equation and held-out score. It predicts
+  every held-out row of the three re-scored splits, so it adds none to the
+  rows the other releases left out. It was timed in a sixth pass,
+  alternating with 0.8.2 (installed from PyPI) by the same protocol, in
+  which 0.8.2 ran 3 to 9% faster than in the fifth pass; its seconds in
+  REPORT.md are 0.8.2's there times its ratio to 0.8.2 in that pass, and its
+  memory is that pass's. The knockoff selector is unchanged, so 0.8.3 was not
+  run on the knockoff designs.
 - **The shipped scripts.** The run used frozen copies of the four benchmark
   scripts above, identical to the repository's files. The shipped `harness.py`
   imports the repository's files instead. Refitted with it, 30 sampled 0.6.1
@@ -208,7 +225,7 @@ between releases carry over better than the seconds.
 | `run_all.sh` | the whole run |
 | `results/<study>.jsonl.gz`, `results/<study>_<release>_<part>.jsonl` | one record per fit: release, setting, item, measures, printed formulas; the first run's records, and those of each release added since, one file per job |
 | `results/knockoff_<release>.json` | selector-level trials |
-| `results/perf.jsonl`, `results/perf_042.jsonl`, `results/perf_070.jsonl`, `results/perf_080.jsonl`, `results/perf_082.jsonl` | the five speed and memory passes |
+| `results/perf.jsonl`, `results/perf_042.jsonl`, `results/perf_070.jsonl`, `results/perf_080.jsonl`, `results/perf_082.jsonl`, `results/perf_083.jsonl` | the six speed and memory passes |
 | `results/rescore.json` | the re-scored splits |
 | `REPORT.md` | what the results say |
 | `TABLES.md` | every table |

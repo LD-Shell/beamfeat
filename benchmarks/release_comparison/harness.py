@@ -91,6 +91,11 @@ CONFIGS = {
         # named columns only, has its own study in benchmarks/angles/.
         "sin_cos": {"unary_ops": ("log", "sqrt", "reciprocal", "square", "abs", "sin", "cos")},
     },
+    "0.8.3": {
+        # An input column used as a denominator needs only the floor margin
+        # (benchmarks/denominator_guard/).
+        "default": {},
+    },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "alpha_conditional", "residual_slots", "residual_alpha"}
 COLUMN = re.compile(r"x(\d+)")

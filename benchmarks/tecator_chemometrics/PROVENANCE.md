@@ -26,13 +26,25 @@ Two protocols:
   `results_0.6.1.jsonl` holds release 0.6.1 at its defaults on this split,
   fitted by `run.py --release` in the release comparison's 0.6.1
   environment, for what 0.7.0's denominator guard changed.
+  `results_0.8.2.jsonl` holds release 0.8.2 (from PyPI), on the raw
+  channels and on second-derivative spectra, for what 0.8.3 changed.
 
 ## Environment
 
-beamfeat 0.7.0, with the stack of `benchmarks/release_comparison/`: Python
-3.12, numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, one BLAS
-thread. Every model is seeded or deterministic, so a rerun on the same stack
-reproduces `results.jsonl`.
+beamfeat 0.8.3, its branch as 0.8.3.dev0 at commit ac7caad, which has the
+code of the release, with the stack of `benchmarks/release_comparison/`:
+Python 3.12, numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0,
+one BLAS thread. Every model is seeded or deterministic, so a rerun on the
+same stack reproduces `results.jsonl`.
+
+The run before this one used 0.7.0, whose fits 0.8.0 and 0.8.2 give. Rerun
+with 0.8.3, 65 of its 72 records are identical: every baseline, and
+beamfeat on the raw channels with each of its settings. The other seven are
+beamfeat on second-derivative spectra, on 4 of the 5 seeds of the
+documented split and 3 of the 5 random splits. From 0.8.3 an input column
+used as a denominator needs only 1% of its range from zero, so a
+derivative channel can be a denominator where 0.7.0's margin ruled it out
+(CHANGELOG, 0.8.3; `benchmarks/denominator_guard/`).
 
 ```bash
 uv venv --python 3.12 venv

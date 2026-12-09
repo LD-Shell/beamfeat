@@ -241,6 +241,16 @@
  },
  {
   "study": "highdim",
+  "item": "communities:0",
+  "version": "0.8.3",
+  "config": "default",
+  "score": 0.661290372492596,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
   "item": "communities:2",
   "version": "0.4.2",
   "config": "default",
@@ -480,6 +490,16 @@
   "rows": 598
  },
  {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.8.3",
+  "config": "default",
+  "score": 0.6841108108622483,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
   "study": "suite",
   "item": "california_housing:4",
   "version": "0.4.2",
@@ -705,6 +725,16 @@
   "version": "0.8.2",
   "config": "sin_cos",
   "score": 0.6755515061467674,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.8.3",
+  "config": "default",
+  "score": 0.6833229130531804,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 6192
