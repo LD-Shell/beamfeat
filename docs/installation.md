@@ -99,8 +99,9 @@ BEAMFEAT_OPTIONS='{"fitted_ops": [], "magnitude_slots": 0}' \
     python benchmarks/search_stress/with_options.py benchmarks/run_benchmarks.py
 ```
 
-The guard against quotients near zero has no switch, so an exact
-reproduction of a run made before 0.7.0 needs the release that made it.
+The guard against quotients near zero has no switch, and 0.8.3 narrowed it
+for input columns, so an exact reproduction of a run made before 0.8.3
+needs the release that made it.
 
 `reproduce_all.ipynb` also builds a throwaway virtual environment with the
 newest numpy and scikit-learn and runs the suite there, so the pinned kernel

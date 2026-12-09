@@ -4,6 +4,63 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- An input column used as a denominator, in a quotient or a reciprocal, now
+  needs only 1% of its range between zero and its values on the search rows.
+  Any other denominator, such as a difference of two columns, keeps 0.7.0's
+  margin: twice the spread of its ten values nearest zero, and at least 1% of
+  its range. In a small sample that margin also ruled out input columns far
+  from zero whose values nearest zero are spread out: on 300 rows with `R`
+  from 10 to 200, 0.7.0 to 0.8.2 printed `(exp(-0.045*R) * (V)^2)` where the
+  law is `V**2/R`. Of four such laws (`V**2/R`, the doubling time
+  ln 2 / ln(1 + g), the Balmer series' 1/n² on 28 rows and the
+  Lineweaver–Burk 1/S on 120 rows), 0.8.2 printed none and 0.8.3 prints all
+  four; they are now tests. In `benchmarks/release_comparison/` the fit
+  changed on 122 of 1,430 items: 91 calibration designs, all in the proxy
+  cells, 21 suite fits and 10 high-dimensional ones. No real dataset's mean
+  held-out score moved by more than 0.005 (breast_cancer +0.0047 and
+  california_housing −0.0042 the most). Exact recovery on the stress laws
+  and the Feynman panel, and the global null (2 of 200 fits printing a
+  term), were unchanged; the riders on the calibration designs moved from
+  0.722 to 0.723 (conditional rate at signal to noise 1). The fit took 0.99
+  times the time and the same memory. On tecator the fits on the raw
+  channels are unchanged. On second-derivative spectra, where a channel can
+  now be a denominator, the error rose: RMSE 0.89 → 0.99 on the five random
+  splits (R² 0.996 → 0.995), and on the documented split's extrapolation
+  sets E1 1.74 → 1.87 and E2 0.43 → 0.53, over five seeds
+  (`benchmarks/tecator_chemometrics/`). A column that reaches zero on new
+  rows, beyond what the training rows show, can still make such a quotient
+  take any size there; `ExtrapolationWarning` flags rows where it goes far
+  beyond its training range. `benchmarks/denominator_guard/` has the
+  measurements, made with the rule switched at run time on 0.8.2, beside a
+  run without any guard, which lowered eyedata's score by 0.216 and left a
+  California split without a score. The fitted shifts and negative powers
+  keep their margin.
+
+### Added
+
+- `OperatorSpec` takes `denominator`, the position of the operand an
+  operator divides by, and `input_domain`, the domain that applies in place
+  of `domain` when that operand is an input column; `reciprocal` and `div`
+  set both. An operator registered without them is checked as before.
+
+### Documentation
+
+- The guarantees page says that the conditional re-test
+  (`certify_test="conditional"`) gives p-values that are too small when the
+  variance of the errors depends on a term, since its statistic, the partial
+  correlation, is not studentised. Measured on 0.8.2 under the global null,
+  with three null terms, 150 rows and Student-t errors whose scale grows
+  with one of them, it rejected at least one null in 16.0% of 2,000 data
+  sets at q = 0.1 with `selection_correction="bh"`, and in 10.2% with the
+  default Benjamini–Yekutieli correction. A statistic studentised with a
+  heteroscedasticity-consistent standard error is planned for 0.8.4.
+- CONTRIBUTING: a release goes through a pull request, and `main` is
+  fast-forwarded to it once CI passes.
+
 ## [0.8.2] - 2026-12-01
 
 Every fit at the defaults is 0.8.1's: on all 1,430 items of

@@ -377,6 +377,20 @@ close to exact rather than exact (Anderson & Robinson, 2001; Winkler et al.,
 its own condition: Benjamini–Yekutieli holds under any dependence among the
 p-values, Benjamini–Hochberg needs positive dependence.
 
+When the variance of the errors depends on a term, the errors are not
+exchangeable, and the p-values come out too small: the statistic, the
+partial correlation, is not studentised. Measured on 0.8.2 under the global
+null, with three null terms, 150 rows and Student-t errors (3 degrees of
+freedom) whose scale grows with one of the terms, the re-test rejected at
+least one null in 16.0% of 2,000 data sets at q = 0.1 with
+Benjamini–Hochberg (`selection_correction="bh"`). With the default
+Benjamini–Yekutieli, whose extra factor absorbs the shortfall here, it was
+10.2%; with Gaussian errors of constant variance the test held its level.
+Release 0.8.4 is to studentise the statistic with a
+heteroscedasticity-consistent (HC3) standard error, which makes a
+permutation test of this kind valid asymptotically under such errors
+(DiCiccio & Romano, 2017), and to measure it.
+
 Measured in the same study, at a signal-to-noise ratio of 3 it brought the
 conditional rate to 0.18 to 0.22, paired −0.21 to −0.26 against the default.
 In the fits where it rejected at least one null it printed 1.1 to 1.2 terms,
@@ -523,9 +537,10 @@ rank transformation hides exactly the magnitudes that cause the problem.
 
 New rows can reach a pole the training rows stayed clear of. The search
 rules out a quotient whose denominator comes within the pole margin of
-zero on the search rows, and `predict` and `transform` raise
-`ExtrapolationWarning` when a new row takes a feature more than one width of
-its training range beyond it. Neither touches the screen or its guarantee;
+zero on the search rows (1% of its range, for an input column), and
+`predict` and `transform` raise `ExtrapolationWarning` when a new row takes
+a feature more than one width of its training range beyond it. Neither
+touches the screen or its guarantee;
 [New rows beyond the training data](guide/data.md#new-rows-beyond-the-training-data)
 describes both.
 

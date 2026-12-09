@@ -151,12 +151,24 @@ beyond them, where the quotient takes any size and either sign. Two things
 guard against it.
 
 The search rules out a quotient whose denominator crosses zero on the
-search rows, or comes closer to it than a margin: twice the spread of its
-ten values nearest zero, and at least 1% of its range. On the 172 training
+search rows, or comes closer to it than a margin. A computed denominator,
+such as a difference of two columns, needs twice the spread of its ten
+values nearest zero, and at least 1% of its range. On the 172 training
 samples of tecator's own split, the denominator of
 `(x41 - x43) / (x41 - x54)` runs from -0.75 to -0.10, its ten values nearest
 zero spread over more than half their distance from it; on 986 of 1,000
 random halves of those samples, the search rules the formula out.
+
+An input column used as a denominator needs only the 1%. A column measured
+on one side of zero, such as a resistance, a concentration or a count,
+stays there on new rows, where a difference of columns can cross zero. In a
+small sample the values of such a column nearest zero are often spread out,
+and the full margin ruled it out far from zero: on 300 rows with `R` from 10
+to 200, releases 0.7.0 to 0.8.2 could not build `V**2 / R`
+(`benchmarks/denominator_guard/`). A column that
+does reach zero on new rows, beyond what the training rows show, can still
+make a quotient take any size there; the warning below flags such rows when
+the quotient goes far beyond its training range.
 
 `predict`, `transform` and the probability methods compare each feature on
 the new rows with its range on the training rows, kept in `feature_ranges_`,

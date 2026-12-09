@@ -84,7 +84,7 @@ cross-validation on its training rows:
 | SVR, second-derivative spectra | 0.998 | 0.66 | all 100 channels |
 | kernel ridge, second-derivative spectra | 0.997 | 0.79 | all 100 channels |
 | Gaussian process, second-derivative spectra | 0.996 | 0.85 | all 100 channels |
-| beamfeat, second-derivative spectra | 0.996 | 0.89 | 1 to 3 terms |
+| beamfeat, second-derivative spectra | 0.995 | 0.99 | 1 to 2 terms |
 | beamfeat | 0.990 | 1.44 | 3 to 4 terms |
 | PLS, after the standard normal variate | 0.971 | 2.33 | 5 to 18 components |
 | PLS, derivative spectra | 0.958 | 2.89 | 12 to 20 components |
@@ -94,7 +94,7 @@ cross-validation on its training rows:
 beamfeat's error is about half that of PLS, the field's standard (46 to 62%
 of it). The kernel methods' error is about half of beamfeat's (46 to 59%),
 from all 100 channels and with no formula to read; on derivative spectra
-beamfeat comes close to them with one to three terms. Its formulas are mostly
+beamfeat comes close to them with one or two terms. Its formulas are mostly
 ratios of differences between nearby channels, and the channels it uses most
 lie at 920 to 946 nm, near the band around 930 nm usually attributed to fat.
 
@@ -106,7 +106,7 @@ averaged over five seeds:
 | method | test RMSE | E1 RMSE | E2 RMSE |
 | :-- | --: | --: | --: |
 | kernel ridge, SVR, Gaussian process (derivative) | 0.54 to 0.55 | 2.69 to 3.76 | 0.41 to 0.44 |
-| beamfeat, second-derivative spectra | 0.64 | 1.74 | 0.43 |
+| beamfeat, second-derivative spectra | 0.62 | 1.87 | 0.53 |
 | beamfeat | 1.33 | 1.99 | 1.17 |
 | PLS (raw, SNV, derivative) and ridge | 1.98 to 2.20 | 8.08 to 8.47 | 1.66 to 2.19 |
 
@@ -116,6 +116,11 @@ rather than a measurement. Releases before 0.7.0 missed E1 badly (RMSE
 samples; the search now rules such ratios out, and `predict` warns when a
 new row takes a feature far beyond its training range
 ([New rows beyond the training data](guide/data.md#new-rows-beyond-the-training-data)).
+From 0.8.3 an input column used as a denominator needs a smaller margin,
+which changed beamfeat's fits on second-derivative spectra: with 0.7.0 to
+0.8.2 they had test RMSE 0.64, E1 1.74 and E2 0.43 on this split, and R²
+0.996 (RMSE 0.89) on the random splits
+([`benchmarks/denominator_guard/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_guard)).
 
 ## Selection calibration
 
