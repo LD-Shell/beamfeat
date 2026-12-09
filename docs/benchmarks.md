@@ -318,7 +318,7 @@ default.
 
 ## Test suite
 
-1,115 tests at 97% statement coverage, with a 90% floor enforced in CI,
+1,124 tests at 97% statement coverage, with a 90% floor enforced in CI,
 including scikit-learn's full estimator-conformance checks.
 
 <a id="corrections-since-the-paper"></a>
