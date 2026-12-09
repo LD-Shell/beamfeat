@@ -1,0 +1,130 @@
+[
+ {
+  "case": "electrical power, P = V^2/R",
+  "law": "((V / R) * V)",
+  "arm": "default",
+  "formulas": [
+   "(exp(-0.045*R) * (V)^2)",
+   "(sqrt(V) / log(R))",
+   "(exp(-0.045*R) * (R * V))",
+   "((V)^2 / log(R))",
+   "(log(R) * (V)^2)"
+  ],
+  "found": false,
+  "r2": 0.9974162413157095
+ },
+ {
+  "case": "electrical power, P = V^2/R",
+  "law": "((V / R) * V)",
+  "arm": "fix",
+  "formulas": [
+   "((V / R) * V)"
+  ],
+  "found": true,
+  "r2": 0.9999649138320217
+ },
+ {
+  "case": "electrical power, P = V^2/R",
+  "law": "((V / R) * V)",
+  "arm": "none",
+  "formulas": [
+   "((V / R) * V)"
+  ],
+  "found": true,
+  "r2": 0.9999649138320217
+ },
+ {
+  "case": "doubling time, ln 2 / ln(1 + g)",
+  "law": "1/(g)",
+  "arm": "default",
+  "formulas": [
+   "exp(-63.2*g)",
+   "g"
+  ],
+  "found": false,
+  "r2": 0.9935785875200958
+ },
+ {
+  "case": "doubling time, ln 2 / ln(1 + g)",
+  "law": "1/(g)",
+  "arm": "fix",
+  "formulas": [
+   "1/(g)"
+  ],
+  "found": true,
+  "r2": 0.9999999964657184
+ },
+ {
+  "case": "doubling time, ln 2 / ln(1 + g)",
+  "law": "1/(g)",
+  "arm": "none",
+  "formulas": [
+   "1/(g)"
+  ],
+  "found": true,
+  "r2": 0.9999999964657184
+ },
+ {
+  "case": "Balmer series, 1/n^2",
+  "law": "(1/(x0))^2",
+  "arm": "default",
+  "formulas": [
+   "exp(-2*log(x0))"
+  ],
+  "found": false,
+  "r2": 0.9999946423415514
+ },
+ {
+  "case": "Balmer series, 1/n^2",
+  "law": "(1/(x0))^2",
+  "arm": "fix",
+  "formulas": [
+   "(1/(x0))^2"
+  ],
+  "found": true,
+  "r2": 0.9999946423415514
+ },
+ {
+  "case": "Balmer series, 1/n^2",
+  "law": "(1/(x0))^2",
+  "arm": "none",
+  "formulas": [
+   "(1/(x0))^2"
+  ],
+  "found": true,
+  "r2": 0.9999946423415514
+ },
+ {
+  "case": "Lineweaver-Burk coordinate, 1/S",
+  "law": "1/(S)",
+  "arm": "default",
+  "formulas": [
+   "exp(-log(S))",
+   "(exp(-0.0517*S) * S)"
+  ],
+  "found": false,
+  "r2": 0.9873063852966057
+ },
+ {
+  "case": "Lineweaver-Burk coordinate, 1/S",
+  "law": "1/(S)",
+  "arm": "fix",
+  "formulas": [
+   "1/(S)",
+   "(1/(S))^2"
+  ],
+  "found": true,
+  "r2": 0.9920980673562857
+ },
+ {
+  "case": "Lineweaver-Burk coordinate, 1/S",
+  "law": "1/(S)",
+  "arm": "none",
+  "formulas": [
+   "1/(S)",
+   "(exp(-0.0517*S) * S)"
+  ],
+  "found": true,
+  "r2": 0.9873063852966057
+ }
+]
