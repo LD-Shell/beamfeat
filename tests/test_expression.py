@@ -233,6 +233,14 @@ class TestConstructorValidation:
         with pytest.raises(NodeError, match="commutative"):
             OperatorSpec(name="odd", arity=1, fn=lambda x: x, formula=lambda x: x, commutative=True)
 
+    def test_input_domain_needs_a_denominator(self):
+        with pytest.raises(NodeError, match="no denominator"):
+            OperatorSpec(name="inv", arity=1, fn=lambda x: x, formula=lambda x: x, input_domain=lambda x: True)
+
+    def test_denominator_must_be_an_operand(self):
+        with pytest.raises(NodeError, match="no operand at position 1"):
+            OperatorSpec(name="inv", arity=1, fn=lambda x: x, formula=lambda x: x, denominator=1)
+
 
 # --------------------------------------------------------------------------- #
 # Unit propagation
@@ -644,9 +652,9 @@ class TestExclusion:
     @pytest.mark.parametrize("build", [lambda d: combine("div", leaf("a"), leaf(d)),
                                        lambda d: transform("reciprocal", leaf(d))])
     def test_denominator_near_zero_is_ruled_out_in_the_search(self, build):
-        """A denominator that comes within the pole margin of zero, or crosses
-        it, rules the quotient out; replaying the quotient on new data is not
-        filtered."""
+        """An input column within the floor margin of zero, a hundredth of its
+        range, or crossing it, rules the quotient out; replaying the quotient
+        on new data is not filtered."""
         columns = {"a": np.linspace(1.0, 3.0, 200), "near": np.linspace(0.001, 1.0, 200),
                    "crossing": np.linspace(-1.0, 1.0, 199), "clear": np.linspace(1.0, 2.0, 200)}
         columns["crossing"] = np.append(columns["crossing"], 0.5)
@@ -656,6 +664,33 @@ class TestExclusion:
         assert len(ev.log.by_reason(ExclusionReason.DOMAIN_ERROR)) == 2
         assert ev.evaluate(build("clear")) is not None
         assert Evaluator(columns).transform_values(build("near")) is not None
+
+    @staticmethod
+    def _sparse_near_zero():
+        """r from 10 to 200, with its ten smallest values spread from 10 to 90."""
+        return {"a": np.linspace(1.0, 3.0, 200),
+                "r": np.concatenate([np.linspace(10.0, 90.0, 10), np.linspace(100.0, 200.0, 190)])}
+
+    @pytest.mark.parametrize("build", [lambda d: combine("div", leaf("a"), d),
+                                       lambda d: transform("reciprocal", d)])
+    def test_input_column_needs_only_the_floor_margin(self, build):
+        """An input column on one side of zero needs only the floor margin.
+        A computed denominator keeps the full margin, twice the spread of its
+        ten values nearest zero: sqrt(r) stays 3.2 from zero, and its ten
+        smallest values spread over 6.3."""
+        ev = Evaluator(self._sparse_near_zero())
+        assert ev.evaluate(build(leaf("r"))) is not None
+        assert ev.evaluate(build(transform("sqrt", leaf("r")))) is None
+        assert [record.reason for record in ev.log] == [ExclusionReason.DOMAIN_ERROR]
+
+    def test_batch_applies_the_input_column_rule(self):
+        """A planned batch decides each denominator as evaluate does."""
+        nodes = [transform("reciprocal", leaf("r")), transform("reciprocal", transform("sqrt", leaf("r"))),
+                 combine("div", leaf("a"), leaf("r"))]
+        outcome = Evaluator(self._sparse_near_zero()).plan_batch(nodes).run()
+        assert outcome.kept == [0, 2]
+        assert [(position, reason) for position, reason, _, _ in outcome.rejections] == [
+            (1, ExclusionReason.DOMAIN_ERROR)]
 
     def test_overflow_is_recorded_not_silent(self):
         """The failure mode autofeat masks: overflow must surface in the log.

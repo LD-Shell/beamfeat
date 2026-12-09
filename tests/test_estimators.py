@@ -1144,3 +1144,45 @@ def test_every_package_export_is_in_its_module_all():
     for name in beamfeat.__all__:
         module = importlib.import_module(getattr(beamfeat, name).__module__)
         assert name in module.__all__, name
+
+
+# --------------------------------------------------------------------------- #
+# Laws that divide by an input column
+# --------------------------------------------------------------------------- #
+
+
+class TestInputColumnDenominators:
+    """Laws that divide by an input column which stays clear of zero. In
+    samples this small its values nearest zero are sparse, and 0.7.0 to 0.8.2
+    ruled the column out as a denominator (benchmarks/denominator_guard/)."""
+
+    def test_power_from_voltage_and_resistance(self):
+        rng = np.random.default_rng(303)
+        V, R = rng.uniform(5, 50, 300), rng.uniform(10, 200, 300)
+        P = V**2 / R * (1 + rng.normal(0, 0.005, 300))
+        model = BeamFeatRegressor(max_depth=2, beam_width=30, random_state=0).fit(np.column_stack([V, R]), P)
+        assert "((x0 / x1) * x0)" in model.formulas()
+
+    def test_doubling_time_from_growth_rate(self):
+        rng = np.random.default_rng(702)
+        g = rng.uniform(0.01, 0.10, 300)
+        model = BeamFeatRegressor(max_depth=1, beam_width=20, random_state=0).fit(
+            g.reshape(-1, 1), np.log(2) / np.log(1 + g))
+        assert "1/(x0)" in model.formulas()
+
+    def test_balmer_lines(self):
+        from scipy import constants
+
+        r_h = constants.Rydberg / (1 + constants.m_e / constants.m_p)
+        rng = np.random.default_rng(3)
+        n = np.arange(3, 31).astype(float)
+        wavenumber = r_h * (1 / 4 - 1 / n**2) * (1 + rng.normal(0, 2e-4, len(n)))
+        model = BeamFeatRegressor(max_depth=2, beam_width=40, random_state=0).fit(n.reshape(-1, 1), wavenumber)
+        assert "(1/(x0))^2" in model.formulas()
+
+    def test_lineweaver_burk_coordinate(self):
+        rng = np.random.default_rng(0)
+        S = rng.uniform(0.2, 30.0, 120)
+        v = np.clip(S / (2.7 + S) + rng.normal(0, 0.02, 120), 1e-3, None)
+        model = BeamFeatRegressor(max_depth=2, beam_width=40, random_state=0).fit(S.reshape(-1, 1), 1 / v)
+        assert "1/(x0)" in model.formulas()

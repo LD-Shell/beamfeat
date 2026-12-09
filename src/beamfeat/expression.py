@@ -196,6 +196,13 @@ class OperatorSpec:
             unit-requiring-match for arity 2.
         domain: Optional predicate on input arrays; returning False marks the
             operand as outside the operator's valid domain.
+        denominator: Position of the operand the operator divides by, for an
+            operator with a pole where that operand is 0 (``0`` for
+            ``reciprocal``, ``1`` for ``div``), or None.
+        input_domain: Optional predicate used in place of ``domain`` when the
+            operand at ``denominator`` is an input column, which keeps its
+            sign on new rows where a computed denominator can cross 0.
+            Requires ``denominator``.
         commutative: Whether operand order is irrelevant. Commutative operands
             are sorted during hashing so ``x+y`` and ``y+x`` unify.
         redundant: Optional predicate on input arrays; returning True marks the
@@ -221,10 +228,16 @@ class OperatorSpec:
     commutative: bool = False
     redundant: Callable[..., bool] | None = None
     constant_grid: Callable[[np.ndarray], list[np.ndarray]] | None = None
+    denominator: int | None = None
+    input_domain: Callable[..., bool] | None = None
 
     def __post_init__(self) -> None:
         if self.arity not in (1, 2):
             raise NodeError(f"operator {self.name!r} has unsupported arity {self.arity}")
+        if self.denominator is not None and not 0 <= self.denominator < self.arity:
+            raise NodeError(f"operator {self.name!r} has no operand at position {self.denominator}")
+        if self.input_domain is not None and self.denominator is None:
+            raise NodeError(f"operator {self.name!r} has an input_domain but no denominator")
         if self.commutative and self.arity != 2:
             raise NodeError(f"operator {self.name!r} cannot be commutative with arity {self.arity}")
         if self.parametric and self.arity != 1:
@@ -537,6 +550,17 @@ def _sympy_constant(const: float) -> Any:
 def _with_const(operands: Sequence[np.ndarray], const: float | None) -> tuple[Any, ...]:
     """Operator arguments: the operands, then the constant if there is one."""
     return tuple(operands) if const is None else (*operands, const)
+
+
+def _input_denominator(spec: OperatorSpec, node: Node) -> bool:
+    """Whether ``node`` divides by an input column, so that ``spec.input_domain`` applies."""
+    return spec.input_domain is not None and node.children[spec.denominator].is_leaf
+
+
+def _in_domain(spec: OperatorSpec, arguments: Sequence[Any], input_denominator: bool) -> bool:
+    """Whether ``arguments`` lie in the domain ``spec`` applies to them."""
+    domain = spec.input_domain if input_denominator else spec.domain
+    return domain is None or bool(domain(*arguments))
 
 
 def parametric_operators() -> list[str]:
@@ -1273,7 +1297,7 @@ class Evaluator:
             operands.append(child_values)
 
         arguments = _with_const(operands, node.const)
-        if apply_filters and spec.domain is not None and not spec.domain(*arguments):
+        if apply_filters and not _in_domain(spec, arguments, _input_denominator(spec, node)):
             self._reject(
                 node, ExclusionReason.DOMAIN_ERROR, f"input outside domain of {spec.name!r}", filtered=True
             )
@@ -1469,7 +1493,7 @@ class Evaluator:
                     break
                 operands.append(child_values)
             else:
-                entries.append((spec, _with_const(operands, node.const)))
+                entries.append((spec, _with_const(operands, node.const), _input_denominator(spec, node)))
                 continue
             entries.append(None)
         return EvaluationBatch(entries, self._n_rows, self._dtype, self.variance_tol)
@@ -1540,8 +1564,10 @@ class EvaluationBatch:
     Attributes:
         entries: Per node, either ``None`` (excluded at planning, with any
             record already made), an array (a value known at planning), or
-            an ``(OperatorSpec, arguments)`` pair to compute, the arguments
-            being the operands followed by any fitted constant.
+            an ``(OperatorSpec, arguments, input_denominator)`` triple to
+            compute, the arguments being the operands followed by any fitted
+            constant, and ``input_denominator`` whether the operand the
+            operator divides by is an input column.
         n_rows: Rows per column.
         dtype: Working dtype.
         variance_tol: Relative constancy threshold, as on :class:`Evaluator`.
@@ -1571,8 +1597,8 @@ class EvaluationBatch:
                 matrix[:, len(positions)] = entry
                 positions.append(position)
                 continue
-            spec, operands = entry
-            if spec.domain is not None and not spec.domain(*operands):
+            spec, operands, input_denominator = entry
+            if not _in_domain(spec, operands, input_denominator):
                 rejections.append(
                     (position, ExclusionReason.DOMAIN_ERROR, f"input outside domain of {spec.name!r}", True)
                 )

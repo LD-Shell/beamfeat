@@ -47,7 +47,8 @@ def _clear_of_pole(denominator: np.ndarray) -> bool:
     side of the values that faces 0. A denominator that comes closer to 0 on
     the search rows, or crosses it, can cross it on a new row a little beyond
     them, where the quotient takes any size and either sign. Applied in the
-    search only, like every domain.
+    search only, like every domain, and to computed denominators: an input
+    column needs only :func:`_input_clear_of_pole`.
     """
     low, high = float(np.min(denominator)), float(np.max(denominator))
     if low <= 0.0 <= high:
@@ -60,6 +61,24 @@ def _clear_of_pole(denominator: np.ndarray) -> bool:
         closest = np.partition(nearest, rows - 1)[:rows]
         margin = max(margin, POLE_MARGIN_SPREADS * float(np.max(closest) - np.min(closest)))
     return distance >= margin
+
+
+def _input_clear_of_pole(denominator: np.ndarray) -> bool:
+    """Whether an input column keeps 0 at least the floor margin from its values.
+
+    A difference of two columns can cross 0 on a new row a little beyond the
+    search rows; an input column that stays on one side of 0 there keeps that
+    sign, as a length, a concentration or a count does. The spread term of
+    :func:`_clear_of_pole` widens the margin where the values nearest 0 are
+    sparse, which in a small sample rules out columns that never come near
+    0: R from 10 to 200 on 150 search rows, so that V**2/R could not be
+    built. An input column needs only POLE_MARGIN_FLOOR times its range.
+    """
+    low, high = float(np.min(denominator)), float(np.max(denominator))
+    if low <= 0.0 <= high:
+        return False
+    distance = low if low > 0.0 else -high
+    return distance >= POLE_MARGIN_FLOOR * _span(denominator)
 
 
 def _square_unit(unit: Any) -> Any:
@@ -132,6 +151,8 @@ register_operator(
         formula=lambda x: f"1/({x})",
         unit_fn=_reciprocal_unit,
         domain=_clear_of_pole,
+        denominator=0,
+        input_domain=_input_clear_of_pole,
     )
 )
 
@@ -477,5 +498,7 @@ register_operator(
         unit_fn=_div_unit,
         commutative=False,
         domain=lambda x, y: _clear_of_pole(y),
+        denominator=1,
+        input_domain=lambda x, y: _input_clear_of_pole(y),
     )
 )
