@@ -54,8 +54,27 @@ memory.
   of `domain` when that operand is an input column; `reciprocal` and `div`
   set both. An operator registered without them is checked as before.
 
+### Benchmarks
+
+- `rerun_0.8.3/` reruns seven studies on 0.8.3 and on 0.8.2, with the
+  options of their archived runs, and compares every record with the
+  archive. 0.8.3 printed other equations in 158 of the 1,188 fits of
+  `three_settings/`, whose records, report and quoted figures are now
+  0.8.3's: on the 12 real datasets the mean held-out score is 0.692 at the
+  default, 0.672 with `parsimony_alpha` and 0.678 with `input_test` (0.693,
+  0.675 and 0.675 on 0.7.0). In the `residual_slots` null study one planted
+  fit no longer screens a false feature. Of the figures that had moved
+  before 0.8.3, the documentation now gives two with both values: on
+  centred inputs the stress test recovers `x0*x1*x2` in 0.76, 0.22 and
+  0.12 of fits with 20, 100 and 300 columns (0.54, 0.18 and 0.10 on the
+  0.6.0 development code), since 0.7.0's guard rules out the reciprocal
+  and the quotients of a centred column; and the default parsimony
+  setting's worst fit on the suites loses 0.025 of R² (0.015 on 0.4.0).
+
 ### Documentation
 
+- The benchmarks page's summary of the release comparison named 0.8.2 as
+  the current release; it now runs through 0.8.3.
 - The guarantees page says that the conditional re-test
   (`certify_test="conditional"`) gives p-values that are too small when the
   variance of the errors depends on a term, since its statistic, the partial
