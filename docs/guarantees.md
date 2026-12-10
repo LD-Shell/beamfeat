@@ -362,38 +362,63 @@ design pooled over its four cells.
 rather than on its own, with a Freedman–Lane permutation test (Freedman &
 Lane, 1983): the target and the term are residualised on the other terms and
 an intercept, the target's residuals are permuted, the statistic is the
-partial correlation, and the screen's step-up correction is applied at the
-screen's level. The null for a term is that its coefficient is zero in the
-linear model of the target on all the frozen terms: given the others, it
-adds nothing linear. That null is relative to the frozen set, so a term
-standing in for a true one the set leaves out is not null under it, and
-rejecting its null is not a false rejection. The p-values are approximate.
-For a single term the test is the marginal permutation test and exact. With
-others present its validity rests on the errors of a linear model of the
-target on the other terms being exchangeable (independent and identically
-distributed, so of constant variance), and even then the residuals it
-permutes are estimated and only nearly exchangeable, so the p-values are
-close to exact rather than exact (Anderson & Robinson, 2001; Winkler et al.,
-2014). The test is for regression only, and the step-up correction inherits
-its own condition: Benjamini–Yekutieli holds under any dependence among the
-p-values, Benjamini–Hochberg needs positive dependence.
+term's coefficient over its heteroscedasticity-consistent standard error,
+HC3 (MacKinnon & White, 1985), and the screen's step-up correction is
+applied at the screen's level. The null for a term is that its coefficient
+is zero in the linear model of the target on all the frozen terms: given the
+others, it adds nothing linear. That null is relative to the frozen set, so
+a term standing in for a true one the set leaves out is not null under it,
+and rejecting its null is not a false rejection. The p-values are
+approximate. For a single term the test permutes the target itself, as the
+marginal test does, and is exact when the target is independent of the
+term. With others present the residuals it permutes are estimated and only
+nearly exchangeable, so the p-values are close to exact rather than exact
+even when the errors are independent and identically distributed (Anderson &
+Robinson, 2001; Winkler et al., 2014). When the variance of the errors
+depends on a term, the errors are not exchangeable at all; the studentised
+statistic keeps a permutation test of this kind valid as the rows grow
+(DiCiccio & Romano, 2017). The test is for regression only, and the step-up
+correction inherits its own condition: Benjamini–Yekutieli holds under any
+dependence among the p-values, Benjamini–Hochberg needs positive dependence.
 
-When the variance of the errors depends on a term, the errors are not
-exchangeable, and the p-values come out too small: the statistic, the
-partial correlation, is not studentised. Measured on 0.8.2 under the global
-null, with three null terms, 150 rows and Student-t errors (3 degrees of
-freedom) whose scale grows with one of the terms, the re-test rejected at
-least one null in 16.0% of 2,000 data sets at q = 0.1 with
-Benjamini–Hochberg (`selection_correction="bh"`). With the default
-Benjamini–Yekutieli, whose extra factor absorbs the shortfall here, it was
-10.2%; with Gaussian errors of constant variance the test held its level.
-Release 0.8.4 is to studentise the statistic with a
-heteroscedasticity-consistent (HC3) standard error, which makes a
-permutation test of this kind valid asymptotically under such errors
-(DiCiccio & Romano, 2017), and to measure it.
+Releases before 0.8.4 used the partial correlation, which is not
+studentised, and its p-values came out too small when the variance of the
+errors depends on a term.
+[`benchmarks/conditional_hc3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/conditional_hc3)
+runs both statistics on 138 cells of fixed terms, 2,000 data sets each, at
+q = 0.1: 2 to 12 terms on 45 or 150 rows. Under the global null, with three
+terms and Student-t errors (3 degrees of freedom) whose scale grows with one
+of them, at least one null was rejected with Benjamini–Hochberg
+(`selection_correction="bh"`) in 14.5% and 16.0% of data sets on 45 and 150
+rows under 0.8.3, and in 10.4% and 10.0% under 0.8.4; with the default
+Benjamini–Yekutieli, in 8.0% and 10.2% against 5.7% and 6.1%. Of the 12
+cells with such errors, four of 0.8.3's rates exceeded 0.1 by more than two
+standard errors and none of 0.8.4's. With Gaussian errors of constant
+variance both statistics held the level, and studentising costs power: with
+Benjamini–Hochberg the share of true terms selected fell from 0.426 to 0.409
+on average over 90 cells, from 0.398 to 0.372 on 45 rows and from 0.455 to
+0.446 on 150, and by 0.066 in the worst cell (eight uncorrelated terms, one
+true, 45 rows). HC2, which divides by one minus the leverage rather than its
+square, gave 0.410, so the cost comes from studentising, not from HC3's
+correction.
 
-Measured in the same study, at a signal-to-noise ratio of 3 it brought the
-conditional rate to 0.18 to 0.22, paired −0.21 to −0.26 against the default.
+On the 11 real regression datasets of the release comparison, 5 splits
+each, the re-test certifies fewer terms under 0.8.4. With
+`parsimony_alpha=0.05` and `parsimony_holdout=0.3`, it certified 6.0 terms
+on California housing where 0.8.3 certified 7.2, and 5.8 on superconduct
+where 6.8, and held-out R² fell by 0.017 and 0.006. It rejected no null,
+and so returned the screened set, in 5 of the 50 fits with rows enough for the
+re-test, against 1, which raised the scores of diabetes, tips and eyedata by
+0.013 to 0.044. Re-testing the whole screened set (`parsimony=None`), it
+rejected no null in 43 of 50 fits, against 39, and raised four datasets'
+scores by 0.006 to 0.031. Real data have no truth to check these
+differences against. The default fit does not run the re-test and is
+unchanged, and a fit with the re-test takes 1.01 times as long.
+
+Measured in `benchmarks/parsimony_holdout/` on 0.6.0.dev0, whose statistic
+was the partial correlation, at a signal-to-noise ratio of 3 the re-test
+brought the conditional rate to 0.18 to 0.22, paired −0.21 to −0.26 against
+the default.
 In the fits where it rejected at least one null it printed 1.1 to 1.2 terms,
 with a conditional rate of 0.026 to 0.040 at q = 0.1 and 0.052 to 0.073 at
 q = 0.2, and power 0.98 to 0.99. Its weakness is the fallback. When the
@@ -546,7 +571,8 @@ New rows can reach a pole the training rows stayed clear of. The search
 rules out a quotient whose denominator comes within the pole margin of
 zero on the search rows (1% of its range, for an input column), and
 `predict` and `transform` raise `ExtrapolationWarning` when a new row takes
-a feature more than one width of its training range beyond it. Neither
+a feature more than one width of its training range beyond it, or half a
+width for a feature that divides by an input column. Neither
 touches the screen or its guarantee;
 [New rows beyond the training data](guide/data.md#new-rows-beyond-the-training-data)
 describes both.

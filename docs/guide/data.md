@@ -175,7 +175,8 @@ the quotient goes far beyond its training range.
 `predict`, `transform` and the probability methods compare each feature on
 the new rows with its range on the training rows, kept in `feature_ranges_`,
 and raise `ExtrapolationWarning` when a row takes a feature more than one
-width of that range beyond it:
+width of that range beyond it, or half a width for a feature that divides by
+an input column:
 
 ```python
 import numpy as np
@@ -199,10 +200,11 @@ print(model.predict(new_rows))
 
 ```text
 ExtrapolationWarning: beamfeat: on 1 of 2 rows, a feature lies beyond its
-training range by more than 1 width of that range: '(x0 / x1)' by up to 7.25
-widths. The predictions on those rows extrapolate the equation, where a
-formula can behave unlike anything the fit saw, such as a ratio whose
-denominator nears zero; check them.
+training range by more than 0.5 width of that range, the limit for a feature
+that divides by an input column: '(x0 / x1)' by up to 7.25 widths. The
+predictions on those rows extrapolate the equation, where a formula can
+behave unlike anything the fit saw, such as a ratio whose denominator nears
+zero; check them.
 [ 1.00053387 19.99928935]
 ```
 
@@ -212,3 +214,14 @@ fits the training range. It says how many rows to check, and
 `feature_ranges_` holds the ranges to find them. A row a little beyond the
 training range does not raise it, and a model saved with an earlier release
 has no `feature_ranges_` and predicts without the check.
+
+A feature that divides by an input column gets half the room. Such a column
+needs only 1% of its range between zero and its values in the search, and a
+new row a little nearer zero than every training row moves the feature fast.
+On tips, a bill of 3.07, below training bills of 5.75 to 48.33, took
+`sqrt(1/(x0))` 0.56 widths beyond its range, and the one-term equation of
+`parsimony_alpha=0.05` predicted −2.62 for a tip of 1.00, a row that a limit
+of one width does not flag. On the held-out rows of 29 datasets, 118,660
+rows in all, the warning flags 13 rows, where one width for every feature
+flagged 6; none of them is on the 18 synthetic datasets
+([`benchmarks/extrapolation_warning/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/extrapolation_warning)).

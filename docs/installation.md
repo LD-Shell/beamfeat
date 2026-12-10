@@ -101,7 +101,9 @@ BEAMFEAT_OPTIONS='{"fitted_ops": [], "magnitude_slots": 0}' \
 
 The guard against quotients near zero has no switch, and 0.8.3 narrowed it
 for input columns, so an exact reproduction of a run made before 0.8.3
-needs the release that made it.
+needs the release that made it. So does a run with
+`certify_test="conditional"` made before 0.8.4, since 0.8.4 changed the
+re-test's statistic.
 
 `reproduce_all.ipynb` also builds a throwaway virtual environment with the
 newest numpy and scikit-learn and runs the suite there, so the pinned kernel

@@ -76,7 +76,7 @@ one of them, please cite its source as well:
 | `KnockoffSelector(s_method="ci")` | the conditional-independence knockoff | [Liu & Rigollet (2019)](#ref-liu2019) |
 | `parsimony_alpha` | the multiplier bootstrap for the best fit noise can reach | [Fan & Zhou (2016)](#ref-fan2016) |
 | `input_test=True` | sequential Monte Carlo p-values | [Besag & Clifford (1991)](#ref-besag1991) |
-| `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014) |
+| `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
 | `screen_equation` | permutation p-values with the add-one estimator and the Benjamini–Yekutieli correction, or Benjamini–Hochberg; with `input_test=True`, sequential Monte Carlo p-values | [Phipson & Smyth (2010)](#ref-phipson2010); [Benjamini & Yekutieli (2001)](#ref-benjamini2001) or [Benjamini & Hochberg (1995)](#ref-benjamini1995); [Besag & Clifford (1991)](#ref-besag1991) |
 
 [Statistical guarantees](guarantees.md) explains what each procedure
@@ -109,6 +109,10 @@ guarantees in beamfeat, and under which assumptions.
   controlled variable selection. *Journal of the Royal Statistical Society:
   Series B (Statistical Methodology)*, 80(3), 551–577.
   <https://doi.org/10.1111/rssb.12265>
+- <a id="ref-diciccio2017"></a>DiCiccio, C. J., & Romano, J. P. (2017). Robust
+  permutation tests for correlation and regression coefficients. *Journal of
+  the American Statistical Association*, 112(519), 1211–1220.
+  <https://doi.org/10.1080/01621459.2016.1202117>
 - <a id="ref-fan2016"></a>Fan, J., & Zhou, W.-X. (2016). Guarding against
   spurious discoveries in high dimensions. *Journal of Machine Learning
   Research*, 17(203), 1–34.
@@ -121,6 +125,10 @@ guarantees in beamfeat, and under which assumptions.
   knockoff filters for correlated designs. *Advances in Neural Information
   Processing Systems*, 32.
   <https://proceedings.neurips.cc/paper_files/paper/2019/hash/09ab23b6b607496f095feed7aaa1259b-Abstract.html>
+- <a id="ref-mackinnon1985"></a>MacKinnon, J. G., & White, H. (1985). Some
+  heteroskedasticity-consistent covariance matrix estimators with improved
+  finite sample properties. *Journal of Econometrics*, 29(3), 305–325.
+  <https://doi.org/10.1016/0304-4076(85)90158-7>
 - <a id="ref-phipson2010"></a>Phipson, B., & Smyth, G. K. (2010).
   Permutation p-values should never be zero: calculating exact p-values when
   permutations are randomly drawn. *Statistical Applications in Genetics and

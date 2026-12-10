@@ -24,6 +24,17 @@ a short equation in your own column names, from a scikit-learn estimator you
 can fit, inspect and predict with. The method is described in a
 [TMLR 2026 paper](https://openreview.net/forum?id=UibXoy4h3u).
 
+**New in 0.8.4**
+
+- The [conditional re-test](https://ld-shell.github.io/beamfeat/guarantees/#parsimony-within-the-screened-set)
+  holds its level when the variance of the errors depends on a term. With
+  three null terms on 150 rows and such errors, it rejected a null in 10.0%
+  of data sets at q = 0.1 with Benjamini–Hochberg, where 0.8.3 did in 16.0%.
+- [`ExtrapolationWarning`](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
+  flags a feature that divides by an input column from half a width beyond
+  its training range. On tips it flags a row that a one-term equation
+  predicted at −2.62 for a tip of 1.00. Default fits are unchanged.
+
 **New in 0.8.3**
 
 - Laws that divide by an input column, such as `V**2/R` or the
