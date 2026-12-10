@@ -1,0 +1,11 @@
+beamfeat 0.8.4.dev0: 290 fits; recorded formulas 290/290; warning count equal to rule (b)'s 290/290; rows warned 13, rows rule (b) flags 13
+beamfeat 0.8.3: 290 fits; recorded formulas 290/290; warning count equal to rule (b)'s 283/290; rows warned 6, rows rule (b) flags 13
+  differs: {'version': '0.8.3', 'item': 'diamonds:3', 'setting': 'default', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+  differs: {'version': '0.8.3', 'item': 'tips:1', 'setting': 'default', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+  differs: {'version': '0.8.3', 'item': 'tips:1', 'setting': 'parsimony_alpha', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+  differs: {'version': '0.8.3', 'item': 'tips:3', 'setting': 'default', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+  differs: {'version': '0.8.3', 'item': 'california_housing:0', 'setting': 'default', 'same_fit': True, 'warned': 1, 'rule_b': 2}
+  differs: {'version': '0.8.3', 'item': 'superconduct:1', 'setting': 'default', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+  differs: {'version': '0.8.3', 'item': 'superconduct:1', 'setting': 'parsimony_alpha', 'same_fit': True, 'warned': 0, 'rule_b': 1}
+
+[exited with code 0]
