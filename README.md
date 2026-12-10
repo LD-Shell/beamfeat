@@ -24,6 +24,15 @@ a short equation in your own column names, from a scikit-learn estimator you
 can fit, inspect and predict with. The method is described in a
 [TMLR 2026 paper](https://openreview.net/forum?id=UibXoy4h3u).
 
+**New in 0.8.3**
+
+- Laws that divide by an input column, such as `V**2/R` or the
+  Lineweaver–Burk `1/S`, can be built in a small sample again. The
+  [guard against quotients near zero](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
+  now asks an input column only for 1% of its range between zero and its
+  values. Of four such laws, 0.8.2 printed none and 0.8.3 prints all four,
+  and no real dataset's held-out score moved by more than 0.005.
+
 **New in 0.8.2**
 
 - [`angle_columns`](https://ld-shell.github.io/beamfeat/guide/search/#angles)
