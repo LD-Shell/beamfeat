@@ -1,0 +1,73 @@
+{
+  "friedman": {
+    "complete": true,
+    "n_cases": 6,
+    "mean_score_delta_forward_minus_none": -0.009462135173702868,
+    "worst_score_delta": -0.019229471512656526,
+    "best_score_delta": 0.0018607334873812498,
+    "mean_term_ratio_none_over_forward": 3.5729918229918227,
+    "fdr_flag_disagreements": 0,
+    "cases": [
+      {
+        "case": "draw0",
+        "score_none": 0.8054106020016241,
+        "score_forward": 0.7898027896265758,
+        "score_delta": -0.015607812375048269,
+        "terms_none": 40,
+        "terms_forward": 10,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw1",
+        "score_none": 0.8018535648367288,
+        "score_forward": 0.7826240933240722,
+        "score_delta": -0.019229471512656526,
+        "terms_none": 40,
+        "terms_forward": 10,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw2",
+        "score_none": 0.7943901086047652,
+        "score_forward": 0.7818030000767839,
+        "score_delta": -0.012587108527981283,
+        "terms_none": 40,
+        "terms_forward": 9,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw3",
+        "score_none": 0.7976508711829908,
+        "score_forward": 0.7945987004220375,
+        "score_delta": -0.003052170760953321,
+        "terms_none": 40,
+        "terms_forward": 14,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw4",
+        "score_none": 0.7661507853973836,
+        "score_forward": 0.7579938040444245,
+        "score_delta": -0.008156981352959058,
+        "terms_none": 40,
+        "terms_forward": 11,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw5",
+        "score_none": 0.7713134155220768,
+        "score_forward": 0.773174149009458,
+        "score_delta": 0.0018607334873812498,
+        "terms_none": 40,
+        "terms_forward": 16,
+        "fdr_none": true,
+        "fdr_forward": true
+      }
+    ]
+  }
+}

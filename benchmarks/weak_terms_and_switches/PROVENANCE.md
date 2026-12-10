@@ -10,7 +10,9 @@ other work, so the recorded seconds are not timings.
 The data are drawn from `numpy.random.default_rng` seeded by the seed (the
 switch study adds 100), every setting other than those named is the default,
 and beamfeat is deterministic given `random_state`, so a rerun in the same
-environment reproduces every record.
+environment reproduces every record. Rerun on 0.8.2 and 0.8.3 with the
+0.8.0 settings, every record was the same, and so were the alternatives
+but for their times (`../rerun_0.8.3/`).
 
 ```bash
 ../release_comparison/venvs/0.7.0/bin/python -I run.py --version 0.7.0

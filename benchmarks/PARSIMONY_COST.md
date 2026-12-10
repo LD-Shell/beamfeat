@@ -28,6 +28,11 @@ R² is held out in every study except end-to-end calibration, which fits and
 scores on the same 500 rows, so its row is an in-sample comparison.
 `fdr_controlled_` never disagreed between the settings on any of the 308 fits.
 
+Rerun on 0.8.3 with fitted constants and magnitude slots off, as these fits
+were made, the suites' row reads −0.0018, −0.0251 (on `threshold_step`), +0.0104
+and 26.4×; of the other rows only two term ratios moved, to 24.9× and 30.4×
+([`rerun_0.8.3/`](rerun_0.8.3/REPORT.md)).
+
 Two results worth naming separately.
 
 **The end-to-end calibration figures are identical at both settings**, to every

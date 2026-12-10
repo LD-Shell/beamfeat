@@ -1,0 +1,284 @@
+{
+ "null_shifted|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.155,
+  "seconds_median": 1.0005
+ },
+ "null_shifted|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.18,
+  "seconds_median": 0.986,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_shifted|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.155,
+  "seconds_median": 1.016,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_centred|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.045,
+  "seconds_median": 0.8414999999999999
+ },
+ "null_centred|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.045,
+  "seconds_median": 0.8494999999999999,
+  "discordant": [
+   1,
+   1
+  ]
+ },
+ "null_centred|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.015,
+   0.008616625276509296
+  ],
+  "fdr": [
+   0.015,
+   0.008616625276509296
+  ],
+  "screened": 0.035,
+  "seconds_median": 0.8725,
+  "discordant": [
+   1,
+   2
+  ]
+ },
+ "null_gauss|default": {
+  "fits": 200,
+  "any_false": [
+   0.015,
+   0.008616625276509296
+  ],
+  "fdr": [
+   0.015,
+   0.008616625276509296
+  ],
+  "screened": 0.095,
+  "seconds_median": 0.827
+ },
+ "null_gauss|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.01,
+   0.007053278933842965
+  ],
+  "fdr": [
+   0.01,
+   0.007053278933842965
+  ],
+  "screened": 0.09,
+  "seconds_median": 0.8225,
+  "discordant": [
+   0,
+   1
+  ]
+ },
+ "null_gauss|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.01,
+   0.007053278933842965
+  ],
+  "fdr": [
+   0.01,
+   0.007053278933842965
+  ],
+  "screened": 0.09,
+  "seconds_median": 0.831,
+  "discordant": [
+   0,
+   1
+  ]
+ },
+ "null_wide|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.055,
+  "seconds_median": 10.019
+ },
+ "null_wide|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.055,
+  "seconds_median": 9.852,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_wide|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.055,
+  "seconds_median": 9.879999999999999,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "planted_shifted|default": {
+  "fits": 200,
+  "any_false": [
+   0.0,
+   0.0
+  ],
+  "fdr": [
+   0.0,
+   0.0
+  ],
+  "screened": 50.0,
+  "seconds_median": 1.0194999999999999
+ },
+ "planted_shifted|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.0,
+   0.0
+  ],
+  "fdr": [
+   0.0,
+   0.0
+  ],
+  "screened": 50.0,
+  "seconds_median": 1.028,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "planted_shifted|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.0,
+   0.0
+  ],
+  "fdr": [
+   0.0,
+   0.0
+  ],
+  "screened": 50.0,
+  "seconds_median": 1.0365,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "planted_centred|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.004650062656641604,
+   0.0028064932669205306
+  ],
+  "screened": 14.84,
+  "seconds_median": 1.056
+ },
+ "planted_centred|angle_columns=[0,1]": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.004650062656641604,
+   0.0028064932669205306
+  ],
+  "screened": 14.575,
+  "seconds_median": 1.0535,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "planted_centred|sin_cos": {
+  "fits": 200,
+  "any_false": [
+   0.025,
+   0.011067404265948254
+  ],
+  "fdr": [
+   0.004459845265337256,
+   0.0026895795742850424
+  ],
+  "screened": 14.275,
+  "seconds_median": 1.0755,
+  "discordant": [
+   1,
+   0
+  ]
+ }
+}

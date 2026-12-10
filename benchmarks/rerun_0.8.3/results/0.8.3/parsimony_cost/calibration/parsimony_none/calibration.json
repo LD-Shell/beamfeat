@@ -1,0 +1,2107 @@
+{
+  "study": "calibration",
+  "parsimony": null,
+  "summary": {
+    "empirical_fdr": 0.0,
+    "fdr_upper_95": 0.014867039231272054,
+    "power": 1.0,
+    "fallbacks": 0,
+    "null_selections": 1,
+    "null_trials_selecting": 1,
+    "null_upper_95": 0.07663999493450441,
+    "parsimony": null
+  },
+  "fits": [
+    {
+      "study": "calibration",
+      "case": "signal0",
+      "score": 0.9976072430151186,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal1",
+      "score": 0.9978133579037041,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal2",
+      "score": 0.997788070587492,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal3",
+      "score": 0.9976503210648829,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal4",
+      "score": 0.99751468186023,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal5",
+      "score": 0.9974108236298279,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal6",
+      "score": 0.9977865086121424,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal7",
+      "score": 0.997594391319279,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal8",
+      "score": 0.9976305602280054,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal9",
+      "score": 0.997408579315213,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal10",
+      "score": 0.9976808770742303,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal11",
+      "score": 0.9976626289884515,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal12",
+      "score": 0.9974204500180642,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal13",
+      "score": 0.997863616207925,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal14",
+      "score": 0.9974342434473179,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal15",
+      "score": 0.9976504888547386,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal16",
+      "score": 0.9974587111320166,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal17",
+      "score": 0.9976131774834043,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal18",
+      "score": 0.9976387312936941,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal19",
+      "score": 0.9973018171503539,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal20",
+      "score": 0.9974976722721122,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal21",
+      "score": 0.9976006979132803,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal22",
+      "score": 0.9974840576101636,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal23",
+      "score": 0.997610747153394,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal24",
+      "score": 0.9976676183987122,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal25",
+      "score": 0.9974632512825802,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal26",
+      "score": 0.997475748336738,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal27",
+      "score": 0.9977328025479375,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal28",
+      "score": 0.9975515669528013,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal29",
+      "score": 0.9977578024063442,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal30",
+      "score": 0.9975986415055973,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal31",
+      "score": 0.9978413259724654,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal32",
+      "score": 0.997866525198793,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal33",
+      "score": 0.9976082879813122,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal34",
+      "score": 0.9978106384265922,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal35",
+      "score": 0.9975050008654586,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal36",
+      "score": 0.9976116181572211,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal37",
+      "score": 0.9974552127766855,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal38",
+      "score": 0.9976867626743194,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal39",
+      "score": 0.9979055674974561,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal40",
+      "score": 0.9978934666356845,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal41",
+      "score": 0.9974949776453507,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal42",
+      "score": 0.9974301199969273,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal43",
+      "score": 0.997687085094332,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal44",
+      "score": 0.997356858060738,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal45",
+      "score": 0.9978220339371362,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal46",
+      "score": 0.9976293901113283,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal47",
+      "score": 0.9977669492446407,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal48",
+      "score": 0.9975614584301908,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal49",
+      "score": 0.9977959680393947,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal50",
+      "score": 0.997779028050759,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal51",
+      "score": 0.9975573724048648,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal52",
+      "score": 0.9976611432710214,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal53",
+      "score": 0.9974800755741493,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal54",
+      "score": 0.9970634075897712,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal55",
+      "score": 0.9976317767775855,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal56",
+      "score": 0.9975425850806496,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal57",
+      "score": 0.9974129319351106,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal58",
+      "score": 0.9975842717381933,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal59",
+      "score": 0.9976479535241255,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal60",
+      "score": 0.9977464546183603,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal61",
+      "score": 0.9976779114995389,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal62",
+      "score": 0.997579875675047,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal63",
+      "score": 0.9977390310690342,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal64",
+      "score": 0.9979387112577998,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal65",
+      "score": 0.9976715169289435,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal66",
+      "score": 0.9978993687540864,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal67",
+      "score": 0.9976171236232682,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal68",
+      "score": 0.9977924079405743,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal69",
+      "score": 0.9973589525738771,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal70",
+      "score": 0.9976019234215338,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal71",
+      "score": 0.9976711440772834,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal72",
+      "score": 0.9978603698814591,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal73",
+      "score": 0.9976100866489559,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal74",
+      "score": 0.9975681092524248,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal75",
+      "score": 0.9977145767381365,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal76",
+      "score": 0.9975272844907804,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal77",
+      "score": 0.9978629262758092,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal78",
+      "score": 0.9977817213989497,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal79",
+      "score": 0.9977430591007331,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal80",
+      "score": 0.9978572719452983,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal81",
+      "score": 0.9977064295579033,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal82",
+      "score": 0.997878383564081,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal83",
+      "score": 0.9976028129048371,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal84",
+      "score": 0.9977226256978097,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal85",
+      "score": 0.9975323135757806,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal86",
+      "score": 0.9975735657795292,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal87",
+      "score": 0.9975458058181397,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal88",
+      "score": 0.9977154322827867,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal89",
+      "score": 0.9974190087806766,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal90",
+      "score": 0.9974720351406424,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal91",
+      "score": 0.997724879554867,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal92",
+      "score": 0.9976943787454475,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal93",
+      "score": 0.9976171077697918,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal94",
+      "score": 0.9975849438829643,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal95",
+      "score": 0.9975195607335574,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal96",
+      "score": 0.9980933430723967,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal97",
+      "score": 0.9978045949635442,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal98",
+      "score": 0.9975769113117657,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal99",
+      "score": 0.9976637284564206,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal100",
+      "score": 0.9979640006457732,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal101",
+      "score": 0.9975208886932151,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal102",
+      "score": 0.9974842966331859,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal103",
+      "score": 0.9976409316668818,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal104",
+      "score": 0.9974760766527394,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal105",
+      "score": 0.9977309460855904,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal106",
+      "score": 0.997730554366535,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal107",
+      "score": 0.9975468085764282,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal108",
+      "score": 0.9974929626757416,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal109",
+      "score": 0.9975678451816963,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal110",
+      "score": 0.9974669751132419,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal111",
+      "score": 0.9976272396892069,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal112",
+      "score": 0.9978472102650223,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal113",
+      "score": 0.9978357409044166,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal114",
+      "score": 0.9975260979536296,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal115",
+      "score": 0.997421467161172,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal116",
+      "score": 0.9976269336035851,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal117",
+      "score": 0.9979668469880398,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal118",
+      "score": 0.9979313020915153,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal119",
+      "score": 0.9977726260334736,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal120",
+      "score": 0.9974332968426377,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal121",
+      "score": 0.9975407920359192,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal122",
+      "score": 0.9977255993585755,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal123",
+      "score": 0.997706368869891,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal124",
+      "score": 0.9974328545743614,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal125",
+      "score": 0.9975151377344486,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal126",
+      "score": 0.9975477108041475,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal127",
+      "score": 0.9975715450705994,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal128",
+      "score": 0.9975941300611922,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal129",
+      "score": 0.9976356528793531,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal130",
+      "score": 0.9977892067936166,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal131",
+      "score": 0.9975782549129987,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal132",
+      "score": 0.9976278287132924,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal133",
+      "score": 0.9978224441891501,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal134",
+      "score": 0.9975896301511975,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal135",
+      "score": 0.9974774186978302,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal136",
+      "score": 0.9975429480578898,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal137",
+      "score": 0.9979324928730734,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal138",
+      "score": 0.9973390962872283,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal139",
+      "score": 0.9977247256077469,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal140",
+      "score": 0.997934746515089,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal141",
+      "score": 0.9976073817932753,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal142",
+      "score": 0.9975573299231205,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal143",
+      "score": 0.9975882606752543,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal144",
+      "score": 0.9975780658550417,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal145",
+      "score": 0.9974591084158376,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal146",
+      "score": 0.9976816506404023,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal147",
+      "score": 0.9975496855580669,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal148",
+      "score": 0.9977790275146469,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal149",
+      "score": 0.9978104077962859,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal150",
+      "score": 0.997500765062328,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal151",
+      "score": 0.9980114458334839,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal152",
+      "score": 0.9975784955599174,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal153",
+      "score": 0.9974152017543306,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal154",
+      "score": 0.9975410682826245,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal155",
+      "score": 0.9974777103896794,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal156",
+      "score": 0.9973017205782133,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal157",
+      "score": 0.9978022148928561,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal158",
+      "score": 0.9978006414805214,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal159",
+      "score": 0.9976031942666118,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal160",
+      "score": 0.9975184873783342,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal161",
+      "score": 0.9972955397119329,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal162",
+      "score": 0.9975186741929616,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal163",
+      "score": 0.9977543010732892,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal164",
+      "score": 0.9975486237208986,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal165",
+      "score": 0.9974664025289999,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal166",
+      "score": 0.9974362331620716,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal167",
+      "score": 0.9974826431266046,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal168",
+      "score": 0.9975927067107792,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal169",
+      "score": 0.9980123041573946,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal170",
+      "score": 0.9975513780926808,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal171",
+      "score": 0.9974516715213699,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal172",
+      "score": 0.9975618883691466,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal173",
+      "score": 0.9977171866477886,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal174",
+      "score": 0.9977907233830561,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal175",
+      "score": 0.9976260717705031,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal176",
+      "score": 0.997714838927356,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal177",
+      "score": 0.997516759166481,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal178",
+      "score": 0.9976751828993383,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal179",
+      "score": 0.9978405054436534,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal180",
+      "score": 0.9975597212603107,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal181",
+      "score": 0.9974089519608956,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal182",
+      "score": 0.9976746533558345,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal183",
+      "score": 0.9977186674294688,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal184",
+      "score": 0.9978024631710104,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal185",
+      "score": 0.9973421838295173,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal186",
+      "score": 0.9978620619697307,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal187",
+      "score": 0.9975975855089937,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal188",
+      "score": 0.9975769271929935,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal189",
+      "score": 0.9974847683595217,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal190",
+      "score": 0.997589063546239,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal191",
+      "score": 0.9977001538213297,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal192",
+      "score": 0.9974655393559061,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal193",
+      "score": 0.9978969341169481,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal194",
+      "score": 0.9976016067104095,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal195",
+      "score": 0.9979471453410718,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal196",
+      "score": 0.9976727715657,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal197",
+      "score": 0.997304598843148,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal198",
+      "score": 0.9975710315119456,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "signal199",
+      "score": 0.997330610497387,
+      "n_terms": 25,
+      "fdr_controlled": true,
+      "n_screened": 25
+    },
+    {
+      "study": "calibration",
+      "case": "null0",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null1",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null2",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null3",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null4",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null5",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null6",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null7",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null8",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null9",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null10",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null11",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null12",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null13",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null14",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null15",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null16",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null17",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null18",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null19",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null20",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null21",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null22",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null23",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null24",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null25",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null26",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null27",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null28",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null29",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null30",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null31",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null32",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null33",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null34",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null35",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null36",
+      "score": 0.0415003518123821,
+      "n_terms": 1,
+      "fdr_controlled": true,
+      "n_screened": 1
+    },
+    {
+      "study": "calibration",
+      "case": "null37",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null38",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null39",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null40",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null41",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null42",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null43",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null44",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null45",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null46",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null47",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null48",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null49",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null50",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null51",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null52",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null53",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null54",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null55",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null56",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null57",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null58",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    },
+    {
+      "study": "calibration",
+      "case": "null59",
+      "score": 0.0,
+      "n_terms": 0,
+      "fdr_controlled": false,
+      "n_screened": 0
+    }
+  ],
+  "aggregate": {
+    "n_fits": 260,
+    "mean_score": 0.767566501109431,
+    "median_score": 0.9975605898452508,
+    "min_score": 0.0,
+    "mean_terms": 19.234615384615385,
+    "median_terms": 25.0,
+    "max_terms": 25,
+    "fdr_controlled_true": 201,
+    "fdr_controlled_total": 260
+  }
+}

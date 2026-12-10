@@ -10,7 +10,9 @@ machines.
 
 The data are drawn from `numpy.random.default_rng(1000 + seed)` and beamfeat
 is deterministic given `random_state`, so a rerun in the same environment
-reproduces every record but the timings.
+reproduces every record but the timings. Rerun on 0.8.2 and 0.8.3 in their
+environments, every record but the timings was the same
+(`../rerun_0.8.3/`).
 
 ```bash
 ../release_comparison/venvs/0.8.0/bin/python -I run.py --out results/records.jsonl

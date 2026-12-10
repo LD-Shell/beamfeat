@@ -1,0 +1,110 @@
+{
+  "study": "friedman",
+  "parsimony": "forward",
+  "summary": {
+    "oracle": {
+      "mean": 0.9599684665865439,
+      "sd": 0.0026171930879562853,
+      "values": [
+        0.9643936773677497,
+        0.9586599898943173,
+        0.959554264518978,
+        0.9564538786679267,
+        0.9601505664155703,
+        0.9605984226547212
+      ]
+    },
+    "ceiling": {
+      "mean": 0.8737145711729638,
+      "sd": 0.0062370629974424375,
+      "values": [
+        0.8750347036779539,
+        0.8771822713985641,
+        0.8730511032614544,
+        0.8639391269797474,
+        0.8824039931744326,
+        0.8706762285456311
+      ]
+    },
+    "achieved": {
+      "mean": 0.7799994227505587,
+      "sd": 0.013040079092602097,
+      "values": [
+        0.7898027896265758,
+        0.7826240933240722,
+        0.7818030000767839,
+        0.7945987004220375,
+        0.7579938040444245,
+        0.773174149009458
+      ]
+    },
+    "parsimony": "forward"
+  },
+  "fits": [
+    {
+      "study": "friedman",
+      "case": "draw0",
+      "score": 0.7898027896265758,
+      "n_terms": 10,
+      "fdr_controlled": true,
+      "oracle": 0.9643936773677497,
+      "ceiling": 0.8750347036779539
+    },
+    {
+      "study": "friedman",
+      "case": "draw1",
+      "score": 0.7826240933240722,
+      "n_terms": 10,
+      "fdr_controlled": true,
+      "oracle": 0.9586599898943173,
+      "ceiling": 0.8771822713985641
+    },
+    {
+      "study": "friedman",
+      "case": "draw2",
+      "score": 0.7818030000767839,
+      "n_terms": 9,
+      "fdr_controlled": true,
+      "oracle": 0.959554264518978,
+      "ceiling": 0.8730511032614544
+    },
+    {
+      "study": "friedman",
+      "case": "draw3",
+      "score": 0.7945987004220375,
+      "n_terms": 14,
+      "fdr_controlled": true,
+      "oracle": 0.9564538786679267,
+      "ceiling": 0.8639391269797474
+    },
+    {
+      "study": "friedman",
+      "case": "draw4",
+      "score": 0.7579938040444245,
+      "n_terms": 11,
+      "fdr_controlled": true,
+      "oracle": 0.9601505664155703,
+      "ceiling": 0.8824039931744326
+    },
+    {
+      "study": "friedman",
+      "case": "draw5",
+      "score": 0.773174149009458,
+      "n_terms": 16,
+      "fdr_controlled": true,
+      "oracle": 0.9605984226547212,
+      "ceiling": 0.8706762285456311
+    }
+  ],
+  "aggregate": {
+    "n_fits": 6,
+    "mean_score": 0.7799994227505587,
+    "median_score": 0.7822135467004281,
+    "min_score": 0.7579938040444245,
+    "mean_terms": 11.666666666666666,
+    "median_terms": 10.5,
+    "max_terms": 16,
+    "fdr_controlled_true": 6,
+    "fdr_controlled_total": 6
+  }
+}

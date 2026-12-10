@@ -47,7 +47,11 @@ sys.path.insert(0, str(HERE.parent / "release_comparison"))
 warnings.filterwarnings("ignore")
 
 DEFAULT_UNARY = ("log", "sqrt", "reciprocal", "square", "abs")
-SETTINGS = {"0.8.0": ("default",), "0.8.2": ("default", "sin_cos", "angle_columns")}
+SETTINGS = {
+    "0.8.0": ("default",),
+    "0.8.2": ("default", "sin_cos", "angle_columns"),
+    "0.8.3": ("default", "sin_cos", "angle_columns"),
+}
 DRAWS = range(5)
 U15, U13 = (1.0, 5.0), (1.0, 3.0)
 LATITUDE, LONGITUDE = 6, 7  # California housing's columns, in degrees as shipped

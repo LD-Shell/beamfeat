@@ -15,7 +15,12 @@ the guard against quotients whose denominator comes near zero. Unless a
 result says otherwise, it was measured without them. Rerun at the current
 defaults, the formula-recovery suites recover the same formulas, the
 end-to-end calibration gives the same result, and Friedman #1 rises from
-0.745 to 0.770. To reproduce an archived run exactly, install the release
+0.745 to 0.770. Seven studies were also rerun on 0.8.3 with the options of
+their archived runs
+([`benchmarks/rerun_0.8.3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.8.3)):
+most figures held within their standard errors, and where one moved, the
+page that quotes it gives 0.8.3's. To reproduce an archived run exactly,
+install the release
 that made it ([Installation](installation.md#reproduce-the-benchmarks)).
 Where the paper's own numbers have moved,
 [Reading the paper today](#reading-the-paper-today) says why.
@@ -232,6 +237,8 @@ beamfeat adds none.
   inputs uniform on (-1, 1), `x0*x1*x2` is recovered exactly in every fit
   with 5 columns but in 0.54, 0.18 and 0.10 of them with 20, 100 and 300,
   and `x0*x1` in 0.32 with 1,000 columns; on shifted inputs the same laws are recovered in every fit.
+  Rerun on 0.8.3, whose guard rules out the reciprocal and the quotients of a
+  centred column, the three shares are 0.76, 0.22 and 0.12.
   A wider beam does not close the gap. The magnitude slots, on by default
   for regression, recovered every lost cell but one crowded sum law (0.88),
   at 1.2 to 1.7 times the fit time, and left the real-data suites and the

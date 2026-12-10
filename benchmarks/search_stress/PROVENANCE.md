@@ -137,6 +137,13 @@ and a fit is deterministic. Another numpy, BLAS or scikit-learn can move a
 borderline rank or permutation count, and so a few records; the tables
 should then agree within their standard errors.
 
+A rerun on 0.8.3, with fitted constants and magnitude slots off as here,
+is in `../rerun_0.8.3/`. Its default grid recovers `x0*x1*x2` on centred
+inputs more often, since from 0.7.0 the search rules out the reciprocal and
+the quotients of a centred column. The grid with magnitude slots recovers
+exactly what it did here, and the null study agrees with these records
+within one or two fits of 200.
+
 ## Scope
 
 Three laws, built only of products and a sum, at depth 2, the default
@@ -168,9 +175,13 @@ settings' records are in `results/default/`, copied from the directory the
 run wrote to, which the log shows as `<out>`; `--tabulate` rebuilds their
 `summary.json` and `tables.md` from `records.csv.gz` alone, byte for byte.
 
-The `residual_slots` null study (`results/residual_slots/`) ran at commit
-`e1a2839` on the same designs and seeds, with the setting chosen before its
-first fit:
+The `residual_slots` null study (`results/residual_slots/`) first ran at
+commit `e1a2839` (0.8.0.dev0) on the same designs and seeds, with the
+setting chosen before its first fit. 0.8.2 reproduced its records exactly,
+and 0.8.3 changed 25 of them, all on `planted_shifted`. The records here
+are 0.8.3's, made in its release-comparison environment, one process per
+design, with every thread of the machine in use, so their times are not
+timings (`../rerun_0.8.3/`):
 
 ```bash
 python benchmarks/search_stress/null.py --out <dir> \

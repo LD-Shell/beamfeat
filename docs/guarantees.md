@@ -233,10 +233,11 @@ planted), 200 paired replicates each, the share of null fits with any false
 discovery was 0.015 to 0.020 with the option and without it; in one
 replicate of the wide design the default screened three false features and
 the option none. On the planted designs the option added one false feature
-in 4 fits of 200, each a fit that also screened the law: the share of fits
-with any went from 0 to 0.020 on `x0*x1/x2` and from 0.020 to 0.040 on
-`x0*x1*x2`, and the false discovery rate from 0.0000 to 0.0004 and from
-0.0047 to 0.0055 (`benchmarks/search_stress/results/residual_slots/`).
+in 3 fits of 200 on `x0*x1/x2` and in 4 on `x0*x1*x2`, each a fit that also
+screened the law: the share of fits with any went from 0 to 0.015 and from
+0.020 to 0.040, and the false discovery rate from 0.0000 to 0.0003 and from
+0.0047 to 0.0055 (`benchmarks/search_stress/results/residual_slots/`, on
+0.8.3).
 
 `sin` and `cos`, whether `angle_columns` applies them to the columns it
 names or `unary_ops` lists them for every expression, change only which
@@ -510,6 +511,12 @@ the same rows.
 fits, and the end-to-end calibration figures above — empirical FDR, its upper
 bound, power, fallbacks, null selections — are identical at both settings to
 every digit reported.
+
+These fits were made on 0.4.0, which had neither fitted constants nor
+magnitude slots. Rerun on 0.8.3 with both off, the suites' row reads
+−0.0018, −0.0251 (on `threshold_step`) and 26.4×; of the other rows only
+two term ratios moved, to 24.9× and 30.4×
+([`benchmarks/rerun_0.8.3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.8.3)).
 
 Pruning was also never observed to inflate the realised false discovery
 proportion. That is not a theorem and should not be read as one: |S|/|S'| is

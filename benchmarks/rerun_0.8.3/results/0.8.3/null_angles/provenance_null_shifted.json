@@ -1,0 +1,33 @@
+{
+ "commit": "461df46c411baaef1740e2d391651ac8576718e0",
+ "tracked_changes": false,
+ "beamfeat": "0.8.3.dev0",
+ "beamfeat_path": "benchmarks/release_comparison/venvs/0.8.3/lib/python3.12/site-packages/beamfeat",
+ "python": "3.12.3",
+ "numpy": "2.5.4",
+ "scipy": "1.18.1",
+ "scikit-learn": "1.9.1",
+ "sympy": "1.14.0",
+ "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+ "seeds": 200,
+ "settings": {
+  "default": {},
+  "sin_cos": {
+   "unary_ops": [
+    "log",
+    "sqrt",
+    "reciprocal",
+    "square",
+    "abs",
+    "sin",
+    "cos"
+   ]
+  },
+  "angle_columns=[0,1]": {
+   "angle_columns": [
+    0,
+    1
+   ]
+  }
+ }
+}

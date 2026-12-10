@@ -113,7 +113,9 @@ standard errors, not to the digit.
 
 The settings that run the conditional re-test after the forward step without
 `parsimony_alpha` (`conditional_0.3`, `conditional_0.5`) raise from 0.8;
-rerun them with 0.7.0.
+rerun them with 0.7.0. The other settings, rerun on 0.8.2 and 0.8.3 with
+the options of these runs, agree with these tables within their standard
+errors (`../rerun_0.8.3/`).
 
 ## Scope
 

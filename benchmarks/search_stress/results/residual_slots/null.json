@@ -10,7 +10,7 @@
    0.0099243368701167
   ],
   "screened": 0.155,
-  "seconds_median": 0.6014999999999999
+  "seconds_median": 1.0234999999999999
  },
  "null_shifted|residual_slots=10": {
   "fits": 200,
@@ -23,7 +23,7 @@
    0.0099243368701167
   ],
   "screened": 0.16,
-  "seconds_median": 0.6074999999999999,
+  "seconds_median": 1.055,
   "discordant": [
    0,
    0
@@ -40,7 +40,7 @@
    0.0099243368701167
   ],
   "screened": 0.045,
-  "seconds_median": 0.7615000000000001
+  "seconds_median": 0.9424999999999999
  },
  "null_centred|residual_slots=10": {
   "fits": 200,
@@ -53,7 +53,7 @@
    0.0099243368701167
   ],
   "screened": 0.045,
-  "seconds_median": 0.6775,
+  "seconds_median": 0.9575,
   "discordant": [
    0,
    0
@@ -70,7 +70,7 @@
    0.008616625276509296
   ],
   "screened": 0.095,
-  "seconds_median": 0.5925
+  "seconds_median": 0.8585
  },
  "null_gauss|residual_slots=10": {
   "fits": 200,
@@ -83,7 +83,7 @@
    0.008616625276509296
   ],
   "screened": 0.085,
-  "seconds_median": 0.5774999999999999,
+  "seconds_median": 0.8565,
   "discordant": [
    0,
    0
@@ -100,7 +100,7 @@
    0.0099243368701167
   ],
   "screened": 0.055,
-  "seconds_median": 6.598
+  "seconds_median": 9.815000000000001
  },
  "null_wide|residual_slots=10": {
   "fits": 200,
@@ -113,7 +113,7 @@
    0.008616625276509296
   ],
   "screened": 0.04,
-  "seconds_median": 6.753500000000001,
+  "seconds_median": 9.7645,
   "discordant": [
    0,
    1
@@ -130,22 +130,22 @@
    0.0
   ],
   "screened": 50.0,
-  "seconds_median": 0.9155
+  "seconds_median": 1.0225
  },
  "planted_shifted|residual_slots=10": {
   "fits": 200,
   "any_false": [
-   0.02,
-   0.0099243368701167
+   0.015,
+   0.008616625276509297
   ],
   "fdr": [
-   0.0003704974271012007,
-   0.00018387922817831738
+   0.0002795883361921098,
+   0.00016063174095595642
   ],
-  "screened": 53.48,
-  "seconds_median": 0.931,
+  "screened": 53.475,
+  "seconds_median": 1.0505,
   "discordant": [
-   4,
+   3,
    0
   ]
  },
@@ -160,7 +160,7 @@
    0.0028064932669205306
   ],
   "screened": 14.84,
-  "seconds_median": 0.667
+  "seconds_median": 0.9904999999999999
  },
  "planted_centred|residual_slots=10": {
   "fits": 200,
@@ -173,7 +173,7 @@
    0.002677546595141361
   ],
   "screened": 14.845,
-  "seconds_median": 0.691,
+  "seconds_median": 0.9815,
   "discordant": [
    4,
    0

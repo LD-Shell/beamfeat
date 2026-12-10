@@ -176,7 +176,13 @@ measures the cost. Without magnitude slots, on 500 rows with 10% noise,
 in 32% with 1,000 columns. A wider beam barely helps: 200 places lifted the
 20-column figure to 96% at about nine times the fit time, and the 100-column
 one only to 26%. A miss mostly ends in no equation and a
-`NoDiscoveriesWarning`.
+`NoDiscoveriesWarning`. These fits were made on the 0.6.0 development code,
+without fitted constants and before 0.7.0's guard against denominators near
+zero, which rules out the reciprocal and the quotients of a centred column.
+Rerun on 0.8.3 with fitted constants and magnitude slots off, the triple
+law is recovered in 76%, 22% and 12% of fits, and with 200 places in 96%
+and 40%; `x0*x1` stays at 32%
+([`benchmarks/rerun_0.8.3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.8.3)).
 
 `magnitude_slots` adds beam slots for candidates whose magnitude tracks the
 target's. Its default, `"auto"`, adds 10 for regression; `0` turns them off,
