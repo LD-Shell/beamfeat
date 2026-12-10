@@ -279,8 +279,8 @@ a junk column 14 → 1, printed terms with one 23/45 → 1/28, held-out R² 0.94
 → 0.9416. With the junk `x8` correlated 0.82 with `x1`, 10 → 3. On pure-noise
 targets the screen rejects no null with the option or without it, and the
 physics panel is unchanged. On the release comparison's 12 real datasets
-(`benchmarks/three_settings/`) held-out score fell on 7, by 0.06 at most, and
-fits took 3.6 times as long.
+(`benchmarks/three_settings/`) held-out score fell on 7, by 0.04 at most, and
+fits took 3.7 times as long.
 
 ## Parsimony within the screened set
 
@@ -461,15 +461,15 @@ on one:
 
 | dataset | rows (train) | default | `parsimony_alpha=0.05` |
 | :-- | --: | --: | --: |
-| diabetes | 309 | 0.433 (6.6 terms) | 0.381 (1.4) |
-| tips | 170 | 0.472 (8.6) | 0.433 (1.0) |
+| tips | 170 | 0.470 (11.8 terms) | 0.405 (1.0) |
+| diabetes | 309 | 0.433 (6.6) | 0.381 (1.4) |
+| riboflavin | 49 | 0.513 (18.2) | 0.478 (1.0) |
 | penguins | 239 | 0.803 (7.8) | 0.768 (1.4) |
-| riboflavin | 49 | 0.516 (18.6) | 0.489 (1.0) |
-| breast_cancer (accuracy) | 398 | 0.971 (25.8) | 0.952 (2.8) |
-| communities | 1,395 | 0.647 (11.6) | 0.629 (2.4) |
+| communities | 1,395 | 0.645 (11.0) | 0.629 (2.4) |
+| breast_cancer (accuracy) | 398 | 0.975 (24.4) | 0.960 (3.4) |
+| california_housing | 14,448 | 0.686 (19.6) | 0.675 (13.4) |
 | mpg | 274 | 0.868 (9.4) | 0.858 (1.6) |
-| superconduct | 3,500 | 0.747 (18.8) | 0.737 (12.6) |
-| california_housing | 14,448 | 0.690 (21.2) | 0.681 (13.4) |
+| superconduct | 3,500 | 0.746 (17.4) | 0.737 (12.4) |
 | diamonds | 980 | 0.852 (3.4) | 0.851 (1.0) |
 | tecator | 168 | 0.992 (3.0) | 0.991 (2.2) |
 | eyedata | 84 | 0.321 (30.6) | 0.330 (1.0) |

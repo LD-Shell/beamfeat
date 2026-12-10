@@ -303,10 +303,10 @@ their own settings. [Choosing a setting](settings.md) summarises it. In
 short, at noise as large as the signal the default printed a median of 9.5
 terms, most of them reading an unrelated column, and `parsimony_alpha`
 printed the one true term in every fit; on the 12 real datasets the default
-had the best mean held-out score (0.693, against 0.675 with
-`parsimony_alpha` and 0.675 with `input_test`). At the paper's settings the
-comparison study's mean R² is 0.803 at the default, 0.784 with
-`parsimony_alpha` and 0.803 with `input_test`, against the paper's 0.803.
+had the best mean held-out score (0.692, against 0.672 with
+`parsimony_alpha` and 0.678 with `input_test`). At the paper's settings the
+comparison study's mean R² is 0.804 at the default, 0.783 with
+`parsimony_alpha` and 0.802 with `input_test`, against the paper's 0.803.
 
 ## Release comparison
 

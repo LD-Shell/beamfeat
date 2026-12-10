@@ -29,13 +29,22 @@ printed formulas.
 
 ## Environment
 
-beamfeat 0.7.0, built from the commit that bracketed a divisor spelled
-`1/(...)` in formula text, which is the code of the release in every respect
-that affects a fit. The stack is that of `benchmarks/release_comparison/`:
-Python 3.12, numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0,
-joblib 1.6.0, sympy 1.14.0. Machine: Linux, 22 cores, 15 GB of memory. The
-four settings ran in parallel, one process each, with one BLAS thread per
+beamfeat 0.8.3, installed from its release wheel. The stack is that of
+`benchmarks/release_comparison/`: Python 3.12, numpy 2.5.4, scipy 1.18.1,
+scikit-learn 1.9.1, pandas 3.1.0, joblib 1.6.0, sympy 1.14.0. Machine:
+Linux, 22 cores, 15 GB of memory, with no other job running. The four
+settings ran in parallel, one process each, with one BLAS thread per
 process.
+
+The records were first made with 0.7.0, built from the commit that
+bracketed a divisor spelled `1/(...)` in formula text. 0.8.2 reproduced all
+1,188 of them. 0.8.3, whose guard against denominators near zero asks less
+of an input column, printed other equations in 158: 48 at the default, 32
+with `parsimony_alpha`, 45 with `input_test` and 33 with both, on six of
+the 12 real datasets (breast_cancer, tips, california_housing, communities,
+superconduct and riboflavin), three synthetic ones and the paper's suite,
+comparison and high-dimensional studies (`../rerun_0.8.3/`). The noise sweep
+and every claim checked at the paper's settings are unchanged.
 
 The suite's four seaborn datasets are read from `benchmarks/data/`, the cache
 `run_benchmarks.py` fills on its first run; the other data are in the
@@ -70,7 +79,8 @@ on the rows every setting predicts, as `release_comparison/rescore.py` does;
 
 ## Against the release comparison
 
-The default and `parsimony_alpha` fits of the `suite` and `highdim` studies
-are the same fits as the release comparison's 0.7.0 run, with the same
-harness, splits, seeds and stack. The last section of `REPORT.md` checks
-this fit by fit.
+The default fits of the `suite` and `highdim` studies are the same fits as
+the release comparison's 0.8.3 run, with the same harness, splits, seeds
+and stack; that run has no `parsimony_alpha` fits. The last section of
+`REPORT.md` checks this fit by fit against the release comparison's run of
+the release that made the records.

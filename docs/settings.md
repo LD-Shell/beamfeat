@@ -79,7 +79,7 @@ function than the default's (R² 0.998 against 0.981).
 Use it for an equation to read or report, or to look for a law. Real targets
 tend to carry many modest effects, each adding little, so the step stops
 after a few terms (one to five on 10 of 12 real datasets) and costs some
-accuracy: held-out score fell on 9 of the 12, by 0.01 to 0.05, and rose a
+accuracy: held-out score fell on 9 of the 12, by 0.01 to 0.07, and rose a
 little on eyedata, where the default fits 31 terms to 84 training rows. It
 is a stopping rule, not a guarantee on the terms it keeps. [A short equation](guide/printed-equation.md#a-short-equation-parsimony_alpha)
 has the details.
@@ -95,10 +95,10 @@ that the column is independent of the target and of the formula's other
 columns.
 
 Use it when every column in the equation must be shown to matter. It takes
-2.4 to 7 times as long as the default (3.6 times on the real datasets), more
+2.5 to 7 times as long as the default (3.7 times on the real datasets), more
 on more rows, and `n_jobs` threads share the tests. Held-out score stayed
 within 0.005 of the default's on 5 of 12 real datasets and fell on 7, by
-0.06 at most. It does not remove riders built only from the target's own
+0.04 at most. It does not remove riders built only from the target's own
 columns, as `parsimony_alpha` does, and a junk column correlated with a real
 one is not null in its sense.
 [Every column tested](guide/printed-equation.md#every-column-tested-input_test)
@@ -187,12 +187,12 @@ together on the same data with the same seeds:
 | terms reading an unrelated column | 78 of 92 | 0 of 10 | 3 of 21 | 0 of 10 |
 | R² against the true function | 0.981 | 0.998 | 0.995 | 0.998 |
 | **12 real datasets** | | | | |
-| mean held-out score | 0.693 | 0.675 | 0.675 | 0.667 |
-| mean terms | 13.8 | 3.5 | 10.5 | 3.1 |
+| mean held-out score | 0.692 | 0.672 | 0.678 | 0.667 |
+| mean terms | 13.6 | 3.5 | 10.4 | 3.3 |
 | better / same / worse than the default | — | 1 / 2 / 9 | 0 / 5 / 7 | 1 / 1 / 10 |
 | **18 synthetic datasets**: within 0.005 of the default | — | 15 | 17 | 16 |
-| **Fit time**, × the default's | 1 | 1.0 | 3.6 | 3.6 |
-| **The paper's comparison study**: mean R² (paper 0.803) | 0.803 | 0.784 | 0.803 | 0.786 |
+| **Fit time**, × the default's | 1 | 1.0 | 3.7 | 3.6 |
+| **The paper's comparison study**: mean R² (paper 0.803) | 0.804 | 0.783 | 0.802 | 0.784 |
 
 The noise sweep is ten fits of `y = x0/x1` among ten unrelated columns; the
 real and synthetic datasets are those of the release comparison, five splits

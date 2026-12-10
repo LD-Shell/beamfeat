@@ -176,19 +176,27 @@ def same_fit(a, b):
 
 
 def cross_check():
+    """Against the release comparison's run of the release that made these records, for the settings it ran."""
     print("## Against the release comparison\n")
+    version = R["default"][0]["beamfeat"]
+    results = BENCH / "release_comparison" / "results"
     archived = {}
     for study in ("suite", "highdim"):
-        with gzip.open(BENCH / "release_comparison" / "results" / f"{study}.jsonl.gz", "rt") as handle:
-            for line in handle:
-                r = json.loads(line)
-                if r["version"] == "0.7.0" and r["config"] in ("default", "parsimony_alpha"):
-                    archived[(study, r["item"], r["config"])] = r
+        paths = sorted(results.glob(f"{study}_{version}_*.jsonl"))
+        for handle in [p.open() for p in paths] or [gzip.open(results / f"{study}.jsonl.gz", "rt")]:
+            with handle:
+                for line in handle:
+                    r = json.loads(line)
+                    if r["version"] == version and r["config"] in ("default", "parsimony_alpha"):
+                        archived[(study, r["item"], r["config"])] = r
     for s in ("default", "parsimony_alpha"):
         keys = [(r["study"], r["item"]) for r in R[s] if r["study"] in ("suite", "highdim")]
+        if not all((k[0], k[1], s) in archived for k in keys):
+            print(f"- {LABEL[s]}: the release comparison has no {version} run of this setting.")
+            continue
         same = sum(same_fit(BY[s][k], archived[(k[0], k[1], s)]) for k in keys)
         print(f"- {LABEL[s]}: {same} of {len(keys)} fits give the held-out score and the number of terms "
-              "of the release comparison's 0.7.0 run on the same split.")
+              f"of the release comparison's {version} run on the same split.")
     print()
 
 
