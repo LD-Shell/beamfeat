@@ -581,6 +581,27 @@ class TestExtrapolation:
         # The warning changes nothing that is predicted.
         assert np.all(np.isfinite(predictions))
 
+    def test_a_feature_dividing_by_a_column_warns_at_half_a_width(self):
+        _, model = self._ratio_fit()
+        low, high = model.feature_ranges_[0]
+        # x0 / x1 0.7 widths above its training range.
+        row = np.array([[high + 0.7 * (high - low), 1.0, 2.0]])
+        with pytest.warns(ExtrapolationWarning, match="0.5 width of that range, the limit for a feature that divides"):
+            model.predict(row)
+
+    def test_other_features_may_go_one_width(self):
+        rng = np.random.default_rng(0)
+        X = rng.uniform(1.0, 3.0, (400, 3))
+        y = X[:, 0] * X[:, 1] + rng.normal(0, 0.01, 400)
+        model = BeamFeatRegressor(max_depth=1, beam_width=8, random_state=0).fit(X, y)
+        assert model.formulas() == ["(x0 * x1)"]
+        low, high = model.feature_ranges_[0]
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", ExtrapolationWarning)
+            model.predict(np.array([[high + 0.7 * (high - low), 1.0, 2.0]]))
+        with pytest.warns(ExtrapolationWarning, match=r"by more than 1 width of that range: '\(x0 \* x1\)'"):
+            model.predict(np.array([[high + 1.2 * (high - low), 1.0, 2.0]]))
+
     def test_transform_warns_too(self):
         _, model = self._ratio_fit(BeamFeatTransformer)
         with pytest.warns(ExtrapolationWarning, match="on 1 of 2 rows"):

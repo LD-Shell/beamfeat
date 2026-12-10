@@ -21,7 +21,7 @@ from sklearn.utils.validation import check_is_fitted
 from beamfeat._forward import alpha_stop, forward_path
 from beamfeat._prediction import _evaluate_by_row
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin
-from beamfeat.expression import Evaluator, Node, _import_sympy, _sympy_symbols
+from beamfeat.expression import Evaluator, Node, _divides_by_input, _import_sympy, _sympy_symbols
 from beamfeat.scoring import Scorer, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
 from beamfeat.selection import (
@@ -78,15 +78,23 @@ class ExtrapolationWarning(UserWarning):
     behave unlike anything the fit saw: a ratio whose denominator approaches
     zero there takes any size and either sign. ``predict``, ``transform`` and
     the probability methods warn when a feature's values on the new rows lie
-    more than one width of its training range beyond that range, and say on
-    how many rows, which features and how far. Predictions on
-    those rows extrapolate the equation; check them before relying on them.
+    more than one width of its training range beyond that range, or half a
+    width for a feature that divides by an input column, and say on how many
+    rows, which features and how far. Predictions on those rows extrapolate
+    the equation; check them before relying on them.
     """
 
 
 # How far beyond its range on the training rows, in widths of that range, a
 # feature may go on new rows before ExtrapolationWarning is raised.
 _EXTRAPOLATION_WIDTHS = 1.0
+# Half as far for a feature that divides by an input column. Such a column
+# needs only the floor margin from zero in the search (0.8.3), and a new row
+# a little nearer zero than every training row moves the feature fast: on
+# tips, a bill of 3.07, below training bills of 5.75 to 48.33, took
+# sqrt(1/bill) 0.56 widths beyond its range and the prediction to -2.62 for
+# a tip of 1.00 (benchmarks/extrapolation_warning/).
+_EXTRAPOLATION_WIDTHS_DIVIDING = 0.5
 
 
 # Raised here and imported, documented and caught as beamfeat.estimators.<name>;
@@ -1368,7 +1376,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         width = np.where(high > low, high - low, np.inf)
         with np.errstate(invalid="ignore"):
             beyond = np.nan_to_num(np.maximum(matrix - high, low - matrix) / width, nan=-np.inf)
-        far = beyond > _EXTRAPOLATION_WIDTHS
+        limits = self._extrapolation_limits(len(ranges))
+        far = beyond > limits
         if not far.any():
             return None
         columns = np.flatnonzero(far.any(axis=0))
@@ -1380,11 +1389,29 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             named += f" and {len(columns) - 3} more"
         which = "a feature lies beyond its" if len(columns) == 1 else f"{len(columns)} features lie beyond their"
         n_rows = int(np.count_nonzero(far.any(axis=1)))
+        dividing = limits[columns] < _EXTRAPOLATION_WIDTHS
+        if dividing.all():
+            limit = (f"{_EXTRAPOLATION_WIDTHS_DIVIDING:g} width of that range, the limit for a feature that "
+                     "divides by an input column")
+        elif dividing.any():
+            limit = (f"{_EXTRAPOLATION_WIDTHS:g} width of that range, or {_EXTRAPOLATION_WIDTHS_DIVIDING:g} for "
+                     "a feature that divides by an input column")
+        else:
+            limit = f"{_EXTRAPOLATION_WIDTHS:g} width of that range"
         return (
             f"beamfeat: on {n_rows} of {matrix.shape[0]} rows, {which} training range by more than "
-            f"{_EXTRAPOLATION_WIDTHS:g} width of that range: {named}. The predictions on those rows "
+            f"{limit}: {named}. The predictions on those rows "
             "extrapolate the equation, where a formula can behave unlike anything the fit saw, such as a "
             "ratio whose denominator nears zero; check them."
+        )
+
+    def _extrapolation_limits(self, n_features: int) -> np.ndarray:
+        """The widths each feature may go beyond its training range before the warning."""
+        features = getattr(self, "features_", None)
+        if features is None or len(features) != n_features:
+            return np.full(n_features, _EXTRAPOLATION_WIDTHS)
+        return np.array(
+            [_EXTRAPOLATION_WIDTHS_DIVIDING if _divides_by_input(node) else _EXTRAPOLATION_WIDTHS for node in features]
         )
 
     def _model_output(self, X: np.ndarray, method: str, outcome: str) -> tuple[np.ndarray, np.ndarray]:

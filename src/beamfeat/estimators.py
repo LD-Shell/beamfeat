@@ -351,7 +351,8 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         feature_ranges_: Each feature's smallest and largest value on the
             training rows, one row per feature. ``transform`` and ``predict``
             raise :class:`ExtrapolationWarning` when new rows take a feature
-            more than one width of this range beyond it.
+            more than one width of this range beyond it, or half a width for a
+            feature that divides by an input column.
         search_result_: The :class:`~beamfeat.search.SearchResult`.
         selection_result_: The :class:`~beamfeat.selection.SelectionResult`,
             or ``None`` if no selector was used.

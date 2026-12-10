@@ -557,6 +557,23 @@ def _input_denominator(spec: OperatorSpec, node: Node) -> bool:
     return spec.input_domain is not None and node.children[spec.denominator].is_leaf
 
 
+def _divides_by_input(node: Node) -> bool:
+    """Whether ``node`` divides by an input column anywhere in it.
+
+    Such a denominator needs only the floor margin in the search, where a
+    computed one needs the full pole margin, so it can lie nearer zero for
+    its range; ``ExtrapolationWarning`` warns sooner on these features.
+    """
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        spec = OPERATORS.get(current.op)
+        if spec is not None and _input_denominator(spec, current):
+            return True
+        stack.extend(current.children)
+    return False
+
+
 def _in_domain(spec: OperatorSpec, arguments: Sequence[Any], input_denominator: bool) -> bool:
     """Whether ``arguments`` lie in the domain ``spec`` applies to them."""
     domain = spec.input_domain if input_denominator else spec.domain

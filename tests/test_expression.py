@@ -16,6 +16,7 @@ from beamfeat.expression import (
     OperatorSpec,
     UnitError,
     UnitRegistryError,
+    _divides_by_input,
     combine,
     leaf,
     transform,
@@ -143,6 +144,16 @@ class TestStructure:
     def test_depth_accumulates(self):
         assert transform("log", leaf("a")).depth == 1
         assert transform("sqrt", transform("log", leaf("a"))).depth == 2
+
+    def test_divides_by_input(self):
+        """A reciprocal of a column, or a quotient with a column as its denominator,
+        anywhere in the node; a computed denominator does not count."""
+        a, b, c = leaf("a"), leaf("b"), leaf("c")
+        assert _divides_by_input(transform("sqrt", transform("reciprocal", a)))
+        assert _divides_by_input(combine("sub", combine("add", a, b), combine("div", b, a)))
+        assert not _divides_by_input(combine("div", a, combine("sub", b, c)))
+        assert not _divides_by_input(combine("mul", a, b))
+        assert not _divides_by_input(a)
 
     def test_depth_is_max_of_children(self):
         deep = transform("sqrt", transform("log", leaf("a")))
