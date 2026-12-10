@@ -4,7 +4,7 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.8.4] - 2026-12-10
+## [0.8.4] - 2026-12-17
 
 The conditional re-test holds its level when the variance of the errors
 depends on a term, and `ExtrapolationWarning` flags a feature that divides
