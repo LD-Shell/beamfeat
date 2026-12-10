@@ -333,6 +333,26 @@
   "study": "highdim",
   "item": "communities:0",
   "version": "0.9.0",
+  "config": "alpha_holdout_0.6",
+  "score": 0.6499695783603231,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "alpha_holdout_0.7",
+  "score": 0.6628986615678809,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
   "config": "default",
   "score": 0.661290372492596,
   "own_undefined": 0,
@@ -365,6 +385,26 @@
   "version": "0.9.0",
   "config": "holdout_0.4",
   "score": 0.6712427056785352,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "holdout_0.6",
+  "score": 0.6621565037200705,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "holdout_0.7",
+  "score": 0.6651654311090933,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 598
@@ -713,6 +753,26 @@
   "study": "highdim",
   "item": "communities:2",
   "version": "0.9.0",
+  "config": "alpha_holdout_0.6",
+  "score": 0.6693108512394081,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "alpha_holdout_0.7",
+  "score": 0.6563090612379701,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
   "config": "default",
   "score": 0.6841108108622483,
   "own_undefined": 0,
@@ -746,6 +806,26 @@
   "config": "holdout_0.4",
   "score": 0.678696322701423,
   "own_undefined": 2,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "holdout_0.6",
+  "score": 0.6800157337600721,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "holdout_0.7",
+  "score": 0.6724324037230016,
+  "own_undefined": 0,
   "rows_dropped": 2,
   "rows": 598
  },
@@ -1083,6 +1163,26 @@
   "study": "suite",
   "item": "california_housing:4",
   "version": "0.9.0",
+  "config": "alpha_holdout_0.6",
+  "score": 0.6130565938345487,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "alpha_holdout_0.7",
+  "score": 0.6734926250605583,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
   "config": "default",
   "score": 0.6833229130531804,
   "own_undefined": 0,
@@ -1115,6 +1215,26 @@
   "version": "0.9.0",
   "config": "holdout_0.4",
   "score": 0.6888765695435177,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "holdout_0.6",
+  "score": 0.6821594565578512,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "holdout_0.7",
+  "score": 0.677231923502565,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 6192

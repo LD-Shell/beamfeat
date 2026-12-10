@@ -110,8 +110,8 @@ CONFIGS = {
     },
     "0.9.0": {
         # 0.8.4's code. The default splits the training rows 50/50 between the
-        # search and the screen; the others give the search 60, 70 and 80%
-        # (benchmarks/split_fraction/).
+        # search and the screen; the others give the search 30, 40, 60, 70 and
+        # 80% (benchmarks/split_fraction/).
         "default": {},
         "holdout_0.4": {"selection_holdout": 0.4},
         "holdout_0.3": {"selection_holdout": 0.3},
@@ -120,6 +120,10 @@ CONFIGS = {
         "alpha_holdout_0.4": {"selection_holdout": 0.4, "parsimony_alpha": 0.05},
         "alpha_holdout_0.3": {"selection_holdout": 0.3, "parsimony_alpha": 0.05},
         "alpha_holdout_0.2": {"selection_holdout": 0.2, "parsimony_alpha": 0.05},
+        "holdout_0.6": {"selection_holdout": 0.6},
+        "holdout_0.7": {"selection_holdout": 0.7},
+        "alpha_holdout_0.6": {"selection_holdout": 0.6, "parsimony_alpha": 0.05},
+        "alpha_holdout_0.7": {"selection_holdout": 0.7, "parsimony_alpha": 0.05},
     },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",

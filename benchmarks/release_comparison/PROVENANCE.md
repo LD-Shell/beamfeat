@@ -182,8 +182,8 @@ data are loaded.
   that pass, and its memory is that pass's. The knockoff selector is
   unchanged, so 0.8.4 was not run on the knockoff designs.
 - **0.9.0.dev0** records (`results/*_0.9.0_*`) are not a release's: they
-  are the split study's, 0.8.4's code with the search and the screen given
-  50/50, 60/40, 70/30 and 80/20 of the training rows.
+  are the split study's, 0.8.4's code with the training rows split between
+  the search and the screen at 30/70, 40/60, 50/50, 60/40, 70/30 and 80/20.
   `../split_fraction/PROVENANCE.md` records how they were made.
 - **The shipped scripts.** The run used frozen copies of the four benchmark
   scripts above, identical to the repository's files. The shipped `harness.py`

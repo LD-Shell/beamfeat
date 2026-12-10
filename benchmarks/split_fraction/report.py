@@ -1,9 +1,10 @@
-"""The split between search and screen: 50/50 against 60/40, 70/30 and 80/20.
+"""The split between search and screen: 50/50 against 30/70, 40/60, 60/40, 70/30 and 80/20.
 
 Reads the release comparison's records of 0.9.0.dev0, whose code is 0.8.4's,
 and prints as Markdown each split against the default 50/50 (selection_holdout
 0.5), paired item by item, at the default and with parsimony_alpha=0.05. The
-criteria for replacing 50/50 were set before the run:
+criteria for replacing 50/50 were set before the run of 60/40, 70/30 and
+80/20, and 40/60 and 30/70 were run later under the same criteria:
 
 - no real dataset's mean held-out score is worse by more than 0.005, at the
   default or with parsimony_alpha;
@@ -13,8 +14,8 @@ criteria for replacing 50/50 were set before the run:
   no worse;
 - more real datasets are better than worse.
 
-If several splits qualify, the one with the most datasets better is chosen,
-and a tie goes to the larger share of selection rows.
+If several splits qualify, the one with the most datasets better at the two
+settings together is chosen, and a tie goes to the split closer to 50/50.
 
     python -I -B report.py > TABLES.md
 """
@@ -28,10 +29,11 @@ sys.path.insert(0, str(HERE.parent / "release_comparison"))
 import report as rc  # noqa: E402
 
 V = "0.9.0"
-SPLITS = ["0.4", "0.3", "0.2"]
+SPLITS = ["0.7", "0.6", "0.4", "0.3", "0.2"]
+ORDER = ["0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
 SETTINGS = {"default": ("default", "holdout_{}"), "parsimony_alpha": ("parsimony_alpha", "alpha_holdout_{}")}
 NAMES = {"default": "default", "parsimony_alpha": "`parsimony_alpha=0.05`"}
-SHARE = {"0.5": "50/50", "0.4": "60/40", "0.3": "70/30", "0.2": "80/20"}
+SHARE = {"0.7": "30/70", "0.6": "40/60", "0.5": "50/50", "0.4": "60/40", "0.3": "70/30", "0.2": "80/20"}
 HIGHDIM = ["communities", "superconduct", "tecator", "eyedata", "riboflavin"]
 TOLERANCE = 0.005
 
@@ -167,12 +169,12 @@ def pooled(rows):
     out = ["## Calibration designs by signal to noise, every split", "",
            "Planted and proxy designs together, 8 cells of 50 seeds each: terms printed, conditional FDR "
            "(riders) and power (the generating term printed).", "",
-           "| setting | signal to noise | " + " | ".join(SHARE[s] for s in ["0.5"] + SPLITS) + " |",
-           "| :-- | --: |" + " :-- |" * (1 + len(SPLITS))]
+           "| setting | signal to noise | " + " | ".join(SHARE[s] for s in ORDER) + " |",
+           "| :-- | --: |" + " :-- |" * len(ORDER)]
     for setting, (base, pattern) in SETTINGS.items():
         for snr in ("snr1", "snr3"):
             cells = []
-            for config in [base] + [pattern.format(s) for s in SPLITS]:
+            for config in [base if s == "0.5" else pattern.format(s) for s in ORDER]:
                 s = rc.sel(rows, V, config, lambda r, snr=snr: r["item"].split("_n")[0].endswith(snr))
                 cells.append(f"{mean([r['printed'] for r in s]):.1f} terms, "
                              f"{mean([r['conditional_false'] / max(r['printed'], 1) for r in s]):.3f}, "
@@ -216,6 +218,10 @@ def main():
     passing = [s for s in SPLITS if qualifies[s]]
     out += ["", "Splits meeting every criterion at both settings: "
             + (", ".join(SHARE[s] for s in passing) if passing else "none") + "."]
+    if passing:
+        better = {s: sum(verdict[(s, setting)][2]["better"] for setting in SETTINGS) for s in passing}
+        chosen = max(passing, key=lambda s: (better[s], -abs(float(s) - 0.5)))
+        out.append(f"Chosen, by the most datasets better at the two settings together: {SHARE[chosen]}.")
     print("\n".join(out))
 
 
