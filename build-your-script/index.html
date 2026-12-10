@@ -1,0 +1,1513 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Choose your task, your data and what you want out, and copy a beamfeat script that does it: the estimator, its options and the outputs, ready to run.">
+      
+      
+        <meta name="author" content="Olanrewaju M. Daramola">
+      
+      
+        <link rel="canonical" href="https://ld-shell.github.io/beamfeat/build-your-script/">
+      
+      
+        <link rel="prev" href="../notebooks/04_reading_a_fit/">
+      
+      
+        <link rel="next" href="../api/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+
+    
+  <title>Build your script - beamfeat</title>
+
+    
+  
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+  <link rel="stylesheet" href="../stylesheets/script-builder.css">
+
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    <link rel="author" href="https://orcid.org/0009-0006-3327-2047">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="beamfeat">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Build your script - beamfeat">
+  <meta property="og:description" content="Choose your task, your data and what you want out, and copy a beamfeat script that does it: the estimator, its options and the outputs, ready to run.">
+  <meta property="og:url" content="https://ld-shell.github.io/beamfeat/build-your-script/">
+  <meta property="og:image" content="https://ld-shell.github.io/beamfeat/assets/tecator.png">
+  <meta property="og:image:width" content="1352">
+  <meta property="og:image:height" content="621">
+  <meta property="og:image:alt" content="Held-out R² on tecator over five splits: beamfeat 0.991 from three or four formulas; ridge 0.957, LightGBM 0.756 and random forest 0.717 on all 100 channels">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Build your script - beamfeat">
+  <meta name="twitter:description" content="Choose your task, your data and what you want out, and copy a beamfeat script that does it: the estimator, its options and the outputs, ready to run.">
+  <meta name="twitter:image" content="https://ld-shell.github.io/beamfeat/assets/tecator.png">
+  <meta name="twitter:image:alt" content="Held-out R² on tecator over five splits: beamfeat 0.991 from three or four formulas; ridge 0.957, LightGBM 0.756 and random forest 0.717 on all 100 channels">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "TechArticle", "about": {"@type": "SoftwareSourceCode", "codeRepository": "https://github.com/LD-Shell/beamfeat", "name": "beamfeat"}, "author": {"@id": "https://orcid.org/0009-0006-3327-2047", "@type": "Person", "affiliation": {"@type": "Organization", "name": "Universiti Teknologi PETRONAS"}, "name": "Olanrewaju M. Daramola", "url": "https://orcid.org/0009-0006-3327-2047"}, "description": "Choose your task, your data and what you want out, and copy a beamfeat script that does it: the estimator, its options and the outputs, ready to run.", "headline": "Build your script - beamfeat", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "beamfeat", "url": "https://ld-shell.github.io/beamfeat/"}, "url": "https://ld-shell.github.io/beamfeat/build-your-script/"}
+  </script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#build-your-script" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="beamfeat" class="md-header__button md-logo" aria-label="beamfeat" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            beamfeat
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Build your script
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/LD-Shell/beamfeat" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../notebooks/01_getting_started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference and API
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="beamfeat" class="md-nav__button md-logo" aria-label="beamfeat" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    beamfeat
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/LD-Shell/beamfeat" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build your script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing a setting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-from-autofeat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating from autofeat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/reading-a-fit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading a fit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/printed-equation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The printed equation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data and prediction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/other-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Another tool's equation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/01_getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started with beamfeat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/02_search_and_scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search and scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/03_selection_and_units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Selection and units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/04_reading_a_fit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading a fit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build your script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference and API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference and API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guarantees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistical guarantees
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citing beamfeat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+                  
+  
+
+
+
+  
+  
+
+
+<h1 id="build-your-script">Build your script</h1>
+<p>Answer the questions and the script follows each answer, marking what the
+last one changed; copy it, or download it as a <code>.py</code> file. Each <strong>?</strong> says
+what an option does and links to the user guide and the API reference.
+<strong>Beginner</strong> asks a few questions and leaves every other option at its
+default; <strong>Advanced</strong> adds the rest. The script writes only the options that
+differ from beamfeat's defaults, and <a href="../settings/">Choosing a setting</a>
+compares the main ones.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+  
+
+
+
+                
+  <div id="script-builder" data-base=".."></div>
+  <noscript><p>The builder needs JavaScript.</p></noscript>
+  <script id="script-builder-data" type="application/json">{"noscript": "The builder needs JavaScript.", "level": {"label": "How much to set", "options": {"beginner": {"label": "Beginner", "help": "A few questions; every other option stays at its default."}, "advanced": {"label": "Advanced", "help": "Adds every other option, grouped as in the user guide."}}}, "task": {"label": "What do you want to do?", "options": {"regression": {"label": "Predict a number", "help": "BeamFeatRegressor: a linear model on the formulas the screen certifies, printed as one equation.", "link": "quickstart/#sixty-seconds-to-a-vetted-equation", "api": "api/#beamfeat.BeamFeatRegressor"}, "classification": {"label": "Predict a class", "help": "BeamFeatClassifier: the same search and screen with a logistic model; the equation gives the log-odds of a class.", "link": "quickstart/#classification", "api": "api/#beamfeat.BeamFeatClassifier"}, "features": {"label": "Add formula features to my own model", "help": "BeamFeatTransformer: the certified formulas as new columns beside yours, for a scikit-learn model.", "link": "guide/data/#predicting-with-the-original-columns-as-well", "api": "api/#beamfeat.BeamFeatTransformer"}, "screen": {"label": "Check an equation another tool found", "help": "screen_equation: tests each term of an equation from PySR, Operon, gplearn or PySINDy on rows the tool never saw.", "link": "guide/other-tools/", "api": "api/#beamfeat.screen.screen_equation"}}}, "target_kind": {"label": "Your target is", "options": {"number": {"label": "A number", "help": "The model after the features is ridge regression, scored by R\u00b2."}, "class": {"label": "A class", "help": "The model after the features is logistic regression, scored by accuracy."}}}, "data": {"label": "Your data is", "options": {"csv": {"label": "A CSV file", "help": "Read with pandas. Give the file and the column that holds the target."}, "excel": {"label": "An Excel file", "help": "The first sheet, read with pandas and openpyxl. Give the file and the column that holds the target."}, "dataframe": {"label": "A pandas DataFrame", "help": "Already loaded, with the target as one of its columns."}, "numpy": {"label": "NumPy arrays", "help": "X with one row per sample and one column per input, y with one value per row."}}, "file": "File", "target": "Target column"}, "equation": {"label": "The other tool\u0027s equation", "help": "As the tool printed it, in your column names, written so sympy can read it: * for products, ** for powers.", "link": "guide/other-tools/#hold-rows-out-then-screen"}, "has": {"label": "Your data has", "options": {"missing": {"label": "Missing values", "help": "beamfeat never fills them in silently, so the script puts a median imputer in front of the model.", "help_screen": "The script drops the rows with a missing value.", "link": "guide/data/#real-data-with-missing-values-or-categoricals"}, "categorical": {"label": "Text or category columns", "help": "Encoded as one column per category before the fit; the equation names those columns.", "link": "guide/data/#real-data-with-missing-values-or-categoricals"}, "angles": {"label": "Angles", "help": "angle_columns lets the search try sin and cos of these columns and of no other.", "link": "settings/#a-law-with-an-angle-angle_columns", "field": "Angle columns, separated by commas", "field_numpy": "Angle columns, by position, separated by commas"}, "units": {"label": "Physical units", "help": "units rules out formulas that mix dimensions, such as metres plus kilograms.", "link": "guide/search/#dimensional-analysis", "field": "One column per line: its name, a comma, its unit"}, "tall": {"label": "Many rows", "help": "max_search_rows runs the search on a random draw of rows and the screen on every selection row, so the guarantee is unchanged.", "link": "settings/#tall-data-max_search_rows"}, "ordered": {"label": "Rows in time order", "help": "A record taken over time, such as a sensor log. The script holds out the latest rows rather than a random set, and claims no FDR guarantee: beamfeat\u0027s tests assume independent rows.", "help_screen": "A record taken over time, such as a sensor log. The other tool fits the earlier half and the screen tests the later half; the screen\u0027s test assumes independent rows, so the script claims no FDR guarantee.", "link": "guide/data/#rows-in-time-order", "field": "Time column (empty if none)"}}}, "shape": {"label": "Your data should look like this", "csv": "A header row names the columns; each row after it is one sample.", "excel": "The first sheet: a header row names the columns, and each row after it is one sample.", "dataframe": "One row per sample, one column per input, and the target as a column.", "numpy": "X has one row per sample and one column per input; the equation calls the columns x0, x1, and so on. y has one value per row.", "number": "{target} holds the number to predict.", "class": "{target} holds the class of each row, as text or numbers.", "screened": "{target} holds the target the equation predicts.", "inputs": "The other columns hold numbers.", "inputs_categorical": "The other columns hold numbers, or text in the category columns.", "missing_file": "A missing value is an empty cell; rows with no target are left out.", "missing_frame": "A missing value is NaN; rows with no target are left out.", "missing_numpy": "A missing value is NaN in X; y has no missing values.", "missing_screen": "Rows with a missing value are left out of the screen.", "angles": "Angles are in radians: multiply degrees by \u03c0/180.", "units": "Every column has a line in the units list, dimensionless for one with no unit.", "ordered": "Rows run from oldest to newest.", "ordered_time": "{time} holds when each row was recorded; the script sorts the rows by it and leaves it out of the inputs.", "equation": "The equation uses the same column names as the data."}, "priority": {"label": "What matters most?", "options": {"prediction": {"label": "The best prediction", "help": "The default. The equation adds certified formulas while each adds at least 0.001 to R\u00b2; on a noisy target that can mean extra terms.", "link": "settings/#the-default-the-best-prediction"}, "short": {"label": "A short equation", "help": "parsimony_alpha=0.05 stops at the first term whose gain fails to reject the null that chance reaches it: usually one to three terms, at some cost in accuracy.", "link": "settings/#a-short-equation-parsimony_alpha005"}, "tested": {"label": "Every column tested", "help": "input_test=True also tests each column inside each formula and drops a formula when the test fails to reject that column\u0027s null. It takes 2 to 7 times as long.", "link": "settings/#every-column-tested-input_testtrue"}, "both": {"label": "A short equation, every column tested", "help": "parsimony_alpha=0.05 and input_test=True together. No more accurate than the short equation alone, and as slow as the column test.", "link": "settings/#both"}, "terms": {"label": "Test each term", "help": "Each top-level term of the sum is a candidate; its null is that it is independent of the target on the held-out rows.", "link": "guide/other-tools/#hold-rows-out-then-screen"}, "columns": {"label": "Test each term and every column in it", "help": "input_test=True also tests each variable inside each term of more than one, by permuting that variable inside the term alone.", "link": "guide/other-tools/#every-column-tested-the-input-test"}}}, "outputs": {"label": "What you want out", "note": "The script always prints the equation and what the FDR guarantee covers.", "options": {"heldout": {"label": "A score on rows the fit never saw", "help": "Fits on 75% of the rows and scores the other 25%: R\u00b2 for a number, accuracy for a class."}, "sizes": {"label": "The equation at every size", "help": "equations() lists the forward path, one line per number of terms, with what each term adds to R\u00b2.", "link": "guide/reading-a-fit/#the-equation-at-every-size", "method": "equations"}, "latex": {"label": "LaTeX", "help": "latex() typesets the equation for a document. Needs sympy.", "help_features": "latex_formulas() typesets each formula. Needs sympy.", "link": "guide/reading-a-fit/#latex", "method": "latex", "method_features": "latex_formulas"}, "sympy": {"label": "SymPy expressions", "help": "to_sympy() returns each formula as a sympy expression, which sympy.lambdify turns into a NumPy, JAX or PyTorch function. Needs sympy.", "link": "guide/reading-a-fit/#export-to-numpy-jax-or-pytorch", "method": "to_sympy"}, "table": {"label": "The formula values as a table", "help": "The certified formulas evaluated on your rows, one column each, named by their formula.", "method": "transform"}, "stability": {"label": "Stability over splits", "help": "stability_report refits on 30 random splits and shows whether this equation is the only good one or one of many. It takes 30 fits.", "link": "guide/reading-a-fit/#one-equation-or-one-of-many", "api": "api/#beamfeat.stability.stability_report"}, "save": {"label": "Save the model", "help": "joblib.dump writes the fitted model to a file, and joblib.load reads it back."}}}, "panels": {"install": "Install", "script": "Your script", "copy": "Copy", "copied": "Copied", "download": "Download .py", "filename": "beamfeat_script.py", "jump": "Jump to the script", "more": "More", "api": "API", "about": "About"}, "groups": {"search": "Search", "scoring": "Scoring", "selection": "Selection", "equation": "The printed equation", "model": "The linear model", "running": "Running"}, "parameters": {"max_depth": {"group": "search", "label": "Depth", "help": "How deeply operators nest: 2 builds forms such as (x0 * x1) / x2. Each level costs more time.", "link": "notebooks/02_search_and_scoring/#how-depth-controls-expressiveness", "control": {"type": "int", "min": 1, "max": 4}}, "beam_width": {"group": "search", "label": "Beam width", "help": "Expressions carried to the next depth of the search. Wider finds more and costs more.", "link": "notebooks/02_search_and_scoring/#how-beam-width-controls-cost", "control": {"type": "int", "min": 1, "max": 1000}}, "unary_ops": {"group": "search", "label": "One-input operators", "help": "Applied to columns and formulas. sin and cos here apply to every expression; for angles, the angles question is the better choice.", "link": "guide/search/#angles", "control": {"type": "set", "choices": ["log", "sqrt", "reciprocal", "square", "abs", "sign", "cube", "exp", "sin", "cos"]}}, "binary_ops": {"group": "search", "label": "Two-input operators", "help": "How two expressions combine.", "link": "notebooks/02_search_and_scoring/#how-depth-controls-expressiveness", "control": {"type": "set", "choices": ["mul", "div", "add", "sub"]}}, "fitted_ops": {"group": "search", "label": "Operators with a fitted constant", "help": "exp(a\u00b7x), x^a, 1/(x + a) and log(x + a), each with its constant fitted inside the expression; sign_shift fits a switch at a threshold.", "link": "guide/search/#constants-inside-expressions", "control": {"type": "set", "choices": ["exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift"]}}, "max_inputs": {"group": "search", "label": "Most columns in one formula", "help": "Rules out candidates that read more distinct columns than this. Blank for no limit.", "link": "guide/search/#search-constraints", "control": {"type": "int", "min": 1, "max": 16, "optional": true}}, "include_originals": {"group": "search", "label": "Columns compete as they are", "help": "Whether the input columns themselves compete beside the constructed formulas.", "control": {"type": "bool"}}, "redundancy_threshold": {"group": "search", "label": "Duplicate threshold", "help": "Absolute correlation at or above which a candidate counts as a duplicate of a stronger one.", "link": "notebooks/02_search_and_scoring/#redundancy-control", "control": {"type": "float", "min": 0.5, "max": 1, "step": 0.01}}, "max_features": {"group": "search", "label": "Most candidates ranked", "help": "Caps the candidates the search ranks before the screen. Blank for the beam width.", "control": {"type": "int", "min": 1, "max": 1000, "optional": true}}, "magnitude_slots": {"group": "search", "label": "Magnitude slots", "help": "Beam places for candidates whose magnitude tracks the target\u0027s, for laws whose parts the score cannot see. Blank for auto, which is 10.", "link": "guide/search/#laws-whose-parts-the-score-cannot-see", "control": {"type": "int", "min": 0, "max": 100, "optional": true, "blank": "auto"}, "number_only": true}, "residual_slots": {"group": "search", "label": "Residual slots", "help": "Places in the final ranking for terms that explain what the leading terms leave. 10, with a short equation, suits a law with a weak term.", "link": "settings/#a-law-with-a-weak-term-residual_slots10", "control": {"type": "int", "min": 0, "max": 100}, "number_only": true}, "max_search_rows": {"group": "search", "label": "Rows the search runs on", "help": "A random draw of this many rows for the search; the screen still uses every selection row.", "link": "settings/#tall-data-max_search_rows", "control": {"type": "int", "min": 100, "max": 100000000, "suggest": 10000}, "with": ["tall"]}, "scorer": {"group": "scoring", "label": "Score", "help": "How the search ranks candidates: correlation, spearman for ranks, mutual_information, or gradient_boosting, the slowest.", "link": "notebooks/02_search_and_scoring/#choosing-a-scorer", "control": {"type": "choice", "choices": ["correlation", "spearman", "mutual_information", "gradient_boosting"]}}, "target_fdr": {"group": "selection", "label": "Target FDR", "help": "The false discovery rate the screen controls among the formulas whose null it rejects.", "link": "guarantees/", "control": {"type": "float", "min": 0.01, "max": 0.5, "step": 0.01}}, "selector": {"group": "selection", "label": "Screen", "help": "permutation: a permutation test per formula under a step-up correction. knockoff: the knockoff filter, for a numeric target, the case its guarantee is stated for; it selects no formula or at least 1/target_fdr of them.", "link": "notebooks/03_selection_and_units/#knockoffs-two-constructions-two-sets-of-assumptions", "control": {"type": "choice", "number_only": ["knockoff"], "choices": ["permutation", "knockoff"]}}, "selection_correction": {"group": "selection", "label": "Correction", "help": "by (Benjamini-Yekutieli) holds under any dependence between formulas; bh (Benjamini-Hochberg) needs positive dependence and rejects more.", "link": "guarantees/", "control": {"type": "choice", "choices": ["by", "bh"]}}, "selection_holdout": {"group": "selection", "label": "Selection rows", "help": "The share of rows held out of the search for the screen; the guarantee needs rows the search never saw.", "link": "guarantees/", "control": {"type": "float", "min": 0.1, "max": 0.9, "step": 0.05}}, "on_no_discoveries": {"group": "selection", "label": "When no null is rejected", "help": "empty: no constructed features. fallback: the unfiltered search output, without the guarantee. raise: an error.", "link": "guide/reading-a-fit/#when-no-null-is-rejected", "control": {"type": "choice", "choices": ["empty", "fallback", "raise"]}}, "parsimony": {"group": "equation", "label": "Printed formulas", "help": "forward: a compact subset chosen by forward selection. None: every certified formula, so the guarantee covers the printed equation itself.", "link": "guide/printed-equation/#the-whole-certified-set-parsimonynone", "control": {"type": "choice", "choices": ["forward", null]}}, "parsimony_tol": {"group": "equation", "label": "Smallest gain", "help": "The least R\u00b2 a term must add for the forward step to include it.", "link": "settings/#the-default-the-best-prediction", "control": {"type": "float", "min": 0, "max": 0.1, "step": 0.0005}}, "parsimony_alpha": {"group": "equation", "label": "Level of the chance check", "help": "The level at which the forward step tests each term\u0027s gain against chance.", "link": "guide/printed-equation/#a-short-equation-parsimony_alpha", "control": {"type": "float", "min": 0.001, "max": 0.5, "step": 0.001, "suggest": 0.05}, "with": ["short", "both"]}, "alpha": {"group": "model", "label": "Ridge penalty", "help": "Blank for auto, which picks it by leave-one-out cross-validation; a number fixes it.", "control": {"type": "float", "min": 0, "max": 1000000, "step": "any", "optional": true, "blank": "auto"}}, "C": {"group": "model", "label": "Inverse penalty", "help": "Inverse regularisation strength of the logistic model: smaller means a stronger penalty.", "control": {"type": "float", "min": 0.0001, "max": 10000, "step": "any"}}, "n_jobs": {"group": "running", "label": "Workers", "help": "Threads that evaluate and score the search\u0027s candidates; -1 uses every core. The result is the same for every value.", "link": "guide/search/#speed-and-memory", "control": {"type": "int", "min": -1, "max": 256, "not": [0]}}, "random_state": {"group": "running", "label": "Seed", "help": "Fixes the random draws, so a rerun gives the same result.", "control": {"type": "int", "min": 0, "max": 4294967295}}, "verbose": {"group": "running", "label": "Progress", "help": "0 is silent, 1 prints a line per stage, 2 adds the search in detail.", "control": {"type": "choice", "choices": [0, 1, 2]}}, "q": {"group": "selection", "label": "Target FDR", "help": "The false discovery rate level over the terms whose null is rejected.", "link": "guide/other-tools/#hold-rows-out-then-screen", "control": {"type": "float", "min": 0.01, "max": 0.5, "step": 0.01}}, "correction": {"group": "selection", "label": "Correction", "help": "by (Benjamini-Yekutieli) holds under any dependence between terms; bh (Benjamini-Hochberg) needs positive dependence.", "link": "guide/other-tools/#hold-rows-out-then-screen", "control": {"type": "choice", "choices": ["by", "bh"]}}}, "set_by_questions": {"input_test": "priority", "units": "has", "angle_columns": "has", "problem_type": "target_kind"}, "left_out": {"parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide\u0027s page on the printed equation.", "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.", "feature_names": "The script passes a DataFrame, or arrays whose columns are named x0, x1, and so on."}, "examples": {"csv": "data.csv", "excel": "data.xlsx", "target": "y", "inputs": ["mass", "volume", "speed"], "category": "material", "equation": "2.1*mass/volume + 0.3*speed", "equation_numpy": "2.1*x0/x1 + 0.3*x2", "angles": "angle", "angles_numpy": "3", "units": "mass, kg\nvolume, m**3\nspeed, m/s", "units_numpy": "x0, kg\nx1, m**3\nx2, m/s", "time": "date"}, "version": "0.8.3", "defaults": {"regression": {"scorer": "correlation", "selector": "permutation", "max_depth": 2, "beam_width": 50, "max_features": null, "target_fdr": 0.1, "alpha": "auto", "unary_ops": ["log", "sqrt", "reciprocal", "square", "abs"], "binary_ops": ["mul", "div", "add", "sub"], "redundancy_threshold": 0.95, "include_originals": true, "units": null, "selection_holdout": 0.5, "parsimony_holdout": null, "selection_correction": "by", "on_no_discoveries": "empty", "parsimony": "forward", "parsimony_tol": 0.001, "random_state": 0, "verbose": 0, "n_jobs": 1, "max_inputs": null, "fitted_ops": ["exp_scaled", "pow", "inv_shift", "log_shift"], "certify_test": "marginal", "magnitude_slots": "auto", "input_test": false, "parsimony_alpha": null, "residual_slots": 0, "max_search_rows": null, "angle_columns": null}, "classification": {"scorer": "correlation", "selector": "permutation", "max_depth": 2, "beam_width": 50, "max_features": null, "target_fdr": 0.1, "C": 1.0, "unary_ops": ["log", "sqrt", "reciprocal", "square", "abs"], "binary_ops": ["mul", "div", "add", "sub"], "redundancy_threshold": 0.95, "include_originals": true, "units": null, "selection_holdout": 0.5, "parsimony_holdout": null, "selection_correction": "by", "on_no_discoveries": "empty", "parsimony": "forward", "parsimony_tol": 0.001, "random_state": 0, "verbose": 0, "n_jobs": 1, "max_inputs": null, "fitted_ops": ["exp_scaled", "pow", "inv_shift", "log_shift"], "certify_test": "marginal", "magnitude_slots": "auto", "input_test": false, "parsimony_alpha": null, "residual_slots": 0, "max_search_rows": null, "angle_columns": null}, "features": {"scorer": "correlation", "selector": "permutation", "problem_type": "regression", "max_depth": 2, "beam_width": 50, "max_features": null, "target_fdr": 0.1, "unary_ops": ["log", "sqrt", "reciprocal", "square", "abs"], "binary_ops": ["mul", "div", "add", "sub"], "redundancy_threshold": 0.95, "include_originals": true, "units": null, "selection_holdout": 0.5, "parsimony_holdout": null, "selection_correction": "by", "on_no_discoveries": "empty", "parsimony": "forward", "parsimony_tol": 0.001, "random_state": 0, "verbose": 0, "n_jobs": 1, "max_inputs": null, "fitted_ops": ["exp_scaled", "pow", "inv_shift", "log_shift"], "certify_test": "marginal", "magnitude_slots": "auto", "input_test": false, "parsimony_alpha": null, "residual_slots": 0, "max_search_rows": null, "angle_columns": null}, "screen": {"q": 0.1, "correction": "by", "input_test": false, "feature_names": null, "random_state": 0}}}</script>
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" hidden>
+        
+          
+          <a href="../notebooks/04_reading_a_fit/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Reading a fit">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Reading a fit
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../api/" class="md-footer__link md-footer__link--next" aria-label="Next: API reference">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                API reference
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 <a href="https://orcid.org/0009-0006-3327-2047" rel="author">Olanrewaju M. Daramola</a> (ORCID)
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "navigation.footer", "navigation.indexes", "navigation.sections", "navigation.tabs", "navigation.top", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script src="../javascripts/script-builder.js"></script>
+
+  </body>
+</html>
