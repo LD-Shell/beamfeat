@@ -224,17 +224,20 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             the other returned terms, with a Freedman-Lane permutation test:
             the target and the term are residualised on the other terms and
             an intercept, the target's residuals are permuted, the statistic
-            is the partial correlation, and the screen's step-up correction
-            is applied at the screen's level. Its null is that the term's
+            is the term's coefficient over its heteroscedasticity-consistent
+            (HC3) standard error, and the screen's step-up correction is
+            applied at the screen's level. Its null is that the term's
             coefficient is zero in a linear model of the target on all the
             returned terms. A term standing in for a true one the others
             leave out is not null in that sense, so rejecting its null is not
-            a false rejection. Its p-values are approximate: they rest on the
-            errors of a linear model of the target on the other terms being
-            exchangeable (independent and identically distributed, say, so of
-            constant variance), and are close to exact rather than exact even
-            then, except for a single term, where the test is the marginal
-            one. If the re-test rejects no null, the screened set is
+            a false rejection. Its p-values are approximate: valid as the
+            rows grow whether or not the variance of the errors is constant,
+            and close to exact rather than exact on a finite sample, except
+            for a single term, where the test permutes the target itself and
+            is exact when the target is independent of it. Releases before
+            0.8.4 used the partial correlation, whose p-values come out too
+            small when the variance of the errors depends on a term. If the
+            re-test rejects no null, the screened set is
             returned, which carries the screen's marginal guarantee only.
             After the forward step ``"conditional"`` needs ``parsimony_alpha``:
             without it the step hands the re-test riders it cannot certify,

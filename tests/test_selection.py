@@ -25,7 +25,12 @@ from beamfeat.selection import (
     _benjamini_yekutieli,
     _ConditionalPermutationSelector,
     _evaluate_stacked,
+    _hc3_weights,
     _InputPermutationTest,
+    _orthonormal_basis,
+    _residual,
+    _standardise,
+    _studentised,
     knockoff_threshold,
     make_selector,
 )
@@ -863,7 +868,31 @@ class TestConditionalPermutation:
         assert raw / draws <= q + 3 * np.sqrt(q * (1 - q) / draws)
         assert float(np.mean(fdps)) <= q
 
-    def test_a_single_feature_is_the_marginal_test(self):
+    def test_statistic_is_the_hc3_t(self):
+        """The statistic is the absolute coefficient over its HC3 standard error
+        in the regression of the target on an intercept and every feature."""
+        rng = np.random.default_rng(8)
+        n = 60
+        X = rng.normal(size=(n, 3))
+        y = X[:, 0] + rng.normal(size=n) * (0.5 + np.abs(X[:, 1]))
+        design = np.column_stack([np.ones(n), X])
+        coef = np.linalg.lstsq(design, y, rcond=None)[0]
+        residual = y - design @ coef
+        bread = np.linalg.inv(design.T @ design)
+        leverage = np.einsum("ij,jk,ik->i", design, bread, design)
+        meat = design.T @ (design * (residual**2 / (1 - leverage) ** 2)[:, None])
+        expected = np.abs(coef[1:]) / np.sqrt(np.diag(bread @ meat @ bread)[1:])
+        standardised = _standardise(X)
+        for index in range(3):
+            basis = _orthonormal_basis(np.column_stack([np.ones(n), np.delete(standardised, index, axis=1)]))
+            term = _residual(basis, standardised[:, index])
+            direction = term / np.linalg.norm(term)
+            statistic = _studentised(_residual(basis, y)[None, :], basis, direction, _hc3_weights(basis, direction))
+            assert statistic[0] == pytest.approx(expected[index], rel=1e-9)
+
+    def test_a_single_feature_permutes_the_target(self):
+        """With one feature the test permutes the target itself, as the marginal
+        test does, and with errors of constant variance their p-values agree."""
         rng = np.random.default_rng(3)
         x = rng.normal(size=(40, 1))
         y = 0.5 * x[:, 0] + rng.normal(size=40)

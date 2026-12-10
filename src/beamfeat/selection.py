@@ -629,17 +629,45 @@ def _residual(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
     return values
 
 
-def _partial_correlations(rows: np.ndarray, basis: np.ndarray, direction: np.ndarray) -> np.ndarray:
-    """|Correlation| of each row, residualised on ``basis``, with ``direction``.
+# The smallest 1 - leverage the HC3 weights divide by. A row of leverage 1
+# has a residual of 0 whatever the target, so its weight multiplies 0.
+_LEVERAGE_FLOOR = 1e-12
 
-    ``direction`` is the unit residual of the tested feature on the same
-    basis, so this is the partial correlation of each row with the feature
-    given the basis; a row with nothing left after residualising scores 0.
+
+def _hc3_weights(basis: np.ndarray, direction: np.ndarray) -> np.ndarray:
+    """``direction**2 / (1 - leverage)**2``, with the full regression's leverages.
+
+    ``basis`` spans the intercept and the other features, and ``direction``,
+    the unit residual of the tested feature on it, the rest of the full
+    regression's columns, so a row's leverage is its squared norm in both.
+    """
+    leverage = np.einsum("ij,ij->i", basis, basis) + direction**2
+    return direction**2 / np.maximum(1.0 - leverage, _LEVERAGE_FLOOR) ** 2
+
+
+def _studentised(
+    rows: np.ndarray, basis: np.ndarray, direction: np.ndarray, weights: np.ndarray
+) -> np.ndarray:
+    """|t| of the tested feature in the regression of each row, with an HC3 standard error.
+
+    Each row (a target vector) is residualised on ``basis``, the intercept
+    and the other features. Its part along ``direction``, the unit residual
+    of the tested feature on the same basis, is the feature's coefficient
+    times the norm of that residual; what is left is the residual of the
+    full regression. ``weights`` is ``direction**2 / (1 - leverage)**2``,
+    with the full regression's leverages, so the squared standard error is
+    ``sum(weights * residual**2)`` divided by the same squared norm, which
+    cancels in the ratio. A row the features fit exactly scores ``inf``, or
+    0 when nothing of it lies along the feature.
     """
     rows = _residual(basis, rows)
-    norms = np.linalg.norm(rows, axis=-1)
-    inner = np.abs(rows @ direction)
-    return np.divide(inner, norms, out=np.zeros_like(inner), where=norms > 0)
+    projection = rows @ direction
+    along = np.abs(projection)
+    remainder = rows - projection[..., None] * direction
+    spread = np.sqrt((remainder * remainder) @ weights)
+    statistic = np.where(along > 0, np.inf, 0.0)
+    np.divide(along, spread, out=statistic, where=spread > 0)
+    return statistic
 
 
 class _ConditionalPermutationSelector(PermutationSelector):
@@ -653,12 +681,18 @@ class _ConditionalPermutationSelector(PermutationSelector):
     other m - 1, over a number of permutations that grows with m).
 
     **Statistic.** For feature ``j``, the target and the feature are each
-    residualised on an intercept and the other features by least squares,
-    and the statistic is the absolute correlation of the two residuals: the
-    partial correlation of the feature with the target given the others.
+    residualised on an intercept and the other features by least squares.
+    The statistic is the absolute value of the feature's coefficient in the
+    regression of the target on all the features, divided by its HC3
+    standard error (MacKinnon & White, 1985): each row's squared residual is
+    weighted by ``1 / (1 - h)**2``, ``h`` the row's leverage, so the standard
+    error stays consistent when the variance of the errors changes from row
+    to row. Releases before 0.8.4 used the partial correlation of the
+    feature with the target, whose standard error assumes a constant
+    variance.
 
-    **P-values.** The target's residuals are permuted, residualised on the
-    other features again and correlated with the feature's residual
+    **P-values.** The target's residuals are permuted, and the statistic is
+    computed again with the permuted residuals in place of the target's
     (Freedman & Lane, 1983). The p-value is the add-one estimator of
     :class:`PermutationSelector`, over the number of permutations its budget
     rule sets, and its step-up correction is applied. With a fixed
@@ -669,13 +703,15 @@ class _ConditionalPermutationSelector(PermutationSelector):
     features and an intercept: given the others, it adds nothing linear. A
     feature that stands in for a signal the others leave out is not null in
     this sense, so rejecting its null is not a false rejection. The p-values
-    are approximate. Permuting
-    residuals treats them as exchangeable, which rests on the errors of the
-    linear model of the target on the other features being exchangeable
-    (independent and identically distributed, so of constant variance), and
-    even then estimated residuals are only nearly exchangeable (Anderson &
-    Robinson, 2001; Winkler et al., 2014). The test is exact for a single
-    feature, where it is the marginal permutation test.
+    are approximate. Permuting residuals treats them as exchangeable, which
+    errors whose variance depends on the features are not, and estimated
+    residuals are only nearly exchangeable even when the errors are
+    (Anderson & Robinson, 2001; Winkler et al., 2014). The studentised
+    statistic keeps the test valid as the rows grow, whether or not the
+    variance is constant (DiCiccio & Romano, 2017), where the partial
+    correlation's test rejects too often when it is not. For a single
+    feature the test permutes the target itself, so it is exact when the
+    target is independent of the feature.
 
     A feature whose residual on the others vanishes (it is a linear
     combination of them on these rows), or one left with no residual
@@ -686,8 +722,16 @@ class _ConditionalPermutationSelector(PermutationSelector):
         Anderson, M. J. & Robinson, J. (2001). Permutation tests for linear
         models. *Aust. N. Z. J. Stat.*, 43(1), 75-88.
 
+        DiCiccio, C. J. & Romano, J. P. (2017). Robust permutation tests for
+        correlation and regression coefficients. *J. Am. Stat. Assoc.*,
+        112(519), 1211-1220.
+
         Freedman, D. & Lane, D. (1983). A nonstochastic interpretation of
         reported significance levels. *J. Bus. Econ. Stat.*, 1(4), 292-298.
+
+        MacKinnon, J. G. & White, H. (1985). Some heteroskedasticity-consistent
+        covariance matrix estimators with improved finite sample properties.
+        *J. Econometrics*, 29(3), 305-325.
 
         Winkler, A. M., Ridgway, G. R., Webster, M. A., Smith, S. M. &
         Nichols, T. E. (2014). Permutation inference for the general linear
@@ -726,7 +770,8 @@ class _ConditionalPermutationSelector(PermutationSelector):
                 untestable += 1
                 continue
             direction = residual_term / term_norm
-            observed = float(_partial_correlations(residual_target[None, :], basis, direction)[0])
+            weights = _hc3_weights(basis, direction)
+            observed = float(_studentised(residual_target[None, :], basis, direction, weights)[0])
             # One stream per feature, from the same seed: every feature sees
             # the same permutations, as in the marginal test.
             rng = np.random.default_rng(self.random_state)
@@ -734,9 +779,9 @@ class _ConditionalPermutationSelector(PermutationSelector):
             for start in range(0, n_permutations, block_size):
                 size = min(block_size, n_permutations - start)
                 order = rng.permuted(np.tile(np.arange(n_samples), (size, 1)), axis=1)
-                null = _partial_correlations(residual_target[order], basis, direction)
+                null = _studentised(residual_target[order], basis, direction, weights)
                 # Ties within rounding count against the feature.
-                exceedances += int(np.count_nonzero(null >= observed - 1e-12))
+                exceedances += int(np.count_nonzero(null >= observed * (1.0 - 1e-12)))
             p_values[index] = (exceedances + 1.0) / (n_permutations + 1.0)
 
         if untestable:
