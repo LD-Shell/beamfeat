@@ -95,9 +95,22 @@ CONFIGS = {
         # An input column used as a denominator needs only the floor margin
         # (benchmarks/denominator_guard/).
         "default": {},
+        # The conditional re-test, run on 0.8.3 for the comparison with 0.8.4.
+        # From 0.8.0 the re-test after the forward step needs parsimony_alpha;
+        # parsimony=None re-tests the whole screened set instead.
+        "whole_conditional": {"parsimony": None, "parsimony_holdout": 0.3, "certify_test": "conditional"},
+        "alpha_conditional": {"parsimony_alpha": 0.05, "parsimony_holdout": 0.3, "certify_test": "conditional"},
+    },
+    "0.8.4": {
+        # The same fits as 0.8.3's default. The conditional re-test divides
+        # each term's coefficient by its HC3 standard error.
+        "default": {},
+        "whole_conditional": {"parsimony": None, "parsimony_holdout": 0.3, "certify_test": "conditional"},
+        "alpha_conditional": {"parsimony_alpha": 0.05, "parsimony_holdout": 0.3, "certify_test": "conditional"},
     },
 }
-REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "alpha_conditional", "residual_slots", "residual_alpha"}
+REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",
+                   "residual_alpha"}
 COLUMN = re.compile(r"x(\d+)")
 
 
