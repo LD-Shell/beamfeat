@@ -446,10 +446,115 @@ class TestInputTest:
     @pytest.mark.parametrize("value", ["yes", 1, None])
     def test_rejects_non_boolean(self, value):
         X, y = self._distractors()
-        with pytest.raises(ValueError, match="input_test must be True or False"):
+        with pytest.raises(ValueError, match="input_test must be True, False or 'equation'"):
             BeamFeatRegressor(input_test=value).fit(X, y)
 
     def test_rejects_without_a_selector(self):
         X, y = self._distractors()
         with pytest.raises(ValueError, match="runs no screen"):
             BeamFeatRegressor(input_test=True, selector=None).fit(X, y)
+
+
+class TestEquationInputTest:
+    """``input_test="equation"`` tests the columns of a whole equation, its coefficients frozen."""
+
+    @staticmethod
+    def _noisy_product(seed=2, n=1000):
+        # y = x0*x1 at signal-to-noise 1, with ten unrelated columns: the
+        # default prints terms that also read some of them.
+        rng = np.random.default_rng(seed)
+        X = rng.uniform(1.0, 6.0, (n, 12))
+        signal = X[:, 0] * X[:, 1]
+        return X, signal + rng.normal(0, np.std(signal), n)
+
+    @staticmethod
+    def _columns(model):
+        return set().union(*(node.columns() for node in model.features_))
+
+    def test_removes_columns_outside_the_law(self):
+        X, y = self._noisy_product()
+        plain = BeamFeatRegressor(random_state=0).fit(X, y)
+        tested = BeamFeatRegressor(random_state=0, input_test="equation").fit(X, y)
+        assert self._columns(plain) - {"x0", "x1"}
+        assert self._columns(tested) == {"x0", "x1"}
+        assert tested.fdr_controlled_ is True and tested.fdr_scope_ == "screened set"
+        assert "input_test dropped" in tested.equation()
+
+    def test_report_has_one_row_per_column_of_the_tested_equation(self):
+        X, y = self._noisy_product()
+        model = BeamFeatRegressor(random_state=0, input_test="equation").fit(X, y)
+        report = model.input_report_
+        assert report and all(set(row) == {"column", "p_value", "q_value", "null_rejected"} for row in report)
+        assert model.input_test_equation_
+        assert [row["column"] for row in report] == sorted({row["column"] for row in report})
+        rejected = {row["column"] for row in report if row["null_rejected"]}
+        assert {"x0", "x1"} <= rejected
+        assert self._columns(model) <= rejected
+
+    def test_same_seed_same_fit(self):
+        X, y = self._noisy_product(seed=4)
+        first = BeamFeatRegressor(random_state=3, input_test="equation").fit(X, y)
+        second = BeamFeatRegressor(random_state=3, input_test="equation").fit(X, y)
+        assert first.input_report_ == second.input_report_
+        assert first.formulas() == second.formulas()
+
+    def test_p_values_are_valid_under_the_null(self):
+        # One unrelated column in a two-term equation: its p-value is at most
+        # the level in at most about that share of draws.
+        from beamfeat.expression import combine, leaf
+        from beamfeat.selection import _equation_input_test
+
+        nodes = [combine("mul", leaf("a"), leaf("b")), leaf("z")]
+        small = 0
+        for seed in range(200):
+            rng = np.random.default_rng(seed)
+            fit = {c: rng.uniform(1, 2, 200) for c in "abz"}
+            test = {c: rng.uniform(1, 2, 200) for c in "abz"}
+            fit_y = fit["a"] * fit["b"] + rng.normal(0, 0.5, 200)
+            test_y = test["a"] * test["b"] + rng.normal(0, 0.5, 200)
+            matrix = np.column_stack([fit["a"] * fit["b"], fit["z"]])
+            columns, p_values = _equation_input_test(nodes, matrix, fit_y, test, test_y, 0.1, "bh", seed)
+            assert columns == ["a", "b", "z"]
+            assert p_values[0] <= 0.05 and p_values[1] <= 0.05
+            small += p_values[2] <= 0.1
+        assert small <= 30
+
+    def test_falls_back_when_no_term_survives(self, monkeypatch):
+        import beamfeat._base as base
+
+        def rejects_no_null(nodes, *args, **kwargs):
+            columns = sorted(set().union(*(node.columns() for node in nodes)))
+            return columns, np.ones(len(columns))
+
+        monkeypatch.setattr(base, "_equation_input_test", rejects_no_null)
+        X, y = self._noisy_product()
+        with pytest.warns(NoDiscoveriesWarning, match="as if input_test were False"):
+            model = BeamFeatRegressor(random_state=0, input_test="equation").fit(X, y)
+        plain = BeamFeatRegressor(random_state=0).fit(X, y)
+        assert model.formulas() == plain.formulas()
+
+    def test_skipped_with_a_warning_without_held_out_selection_rows(self):
+        X, y = self._noisy_product()
+        with pytest.warns(UserWarning, match="needs selection rows the search did not"):
+            model = BeamFeatRegressor(random_state=0, input_test="equation", selection_holdout=None).fit(X, y)
+        assert model.input_report_ is None and model.input_test_equation_ is None
+
+    def test_off_by_default(self):
+        X, y = self._noisy_product()
+        assert BeamFeatRegressor(random_state=0).fit(X, y).input_test_equation_ is None
+
+    def test_regression_only(self):
+        X, y = self._noisy_product()
+        labels = (y > np.median(y)).astype(int)
+        with pytest.raises(ValueError, match="regression only"):
+            BeamFeatClassifier(input_test="equation").fit(X, labels)
+
+    def test_needs_the_forward_step(self):
+        X, y = self._noisy_product()
+        with pytest.raises(ValueError, match="parsimony=None runs no forward step"):
+            BeamFeatRegressor(input_test="equation", parsimony=None).fit(X, y)
+
+    def test_rejects_without_a_selector(self):
+        X, y = self._noisy_product()
+        with pytest.raises(ValueError, match="runs no screen"):
+            BeamFeatRegressor(input_test="equation", selector=None).fit(X, y)

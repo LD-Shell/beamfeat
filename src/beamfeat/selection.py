@@ -93,7 +93,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from joblib import Parallel, delayed, effective_n_jobs
@@ -1016,6 +1016,94 @@ class _InputPermutationTest(PermutationSelector):
             method=self.name,
             warnings_raised=messages,
         )
+
+
+# Draws for one column of the equation test: the budget rule's 20 m c(m) / q,
+# as in PermutationSelector, capped here, and drawn in blocks of this many.
+_EQUATION_TEST_MAX_DRAWS = 20_000
+_EQUATION_TEST_BLOCK = 128
+
+
+def _equation_input_test(
+    nodes: Sequence[Node],
+    fit_matrix: np.ndarray,
+    fit_target: np.ndarray,
+    data: Mapping[str, np.ndarray],
+    target: np.ndarray,
+    target_fdr: float,
+    correction: str,
+    random_state: Any,
+) -> tuple[list[str], np.ndarray] | None:
+    """p-values of each column of a fitted linear equation, its coefficients frozen.
+
+    The test behind the regression estimators' ``input_test="equation"``.
+    The equation is the least-squares fit of ``fit_target`` on the terms
+    ``nodes``, whose values on the fit rows are the columns of
+    ``fit_matrix``. Its statistic is the mean squared error on the test
+    rows, ``data`` and ``target``, which the fit did not see. A column is
+    tested by permuting its test rows wherever it occurs in the equation,
+    with the coefficients held as fitted: the null is that the column is
+    independent of the target and of the other columns, under which the
+    p-values are exact. Draws stop at the tenth that fits as well as the
+    observed equation, after ``L`` draws, with the p-value ``10 / L``
+    (Besag & Clifford, 1991); otherwise the p-value is the add-one estimator
+    over the budget. A draw on which the equation is not finite counts as
+    fitting as well.
+
+    Returns the columns, sorted, and their p-values, or ``None`` when the
+    equation is not finite on the test rows.
+    """
+    n_rows, n_terms = len(target), len(nodes)
+    with np.errstate(all="ignore"):
+        terms = np.column_stack(
+            [np.broadcast_to(_evaluate_stacked(node, data), (n_rows,)) for node in nodes]
+        )
+    if not np.all(np.isfinite(terms)):
+        return None
+    design = np.hstack([np.ones((len(fit_target), 1)), fit_matrix])
+    coefficients = np.linalg.pinv(design) @ fit_target
+    intercept, slopes = coefficients[0], coefficients[1:]
+
+    def loss(values: np.ndarray) -> np.ndarray:
+        return np.mean((target - intercept - values @ slopes) ** 2, axis=-1)
+
+    observed = float(loss(terms))
+    columns = sorted(set().union(*(node.columns() for node in nodes)))
+    n_tests = len(columns)
+    scale = float(np.sum(1.0 / np.arange(1, n_tests + 1))) if correction == "by" else 1.0
+    budget = int(min(_EQUATION_TEST_MAX_DRAWS, np.ceil(20 * n_tests * scale / target_fdr)))
+    rng = np.random.default_rng(random_state)
+    p_values = np.empty(n_tests)
+    for position, column in enumerate(columns):
+        users = [t for t, node in enumerate(nodes) if column in node.columns()]
+        exceedances, drawn, stopped = 0, 0, False
+        while drawn < budget and not stopped:
+            block = min(_EQUATION_TEST_BLOCK, budget - drawn)
+            orders = np.argsort(rng.random((block, n_rows)), axis=1)
+            stacked = dict(data)
+            stacked[column] = np.asarray(data[column])[orders]
+            permuted = np.broadcast_to(terms, (block, n_rows, n_terms)).copy()
+            with np.errstate(all="ignore"):
+                for t in users:
+                    permuted[:, :, t] = np.broadcast_to(
+                        _evaluate_stacked(nodes[t], stacked), (block, n_rows)
+                    )
+            finite = np.all(np.isfinite(permuted), axis=(1, 2))
+            as_good = ~finite
+            if finite.any():
+                as_good[finite] = loss(permuted[finite]) <= observed + 1e-12
+            running = exceedances + np.cumsum(as_good)
+            reached = np.flatnonzero(running >= _STOP_EXCEEDANCES)
+            if reached.size:
+                drawn += int(reached[0]) + 1
+                stopped = True
+            else:
+                drawn += block
+                exceedances = int(running[-1])
+        p_values[position] = (
+            _STOP_EXCEEDANCES / drawn if stopped else (1.0 + exceedances) / (1.0 + drawn)
+        )
+    return columns, p_values
 
 
 # --------------------------------------------------------------------------- #

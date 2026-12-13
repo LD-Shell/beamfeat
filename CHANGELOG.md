@@ -24,6 +24,24 @@ Notable changes to `beamfeat`. Format follows
   default's (0 to 2 of 100 against 1 to 2). About 1.8 times the fit time in
   regression, 1.25 times in classification. With nothing named, the fit is
   0.8.3's.
+- `input_test="equation"`, for regression: the columns of a whole equation
+  are tested, instead of each column inside each term as with
+  `input_test=True`. The forward step, run over every candidate on the
+  search rows, chooses an equation, fitted there; each column it reads is
+  tested on the selection rows by permuting its rows wherever it occurs, with
+  the coefficients frozen and the mean squared error as the statistic; a
+  screened term is dropped when the test fails to reject the null for one of
+  its columns. In `benchmarks/equation_input_test/`, terms with a column
+  outside the law, at signal-to-noise 1 and 1,000 rows, were 0.69 of the
+  printed terms at the default, 0.08 with `True` and 0.03 with `"equation"`;
+  printed equations with a junk column fell from 65% to 5%, and from 70% to
+  0% with junk correlated with a real column; held-out score
+  stayed within 0.005 of the default's on 7 of 11 real regression datasets,
+  rose on 1 and fell on 3, by 0.011 at most (`True`: fell on 7 of 12, by up
+  to 0.062); the fit took 2.1 times the default's time (`True`: 4.3). Pure
+  noise, the search stress laws and the Feynman panel were unchanged. Off by
+  default. Not offered for classification, where it lowered held-out
+  accuracy on 5 of 7 real datasets (`CLASSIFICATION.md` there).
 
 ### Changed
 

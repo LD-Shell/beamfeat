@@ -1,0 +1,22 @@
+designs  planted_snr1_n300_k20:0    same  5 terms
+designs  planted_snr1_n300_k20:1    same  4 terms
+designs  planted_snr1_n1000_k5:0    same  7 terms
+designs  planted_snr1_n1000_k5:1    same  4 terms
+designs  proxy_snr3_n1000_k20:0     same  2 terms
+designs  proxy_snr3_n1000_k20:1     same  1 terms
+designs  proxy_snr1_n300_k5:0       same  9 terms
+designs  proxy_snr1_n300_k5:1       same  5 terms
+designs  null_n1000_p20:0           same  0 terms
+designs  null_n1000_p20:1           same  0 terms
+suite    diamonds:1                 same  2 terms
+suite    tips:1                     same  5 terms
+suite    friedman1:1                same  13 terms
+suite    mpg:1                      same  4 terms
+suite    california_housing:1       same  24 terms
+suite    threshold_step:1           same  1 terms
+highdim  communities:0              same  7 terms
+highdim  riboflavin:2               same  18 terms
+feynman  spring_energy:2            same  1 terms
+stress   pair_unif_p20:5            same  1 terms
+junk     independent:3              same  1 terms
+same fit on 21 of 21 items

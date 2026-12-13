@@ -285,6 +285,28 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             expression, so the time grows with the rows: a few seconds at a
             few hundred rows, minutes at ten thousand, which ``n_jobs``
             threads share.
+
+            ``"equation"`` (regression only) tests the columns of a whole
+            equation instead: the forward step, run over every candidate on
+            the search rows, chooses an equation, fitted there; each column
+            it reads is tested on the selection rows by permuting the
+            column's rows wherever it occurs in the equation, with the
+            coefficients held as fitted, and the mean squared error as the
+            statistic, the screen's step-up correction across the columns.
+            A screened term is dropped when its columns include one whose
+            null the test fails to reject. The null and its exactness are
+            as above, for the column given the whole equation rather than
+            one term, so a column that helps only together with the others
+            is kept. In ``benchmarks/equation_input_test/`` it removed more
+            false terms than ``True`` (terms with a column outside the law,
+            at signal-to-noise 1 and 1,000 rows: 0.69 of the printed terms
+            at the default, 0.08 with ``True``, 0.03 with ``"equation"``),
+            left the held-out score of 7 of 11 real regression datasets
+            within 0.005 of the default's, raised 1 and lowered 3, by 0.011
+            at most (``True`` lowered 7 of 12, by up to 0.062), and took
+            about 2 times the default's fit time, against 4 times. It needs
+            selection rows the search did not see, and
+            ``parsimony="forward"``.
         parsimony_alpha: Level of a chance check on each term the forward
             step of ``parsimony="forward"`` adds after the first, or ``None``
             (default) for none, which leaves the fit unchanged. On a noisy
@@ -414,8 +436,13 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             ran on: ``"formula"``, ``"column"``, ``"p_value"``,
             ``"q_value"`` and ``"null_rejected"``, whether the step-up
             correction rejects the column's null, that it is independent of
-            the target and of the candidate's other columns. ``None`` when
-            ``input_test`` is ``False``.
+            the target and of the candidate's other columns. With
+            ``input_test="equation"``, one dict per column of the tested
+            equation, without ``"formula"``. ``None`` when ``input_test`` is
+            ``False`` or the test did not run.
+        input_test_equation_: The formulas of the equation
+            ``input_test="equation"`` tested, chosen on the search rows, or
+            ``None`` when it did not run.
         certification_result_: The :class:`~beamfeat.selection.SelectionResult`
             of the ``parsimony_holdout`` re-test, or ``None`` when it did not
             run. Its ``method`` is ``"conditional_permutation"`` under
@@ -459,7 +486,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         fitted_ops: tuple[str, ...] = DEFAULT_FITTED,
         certify_test: str = "marginal",
         magnitude_slots: int | str = "auto",
-        input_test: bool = False,
+        input_test: bool | str = False,
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
@@ -595,7 +622,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         fitted_ops: tuple[str, ...] = DEFAULT_FITTED,
         certify_test: str = "marginal",
         magnitude_slots: int | str = "auto",
-        input_test: bool = False,
+        input_test: bool | str = False,
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,
@@ -860,7 +887,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         fitted_ops: tuple[str, ...] = DEFAULT_FITTED,
         certify_test: str = "marginal",
         magnitude_slots: int | str = "auto",
-        input_test: bool = False,
+        input_test: bool | str = False,
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,

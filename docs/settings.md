@@ -6,7 +6,7 @@ description: "Choose between beamfeat's default, a short equation (parsimony_alp
 
 Every fit runs the same search and the same screen, and the screen's FDR
 guarantee covers the same certified set whatever the setting. What changes is
-which certified formulas the printed equation uses. The default and two
+which certified formulas the printed equation uses. The default and these
 options cover what most fits need:
 
 | you want | write | the printed equation | the cost |
@@ -14,9 +14,11 @@ options cover what most fits need:
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
 | every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2 to 7 times the fit time, and some accuracy on real data |
+| every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 2 times the fit time, and a little accuracy on some real data |
 
 The same parameters work on `BeamFeatClassifier` and `BeamFeatTransformer`,
-and the two options combine.
+except `input_test="equation"`, which is for regression, and the options
+combine.
 
 ## The three on one dataset
 
@@ -103,6 +105,26 @@ columns, as `parsimony_alpha` does, and a junk column correlated with a real
 one is not null in its sense.
 [Every column tested](guide/printed-equation.md#every-column-tested-input_test)
 has the details.
+
+## The whole equation tested: `input_test="equation"`
+
+For regression, `input_test="equation"` tests each column given the whole
+equation rather than inside one formula: the forward step chooses an
+equation on the search rows, and each column it reads is tested on the
+selection rows by permuting its rows wherever it occurs, with the
+coefficients frozen. A certified formula is dropped when the test fails to
+reject the null for one of its columns. A column that helps only together
+with the other terms is kept, which `input_test=True` can miss.
+
+On the release comparison's data it removed more terms with a column outside
+the law than `input_test=True` (at signal-to-noise 1, 0.03 of the printed
+terms against 0.08, and 0.69 at the default), took about 2 times the
+default's fit time against 4, and kept held-out score within 0.005 of the
+default's on 7 of 11 real regression datasets, raising it on 1 and lowering
+it on 3, by 0.011 at most. It needs `parsimony="forward"` and selection rows
+the search did not see.
+[`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
+has the tables.
 
 ## Both
 

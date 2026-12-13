@@ -273,6 +273,18 @@ of the column given the others (knockoffs or the conditional randomisation
 test), which this test does not assume. The screen's guarantee is unchanged
 and still covers the screened set.
 
+`input_test="equation"` (regression) tests each column given a whole
+equation instead of one candidate. The forward step chooses the equation on
+the search rows and fits it there; on the selection rows, which neither chose
+nor fitted it, a column's rows are permuted wherever it occurs, the
+coefficients held as fitted, and the statistic is the mean squared error.
+The null is that the column is independent of the target and of the
+equation's other columns, under which the p-values are exact for the fixed
+equation, and the screen's step-up correction across the columns controls
+the false discovery rate among them. A screened term is dropped when one of
+its columns' nulls is not rejected; `input_report_` lists the columns and
+`input_test_equation_` the equation tested.
+
 Measured on 20 seeds of `y = x0*x1` plus 25% noise among 10 junk columns
 (500 training and 500 test rows), against the default: printed equations with
 a junk column 14 → 1, printed terms with one 23/45 → 1/28, held-out R² 0.9413

@@ -26,7 +26,11 @@ from beamfeat.scoring import Scorer, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
 from beamfeat.selection import (
     Selector,
+    _adjusted_p_values,
+    _benjamini_hochberg,
+    _benjamini_yekutieli,
     _ConditionalPermutationSelector,
+    _equation_input_test,
     _InputPermutationTest,
     make_selector,
 )
@@ -352,13 +356,28 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 "stops the step at the first gain chance can reach, or parsimony=None to "
                 "re-test the whole screened set."
             )
-        if not isinstance(self.input_test, (bool, np.bool_)):
-            raise ValueError(f"input_test must be True or False, got {self.input_test!r}")
-        if self.input_test and self.selector is None:
+        if not (isinstance(self.input_test, (bool, np.bool_)) or self.input_test == "equation"):
             raise ValueError(
-                "input_test=True tests the inputs of the screened terms, and selector=None "
-                "runs no screen; pass a selector or input_test=False"
+                f"input_test must be True, False or 'equation', got {self.input_test!r}"
             )
+        if self.input_test is not False and self.selector is None:
+            raise ValueError(
+                f"input_test={self.input_test!r} tests the inputs of the screened terms, and "
+                "selector=None runs no screen; pass a selector or input_test=False"
+            )
+        if self.input_test == "equation":
+            if self._problem_type != "regression":
+                raise ValueError(
+                    "input_test='equation' is for regression only: on real classification "
+                    "data it removed too many terms in benchmarks/equation_input_test/; "
+                    "use input_test=True"
+                )
+            if self.parsimony is None:
+                raise ValueError(
+                    "input_test='equation' tests the equation the forward step chooses, and "
+                    "parsimony=None runs no forward step; pass parsimony='forward' or "
+                    "input_test=True"
+                )
         _check_angle_entries(self.angle_columns)
         _check_angle_entries(self.categorical_columns, "categorical_columns")
 
@@ -500,6 +519,101 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 stacklevel=5,
             )
             return list(screened)
+        return eligible
+
+    def _test_equation_inputs(
+        self, X, y, rows: _Rows, feature_names, candidate_nodes: list[Node], selection_data,
+        selection_target, screened: list[int],
+    ) -> list[int]:
+        """The screened candidates whose columns all had their null rejected by the equation test.
+
+        ``input_test="equation"``. The forward step, run over every
+        candidate on the search rows, chooses an equation, and the
+        equation is fitted there. Each column it reads is then tested on
+        the selection rows, which neither chose nor fitted it, by
+        :func:`~beamfeat.selection._equation_input_test`, with the screen's
+        step-up correction across the columns. A screened candidate is kept
+        when every column it reads had its null rejected. Fills
+        :attr:`input_report_` and :attr:`input_test_equation_`. When the
+        search and the selection share their rows, the test is not run;
+        when it leaves no screened candidate, the screened set is returned;
+        both with a warning.
+        """
+        if not rows.use_holdout:
+            warnings.warn(
+                "beamfeat: input_test='equation' needs selection rows the search did not "
+                "see, and the search and the selection share their rows here (too few rows "
+                "or selection_holdout=None); the certified terms are used as if input_test "
+                "were False.",
+                UserWarning,
+                stacklevel=5,
+            )
+            return list(screened)
+        evaluator = Evaluator({name: X[rows.search, j] for j, name in enumerate(feature_names)})
+        columns, index = [], []
+        for position, node in enumerate(candidate_nodes):
+            values = evaluator.transform_values(node)
+            if values is not None and np.ptp(values) > 0:
+                columns.append(values)
+                index.append(position)
+        if not columns:
+            return list(screened)
+        search_matrix = np.column_stack(columns)
+        search_target = np.asarray(y[rows.search], dtype=np.float64)
+        everything = list(range(search_matrix.shape[1]))
+        chosen = self._parsimonious_subset(
+            search_matrix, search_target, everything,
+            self._forward_path(search_matrix, search_target, everything),
+        )
+        nodes = [candidate_nodes[index[j]] for j in chosen]
+        self.input_test_equation_ = [node.name for node in nodes]
+        screen = self._make_selector()
+        correction = getattr(screen, "correction", self.selection_correction)
+        tested = _equation_input_test(
+            nodes, search_matrix[:, chosen], search_target, selection_data,
+            np.asarray(selection_target, dtype=np.float64), screen.target_fdr, correction,
+            screen.random_state,
+        )
+        if tested is None:
+            warnings.warn(
+                "beamfeat: the equation input test could not run, as the equation the "
+                "forward step chose on the search rows is not finite on the selection rows; "
+                "the certified terms are used as if input_test were False.",
+                UserWarning,
+                stacklevel=5,
+            )
+            return list(screened)
+        tested_columns, p_values = tested
+        step_up = _benjamini_yekutieli if correction == "by" else _benjamini_hochberg
+        rejected = {tested_columns[i] for i in step_up(p_values, screen.target_fdr)}
+        q_values = _adjusted_p_values(p_values, correction)
+        self.input_report_ = [
+            {
+                "column": column,
+                "p_value": float(p_values[position]),
+                "q_value": float(q_values[position]),
+                "null_rejected": column in rejected,
+            }
+            for position, column in enumerate(tested_columns)
+        ]
+        eligible = [i for i in screened if candidate_nodes[i].columns() <= rejected]
+        report(
+            self.verbose,
+            1,
+            f"equation input test: {len(tested_columns)} columns of a {len(nodes)}-term "
+            f"equation, null rejected for {len(rejected)} -> {len(eligible)} of "
+            f"{len(screened)} certified terms kept",
+        )
+        if not eligible:
+            warnings.warn(
+                "beamfeat: every certified term reads a column whose null the equation input "
+                f"test failed to reject at target FDR {screen.target_fdr:.3g}. The certified "
+                "terms are used as if input_test were False.",
+                NoDiscoveriesWarning,
+                stacklevel=5,
+            )
+            return list(screened)
+        self._inputs_dropped_ = len(screened) - len(eligible)
         return eligible
 
     def _magnitude_slots(self) -> int:
@@ -703,6 +817,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self.fdp_inflation_: float | None = None
         self.equations_: list[dict] | None = None
         self.input_report_: list[dict] | None = None
+        self.input_test_equation_: list[str] | None = None
         self._inputs_dropped_ = 0
 
         candidate_nodes: list[Node] = []
@@ -1027,7 +1142,12 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         # The terms parsimony and its fallbacks draw from: the
         # screened set, less any term the input test removes.
         eligible = sorted(screened)
-        if self.input_test:
+        if self.input_test == "equation":
+            eligible = self._test_equation_inputs(
+                X, y, rows, feature_names, candidate_nodes, selection_data,
+                selection_target, eligible,
+            )
+        elif self.input_test:
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
