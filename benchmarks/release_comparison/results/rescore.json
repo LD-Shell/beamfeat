@@ -303,6 +303,16 @@
   "study": "highdim",
   "item": "communities:0",
   "version": "0.9.0",
+  "config": "alpha_equation",
+  "score": 0.6647500978455575,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
   "config": "alpha_holdout_0.2",
   "score": 0.6501190411012783,
   "own_undefined": 0,
@@ -355,6 +365,26 @@
   "version": "0.9.0",
   "config": "default",
   "score": 0.661290372492596,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "default_check",
+  "score": 0.661290372492596,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "equation",
+  "score": 0.6620022935736274,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 598
@@ -723,6 +753,16 @@
   "study": "highdim",
   "item": "communities:2",
   "version": "0.9.0",
+  "config": "alpha_equation",
+  "score": 0.6669354278515831,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
   "config": "alpha_holdout_0.2",
   "score": 0.6458682848613028,
   "own_undefined": 0,
@@ -775,6 +815,26 @@
   "version": "0.9.0",
   "config": "default",
   "score": 0.6841108108622483,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "default_check",
+  "score": 0.6841108108622483,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "equation",
+  "score": 0.6482970659409133,
   "own_undefined": 0,
   "rows_dropped": 2,
   "rows": 598
@@ -1133,6 +1193,16 @@
   "study": "suite",
   "item": "california_housing:4",
   "version": "0.9.0",
+  "config": "alpha_equation",
+  "score": 0.6344332284103804,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
   "config": "alpha_holdout_0.2",
   "score": 0.6749620815426975,
   "own_undefined": 0,
@@ -1184,6 +1254,26 @@
   "item": "california_housing:4",
   "version": "0.9.0",
   "config": "default",
+  "score": 0.6833229130531804,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "default_check",
+  "score": 0.6833229130531804,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "equation",
   "score": 0.6833229130531804,
   "own_undefined": 0,
   "rows_dropped": 1,

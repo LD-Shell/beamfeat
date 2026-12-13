@@ -53,3 +53,54 @@ record of this run exists. The verdict under the split study's stricter
 point 4 is reported beside it.
 
 `parsimony_alpha=0.05` with the option is reported, not judged.
+
+## Verdict
+
+Not every criterion is met at the default, so the default stays
+`input_test=False` and `input_test="equation"` ships in 0.9.0 as an option
+for regression. `TABLES.md` has every table; `report.py` writes it.
+
+- **Met: false discoveries fall.** Junk-study equations with a junk column
+  27 → 1 of 40. In every calibration cell with a law, the conditional FDR
+  (terms using a column outside the law) falls by 0.21 to 0.75, and printed
+  terms by up to three quarters. No FDR cell rises.
+- **Not met: power holds.** One of the 16 cells with a law,
+  `proxy_snr1_n300_k20`, prints the generating term less often:
+  0.86 → 0.78, a change of −0.080 ± 0.039, just beyond two standard
+  errors. Stress (180 of 180 exact) and Feynman (50 of 60 solved) are
+  unchanged.
+- **Met: the global null is no worse.** 2 → 2 of 200 fits print a term.
+- **Not met: real data costs little.** tips falls by 0.022, beyond the 0.015
+  allowed; the mean change over the 11 real datasets is −0.0047, within
+  −0.005. Seven datasets are within 0.005, four worse by more, none better.
+
+The merged default gives 0.8.4's equation and score on all 1,430 items.
+With `parsimony_alpha=0.05` the power criterion is met and the real-data
+one is not (eyedata falls by 0.064).
+
+Both misses are narrow, and the thresholds were fixed before the run, so
+they stand as written: the option removes most of the false terms at a
+small, real cost in score on some data, which is a choice for the user and
+not a default.
+
+## Provenance
+
+Run on 2026-12-13, 11:17 to 11:26 local time (UTC−6). The code is
+feature/0.9.0 at 8b4163d, installed from `git archive` into
+`../release_comparison/venvs/0.9.0-merged` with the release comparison's
+stack (Python 3.12.3, numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1,
+pandas 3.1.0, sympy 1.14.0, joblib 1.6.0). From `../release_comparison/`,
+with one BLAS thread per job and the split study's twelve jobs:
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+xargs -P 12 -L 1 sh -c 'venvs/0.9.0-merged/bin/python -I harness.py --version 0.9.0 --study $0 --part $1' < jobs.txt
+venvs/0.9.0-merged/bin/python -I rescore.py fit 0.9.0
+venvs/0.9.0/bin/python -I rescore.py combine
+cd ../equation_default && python -I -B report.py > TABLES.md
+```
+
+`jobs.txt` is the split study's (`../split_fraction/README.md`). 4,290
+records were written, none with an error; `rescore.py fit` added only the
+three new arms (the other settings' saved predictions were reused), and no
+earlier score in `rescore.json` changed.
