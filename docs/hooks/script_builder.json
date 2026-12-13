@@ -422,6 +422,7 @@
   "left_out": {
     "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
     "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
+    "categorical_columns": "The script encodes category columns as one column per category before the fit (Your data has: Text or category columns).",
     "feature_names": "The script passes a DataFrame, or arrays whose columns are named x0, x1, and so on."
   },
   "examples": {

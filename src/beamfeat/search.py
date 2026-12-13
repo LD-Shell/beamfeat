@@ -72,6 +72,7 @@ import numpy as np
 
 from beamfeat._forward import forward_order
 from beamfeat.expression import (
+    CATEGORY_OP,
     OPERATORS,
     BatchOutcome,
     EvaluationBatch,
@@ -81,6 +82,7 @@ from beamfeat.expression import (
     NodeError,
     UnitError,
     UnitRegistryError,
+    category_indicator,
     combine,
     leaf,
     parametric_operators,
@@ -133,6 +135,10 @@ ANGLE_OPS = ("sin", "cos")
 # The largest absolute value a column named in angle_columns can take before
 # BeamSearch.run warns that it is likely in degrees: one full turn.
 ANGLE_LIMIT = 2 * math.pi
+# The most distinct values a column named in categorical_columns may take on
+# the search rows: each is an input of its own, and a column with more is
+# likely a measurement rather than a code.
+CATEGORY_LIMIT = 100
 
 # Candidate values held per chunk when ``chunk_size`` is not given. Peak memory
 # while a depth is scored is a few times this per worker, however many
@@ -466,6 +472,16 @@ class BeamSearch:
             default. :meth:`run` raises if one is not in the data, and warns
             if one has a value beyond 2π in absolute value, as it is then
             likely in degrees.
+        categorical_columns: Input columns whose values are category codes,
+            with no meaning as numbers. Each enters the search as one
+            indicator ``[x = c]`` per value ``c`` it takes on the rows
+            :meth:`run` is given (one only, for a column with two values),
+            in place of the column itself. An indicator is an input: it is
+            at depth 0, takes no unary or fitted operator, and is combined
+            with other expressions by ``binary_ops``. On new rows, a value
+            the column did not take here makes all its indicators 0. Empty
+            by default. :meth:`run` raises if one is not in the data, or
+            takes more than :data:`CATEGORY_LIMIT` values.
 
     Attributes:
         result_: :class:`SearchResult` from the most recent :meth:`run`.
@@ -492,6 +508,7 @@ class BeamSearch:
         magnitude_slots: int = 0,
         residual_slots: int = 0,
         angle_columns: Sequence[str] = (),
+        categorical_columns: Sequence[str] = (),
     ) -> None:
         if max_depth < 0:
             raise ValueError(f"max_depth must be non-negative, got {max_depth}")
@@ -576,7 +593,7 @@ class BeamSearch:
         self.fitted_ops = fitted_ops
         self.magnitude_slots = int(magnitude_slots)
         self.residual_slots = int(residual_slots)
-        self.angle_columns = _check_angle_columns(angle_columns)
+        self.angle_columns, self.categorical_columns = _check_named_columns(angle_columns, categorical_columns)
 
         self.result_: SearchResult | None = None
 
@@ -656,6 +673,8 @@ class BeamSearch:
         ``unary_ops``, and :data:`ANGLE_OPS` as well when ``node`` is an input
         column named in ``angle_columns``.
         """
+        if node.op == CATEGORY_OP:
+            return ()
         if self.angle_columns and not node.children and node.column in self.angle_columns:
             return self.unary_ops + tuple(op for op in ANGLE_OPS if op not in self.unary_ops)
         return self.unary_ops
@@ -685,6 +704,34 @@ class BeamSearch:
                 UserWarning,
                 stacklevel=3,
             )
+
+    def _inputs(self, evaluator: Evaluator) -> list[Node]:
+        """The depth-0 expressions: each input column, or its indicators if it is categorical.
+
+        Raises if a column ``categorical_columns`` names is not in the data,
+        or takes more than :data:`CATEGORY_LIMIT` values.
+        """
+        if not self.categorical_columns:
+            return evaluator.leaf_nodes()
+        missing = [name for name in self.categorical_columns if name not in evaluator.columns]
+        if missing:
+            raise ValueError(f"categorical_columns names columns the data does not have: {missing}")
+        inputs: list[Node] = []
+        for column in evaluator.leaf_nodes():
+            if column.column not in self.categorical_columns:
+                inputs.append(column)
+                continue
+            values = evaluator.transform_values(column)
+            levels = np.unique(values[np.isfinite(values)]) if values is not None else np.empty(0)
+            if len(levels) > CATEGORY_LIMIT:
+                raise ValueError(
+                    f"categorical_columns: {column.column!r} takes {len(levels)} values, more than "
+                    f"{CATEGORY_LIMIT}; it is likely a measurement, not a category code"
+                )
+            # With two values, one indicator is the other's complement.
+            for level in levels[1:] if len(levels) == 2 else levels:
+                inputs.append(category_indicator(column, float(level)))
+        return inputs
 
     # -- constraints -------------------------------------------------------- #
 
@@ -791,6 +838,8 @@ class BeamSearch:
         # The parents each operator applies to, by the units, in order.
         applicable: dict[str, list[int]] = {op: [] for op in self.fitted_ops}
         for index, parent in enumerate(parents):
+            if parent.op == CATEGORY_OP:  # 0 and 1: every fitted operator is affine in it
+                continue
             for op in self.fitted_ops:
                 spec = OPERATORS[op]
                 try:
@@ -1287,8 +1336,9 @@ class BeamSearch:
         self, evaluator: Evaluator, scorer: Scorer, target: np.ndarray, started: float
     ) -> _SearchState:
         """Score the input columns, the beam of depth 0, and start the search's state."""
-        # Depth 0: the input columns themselves.
-        leaf_nodes = evaluator.leaf_nodes()
+        # Depth 0: the input columns themselves, a categorical one as its
+        # indicators.
+        leaf_nodes = self._inputs(evaluator)
         beam, beam_values = evaluator.evaluate_many(leaf_nodes)
         if not beam:
             raise ValueError("no input column survived evaluation; check for constant or non-finite columns")
@@ -1910,14 +1960,26 @@ def _check_fitted_ops(fitted_ops: Sequence[str]) -> tuple[str, ...]:
     return fitted_ops
 
 
-def _check_angle_columns(angle_columns: Sequence[str]) -> tuple[str, ...]:
-    """Validate ``angle_columns``: input column names, as a tuple."""
+def _check_angle_columns(angle_columns: Sequence[str], setting: str = "angle_columns") -> tuple[str, ...]:
+    """Validate ``angle_columns`` (or ``categorical_columns``): input column names, as a tuple."""
     if isinstance(angle_columns, str):
-        raise TypeError(f"angle_columns takes a sequence of column names, not one string: {angle_columns!r}")
+        raise TypeError(f"{setting} takes a sequence of column names, not one string: {angle_columns!r}")
     angle_columns = tuple(angle_columns)
     if any(not isinstance(column, str) or not column for column in angle_columns):
-        raise ValueError(f"angle_columns must name input columns, got {angle_columns!r}")
+        raise ValueError(f"{setting} must name input columns, got {angle_columns!r}")
     return angle_columns
+
+
+def _check_named_columns(
+    angle_columns: Sequence[str], categorical_columns: Sequence[str]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Validate ``angle_columns`` and ``categorical_columns``: column names, none in both."""
+    angles = _check_angle_columns(angle_columns)
+    categories = _check_angle_columns(categorical_columns, "categorical_columns")
+    both = sorted(set(angles) & set(categories))
+    if both:
+        raise ValueError(f"columns cannot be both angle_columns and categorical_columns: {both}")
+    return angles, categories
 
 
 def _run_chunk(

@@ -341,6 +341,21 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             in absolute value draws a warning that it is likely in degrees.
             ``sin`` and ``cos`` need a dimensionless operand, so with
             ``units``, give a named column ``"rad"`` or ``"dimensionless"``.
+        categorical_columns: Input columns whose values are category codes
+            (a subject, a site, a rater's label), by position or name, or
+            ``None`` (default) for none. Each named column enters the search
+            as one indicator ``[x = c]`` per value ``c`` it takes on the
+            search rows, 1 where the column equals ``c`` and 0 elsewhere, in
+            place of the column itself, so a law that jumps between
+            categories, such as ``[rater = 3]*[subject = 7]``, is within
+            reach. The indicators are combined with other expressions by
+            ``binary_ops`` and take no unary or fitted operator. A column
+            with two values gets one indicator; one with more than 100
+            raises. On new rows, a value the search rows did not have makes
+            all of its column's indicators 0. ``to_sympy`` writes an
+            indicator as ``Piecewise((1, Eq(x, c)), (0, True))``. The screen,
+            the forward step and ``input_test`` treat the indicators of one
+            column as that column.
 
     Attributes:
         features_: Selected :class:`~beamfeat.expression.Node` expressions.
@@ -443,6 +458,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         residual_slots: int = 0,
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
+        categorical_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -474,6 +490,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
             angle_columns=angle_columns,
+            categorical_columns=categorical_columns,
         )
         self.problem_type = problem_type
 
@@ -577,6 +594,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         residual_slots: int = 0,
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
+        categorical_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -608,6 +626,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
             angle_columns=angle_columns,
+            categorical_columns=categorical_columns,
         )
         self.alpha = alpha
 
@@ -840,6 +859,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         residual_slots: int = 0,
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
+        categorical_columns: Sequence[int | str] | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -871,6 +891,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             residual_slots=residual_slots,
             max_search_rows=max_search_rows,
             angle_columns=angle_columns,
+            categorical_columns=categorical_columns,
         )
         self.C = C
 

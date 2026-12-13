@@ -56,6 +56,8 @@ __all__ = [
     "UnitRegistryError",
     "combine",
     "leaf",
+    "CATEGORY_OP",
+    "category_indicator",
     "parametric_operators",
     "pole_margins",
     "transform",
@@ -563,13 +565,25 @@ def _in_domain(spec: OperatorSpec, arguments: Sequence[Any], input_denominator: 
     return domain is None or bool(domain(*arguments))
 
 
+# The indicator of one level of a categorical column, ``[x = c]``: 1 where the
+# column equals ``c`` and 0 elsewhere. Its constant is a level of the column,
+# not a fitted value, so it is not among the operators ``fitted_ops`` takes,
+# and an indicator is an input, at the depth of its column (see ``transform``).
+CATEGORY_OP = "level"
+
+
 def parametric_operators() -> list[str]:
     """Names of the registered parametric operators, in sorted order.
 
     These are the operators :class:`~beamfeat.search.BeamSearch` accepts in
-    ``fitted_ops``.
+    ``fitted_ops``: every one with a constant but :data:`CATEGORY_OP`.
     """
-    return sorted(name for name, spec in OPERATORS.items() if spec.parametric)
+    return sorted(name for name, spec in OPERATORS.items() if spec.parametric and name != CATEGORY_OP)
+
+
+def category_indicator(column: Node, level: float) -> Node:
+    """The indicator ``[column = level]`` of a categorical input column."""
+    return transform(CATEGORY_OP, column, const=level)
 
 
 def _operand_order(node: Node) -> tuple[str, str]:
@@ -842,6 +856,7 @@ def _sympy_builders() -> dict[str, Callable[..., Any]]:
         "inv_shift": lambda x, a: 1 / (x + a),
         "log_shift": lambda x, a: sympy.log(x + a),
         "sign_shift": lambda x, a: sympy.sign(x + a),
+        CATEGORY_OP: lambda x, a: sympy.Piecewise((1, sympy.Eq(x, a)), (0, True)),
         "add": lambda x, y: x + y,
         "sub": lambda x, y: x - y,
         "mul": lambda x, y: x * y,
@@ -999,7 +1014,9 @@ def _transform_parametric(spec: OperatorSpec, child: Node, const: float) -> Node
         children=(child,),
         column=None,
         unit=_normalise_unit(unit),
-        depth=child.depth + 1,
+        # An indicator of a level stands for its column, so the search can
+        # build on it as far as on the column itself.
+        depth=child.depth if spec.name == CATEGORY_OP else child.depth + 1,
         _key=key,
         const=const,
     )

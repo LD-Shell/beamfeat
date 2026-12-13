@@ -162,6 +162,37 @@ def _latex_label(value: Any) -> str:
     return _latex_text(str(value))
 
 
+def _latex(expression: Any) -> str:
+    """``sympy.latex`` of a feature, with an indicator ``[x = c]`` written as that, not as cases.
+
+    :func:`~beamfeat.expression.category_indicator` is ``Piecewise((1, Eq(x, c)),
+    (0, True))`` in sympy, which ``sympy.latex`` sets as a two-line ``cases``
+    block in brackets; an Iverson bracket says the same in one line.
+    """
+    sympy = _import_sympy()
+    from sympy.printing.latex import LatexPrinter
+
+    def indicator(expr: Any) -> tuple[Any, Any] | None:
+        if not isinstance(expr, sympy.Piecewise) or len(expr.args) != 2:
+            return None
+        (value, condition), (otherwise, rest) = expr.args
+        if value == 1 and otherwise == 0 and rest == sympy.true and isinstance(condition, sympy.Eq):
+            return condition.args
+        return None
+
+    class _Printer(LatexPrinter):
+        def _print_Piecewise(self, expr: Any) -> str:
+            sides = indicator(expr)
+            if sides is None:
+                return super()._print_Piecewise(expr)
+            return rf"\left[{self._print(sides[0])} = {self._print(sides[1])}\right]"
+
+        def _needs_mul_brackets(self, expr: Any, first: bool = False, last: bool = False) -> bool:
+            return indicator(expr) is None and super()._needs_mul_brackets(expr, first, last)
+
+    return _Printer().doprint(expression)
+
+
 def _render_linear_latex(
     coefficients: np.ndarray,
     intercept: float,
@@ -184,7 +215,7 @@ def _render_linear_latex(
     parts = []
     for index, coefficient in terms:
         sign = "-" if coefficient < 0 else "+"
-        feature = sympy.latex(expressions[index])
+        feature = _latex(expressions[index])
         if isinstance(expressions[index], sympy.Add) or feature.startswith("-"):
             feature = rf"\left({feature}\right)"
         # A feature that starts with a digit would run into the coefficient.
