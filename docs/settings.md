@@ -174,6 +174,25 @@ Convert degrees to radians first: a named column with a value beyond 2π
 draws a warning that it is likely in degrees.
 [Angles](guide/search.md#angles) has the details.
 
+## Category codes: `categorical_columns`
+
+`BeamFeatRegressor(categorical_columns=["subject", "rater"])` names
+columns whose values are category codes. Each also enters the search as one
+indicator `[x = c]` per value, beside the column itself, so a law that jumps
+between groups can be built; `to_sympy` writes an indicator as
+`Piecewise((1, Eq(x, c)), (0, True))`. On the 20 PMLB regression datasets
+with a column PMLB types as categorical, naming exactly those columns raised
+the held-out R² on 7, left it within 0.005 on 9 and lowered it on 4 (10
+splits each): on two sleep-apnea tables of category codes it rose from 0.0
+to 0.86 and 0.88, the default printing no term. On 51 classification
+datasets accuracy rose on 13 and fell on 12, by at most 0.033. The losses
+are on columns PMLB calls categorical that are numeric codes or ratings.
+On a target of pure noise, fits printed a term no more often than the
+default's. The fit takes about 1.8 times as long in regression and 1.25
+times in classification; with nothing named, every fit is the default's.
+[`benchmarks/categorical_columns/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/categorical_columns)
+has the records.
+
 ## What was measured
 
 [`benchmarks/three_settings/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/three_settings)

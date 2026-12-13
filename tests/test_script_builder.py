@@ -29,7 +29,7 @@ import numpy as np
 import pytest
 
 from beamfeat import BeamFeatClassifier, BeamFeatRegressor, screen_equation
-from beamfeat.expression import OPERATORS
+from beamfeat.expression import OPERATORS, parametric_operators
 from beamfeat.scoring import _SCORERS
 from beamfeat.selection import _SELECTORS
 
@@ -190,7 +190,7 @@ def test_the_choices_are_beamfeats(data):
     plain = {name for name, spec in OPERATORS.items() if not spec.parametric}
     assert set(control["unary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 1}
     assert set(control["binary_ops"]["choices"]) == {name for name in plain if OPERATORS[name].arity == 2}
-    assert set(control["fitted_ops"]["choices"]) == {name for name, spec in OPERATORS.items() if spec.parametric}
+    assert set(control["fitted_ops"]["choices"]) == set(parametric_operators())
     # The page lists the default first, so a new name lands after it.
     for name in ("unary_ops", "binary_ops", "fitted_ops", "scorer", "selector"):
         default = data["defaults"]["regression"][name]

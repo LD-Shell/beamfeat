@@ -15,7 +15,7 @@ from typing import Any
 
 import beamfeat
 from beamfeat import BeamFeatClassifier, BeamFeatRegressor, BeamFeatTransformer, screen_equation
-from beamfeat.expression import OPERATORS
+from beamfeat.expression import OPERATORS, parametric_operators
 from beamfeat.scoring import _SCORERS
 from beamfeat.selection import _SELECTORS
 
@@ -49,7 +49,7 @@ def names_accepted() -> dict[str, list[str]]:
     return {
         "unary_ops": [name for name in plain if OPERATORS[name].arity == 1],
         "binary_ops": [name for name in plain if OPERATORS[name].arity == 2],
-        "fitted_ops": [name for name, spec in OPERATORS.items() if spec.parametric],
+        "fitted_ops": [name for name in OPERATORS if name in parametric_operators()],
         "scorer": list(_SCORERS),
         "selector": list(_SELECTORS),
     }

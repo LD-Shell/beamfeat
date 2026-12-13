@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from beamfeat.expression import (
+    CATEGORY_OP,
     POLE_MARGIN_FLOOR,
     POLE_MARGIN_ROWS,
     POLE_MARGIN_SPREADS,
@@ -444,6 +445,24 @@ register_operator(
         unit_fn=_sign_unit,
         domain=lambda x, a: bool(np.any(x + a > 0) and np.any(x + a < 0)),
         constant_grid=_threshold_grid,
+    )
+)
+
+
+def _level_text(level: float) -> str:
+    return str(int(level)) if float(level).is_integer() else repr(float(level))
+
+
+register_operator(
+    OperatorSpec(
+        name=CATEGORY_OP,
+        arity=1,
+        fn=lambda x, a: (x == a).astype(float),
+        formula=lambda x, a: f"[{x} = {_level_text(a)}]",
+        unit_fn=_sign_unit,
+        # The levels are the column's own values, not fitted (see
+        # BeamSearch's categorical_columns), so there is no grid to fit from.
+        constant_grid=lambda x: [],
     )
 )
 
