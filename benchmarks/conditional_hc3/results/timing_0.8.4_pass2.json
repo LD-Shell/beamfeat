@@ -1,0 +1,47 @@
+{
+ "version": "0.8.4.dev0",
+ "rows": [
+  {
+   "m": 3,
+   "n": 45,
+   "permutations": 2000,
+   "seconds": 0.004390006011817604,
+   "selected": 1
+  },
+  {
+   "m": 3,
+   "n": 150,
+   "permutations": 2000,
+   "seconds": 0.016128768969792873,
+   "selected": 1
+  },
+  {
+   "m": 6,
+   "n": 150,
+   "permutations": 2000,
+   "seconds": 0.03299735300242901,
+   "selected": 3
+  },
+  {
+   "m": 12,
+   "n": 150,
+   "permutations": 2000,
+   "seconds": 0.07001178298378363,
+   "selected": 3
+  },
+  {
+   "m": 12,
+   "n": 1000,
+   "permutations": 2000,
+   "seconds": 0.48918450699420646,
+   "selected": 5
+  },
+  {
+   "m": 24,
+   "n": 1000,
+   "permutations": 2000,
+   "seconds": 1.063765357946977,
+   "selected": 8
+  }
+ ]
+}

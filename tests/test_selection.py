@@ -868,6 +868,24 @@ class TestConditionalPermutation:
         assert raw / draws <= q + 3 * np.sqrt(q * (1 - q) / draws)
         assert float(np.mean(fdps)) <= q
 
+    def test_holds_its_level_when_the_error_variance_follows_a_term(self):
+        """A null term whose values set the spread of the errors is rejected at
+        about the level. The partial correlation that releases before 0.8.4
+        used rejected it in 0.24 of these draws."""
+        q, draws, n = 0.1, 300, 150
+        raw = 0
+        for draw in range(draws):
+            rng = np.random.default_rng(6000 + draw)
+            X = np.sqrt(0.6) * rng.normal(size=(n, 1)) + np.sqrt(0.4) * rng.normal(size=(n, 3))
+            # Student-t errors (3 degrees of freedom) whose scale grows with |x0|; no term is true.
+            y = rng.standard_t(3, n) / np.sqrt(3.0) * (0.5 + np.abs(X[:, 0]))
+            result = _ConditionalPermutationSelector(
+                target_fdr=q, correction="bh", random_state=draw, n_permutations=300
+            ).select(X, y)
+            raw += int(result.p_values[0] <= q)
+        # 0.1 plus three standard errors of a proportion over 300 draws.
+        assert raw / draws <= q + 3 * np.sqrt(q * (1 - q) / draws)
+
     def test_statistic_is_the_hc3_t(self):
         """The statistic is the absolute coefficient over its HC3 standard error
         in the regression of the target on an intercept and every feature."""

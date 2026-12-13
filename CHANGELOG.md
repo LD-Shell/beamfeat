@@ -25,6 +25,70 @@ Notable changes to `beamfeat`. Format follows
   regression, 1.25 times in classification. With nothing named, the fit is
   0.8.3's.
 
+### Changed
+
+- `certify_test="conditional"` divides each term's coefficient by its HC3
+  standard error (MacKinnon & White, 1985), where it used the partial
+  correlation. That statistic is not studentised, and its p-values came out
+  too small when the variance of the errors depends on a term. In
+  `benchmarks/conditional_hc3/`, three null terms had Student-t errors whose
+  scale grows with one of them. The re-test rejected at least one null in
+  14.5% and 16.0% of data sets on 45 and 150 rows with Benjamini–Hochberg
+  at q = 0.1, and now does in 10.4% and 10.0%. With the default
+  Benjamini–Yekutieli the rates were 8.0% and 10.2%, and are now 5.7% and
+  6.1%. Studentising costs power under Gaussian errors. The share of true
+  terms selected with Benjamini–Hochberg fell from 0.426 to 0.409 on
+  average over 90 cells, and by 0.066 in the worst cell (eight uncorrelated
+  terms, one true, 45 rows). On the release comparison's real datasets with
+  `parsimony_alpha=0.05`, the re-test certified fewer terms on California
+  housing and superconduct, whose held-out R² fell by 0.017 and 0.006. It
+  rejected no null, and so returned the screened set, in 5 of 50 fits
+  against 1. A fit with the re-test takes 1.01 times as long. A run with
+  `certify_test="conditional"` from an earlier release can certify other
+  terms now. The default fit does not run the re-test. A test checks the
+  level under such errors.
+- `ExtrapolationWarning` is raised from half a width beyond a feature's
+  training range for a feature that divides by an input column: a
+  reciprocal of a column, or a quotient with a column as its denominator.
+  One width still applies to any other feature. Since 0.8.3 such a column
+  needs only 1% of its range between zero and its values in the search, so
+  a new row a little nearer zero than every training row moves the feature
+  fast. On tips, suite split 1 of the release comparison, a bill of 3.07,
+  below training bills of 5.75 to 48.33, took `sqrt(1/(x0))` 0.56 widths
+  beyond its range. The one-term equation that `parsimony_alpha=0.05` prints
+  there, `7.04 - 16.93*sqrt(1/(x0))`, predicted −2.62 for a tip of 1.00, and
+  0.8.3 raised no warning. On 290 fits of `benchmarks/extrapolation_warning/`
+  (118,660 held-out rows), the new limit flags 13 rows against 6, the tips
+  row among them, and none on the 18 synthetic datasets. Six of the 13 have
+  an error above three times the fit's root mean squared error on rows
+  inside the range, and five one at most twice it. Fits and predictions are
+  unchanged.
+
+### Benchmarks
+
+- `conditional_hc3/` runs the re-test's selector under both statistics on
+  138 cells of 2,000 data sets, with HC2's weights beside HC3's. It also
+  counts how often the re-test returns the screened set on real data,
+  reruns the calibration designs of `parsimony_holdout/` on 0.8.4, and
+  times the selector.
+- `extrapolation_warning/` compares four rules for the warning, fixed
+  before the fits, on 290 fits of 0.8.3. `check_warning.py` confirms that
+  0.8.4's warning flags rule (b)'s rows in every fit.
+- `release_comparison/` adds 0.8.4, at its default and at the two re-test
+  settings, which also ran on 0.8.3. The default gives 0.8.3's records on
+  all 1,430 items, at 1.00 times its time and memory.
+
+### Documentation
+
+- The guarantees page describes the studentised re-test, with its measured
+  level, power and real-data changes. The citing page adds DiCiccio & Romano
+  (2017) and MacKinnon & White (1985). The installation page notes that a
+  re-test run before 0.8.4 needs its own release to reproduce. The data
+  guide gives the half-width limit.
+- The benchmarks page runs the release comparison through 0.8.4, with a
+  bullet each for the re-test's level and for new rows beyond the training
+  data.
+
 ## [0.8.3] - 2026-12-09
 
 The search's guard against quotients near zero asks less of an input column,

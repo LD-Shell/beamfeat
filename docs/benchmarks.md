@@ -153,6 +153,15 @@ which changed beamfeat's fits on second-derivative spectra: with 0.7.0 to
   the same 100 datasets, BY's one selecting trial is among BH's seven, and
   an exact paired test rejects equal rates (p = 0.03). BY, valid under any
   dependence, is the default. The paper, on 0.4.2, reports 6 and 1.
+- **The conditional re-test**
+  ([`benchmarks/conditional_hc3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/conditional_hc3)).
+  On 138 cells of fixed terms, 2,000 data sets each, at q = 0.1. With three
+  null terms and Student-t errors whose scale grows with one of them, the
+  re-test rejected at least one null in 10.4% and 10.0% of data sets on 45
+  and 150 rows with Benjamini–Hochberg. With Gaussian errors no cell's rate
+  exceeded 0.1 by more than two standard errors. The
+  [guarantees page](guarantees.md#parsimony-within-the-screened-set) gives
+  the power this costs.
 
 The [guarantees page](guarantees.md) states what each procedure guarantees and
 under which assumptions.
@@ -254,6 +263,14 @@ beamfeat adds none.
   lost in the search. The
   [guarantees page](guarantees.md#permutation-selector-default) explains the
   marginal null.
+- **New rows beyond the training data**
+  ([`benchmarks/extrapolation_warning/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/extrapolation_warning)).
+  A formula can behave unlike anything the fit saw outside its training
+  range. On the held-out rows of the suite's 24 regression datasets and the
+  five high-dimensional ones, 118,660 rows, `ExtrapolationWarning` flagged
+  13. Six of them had an error above three times the fit's root mean
+  squared error on rows inside the range
+  ([guide](guide/data.md#new-rows-beyond-the-training-data)).
 
 ## Independent comparison
 
@@ -311,11 +328,11 @@ comparison study's mean R² is 0.804 at the default, 0.783 with
 ## Release comparison
 
 [`benchmarks/release_comparison/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/release_comparison)
-runs the same benchmarks, data, splits and seeds through eight releases, from
-0.4.2, the paper's, to 0.8.3, on one software stack: about 34,000 fits. The
+runs the same benchmarks, data, splits and seeds through nine releases, from
+0.4.2, the paper's, to 0.8.4, on one software stack: about 41,000 fits. The
 paper's release against the current one, at their defaults:
 
-| measure | 0.4.2 (the paper's) | 0.8.3 |
+| measure | 0.4.2 (the paper's) | 0.8.4 |
 | :-- | --: | --: |
 | Feynman panel, fits solved of 60 | 47 | 50 |
 | search stress laws, exact recovery | 0.883 | 1.000 |
@@ -401,5 +418,5 @@ dataset without changing any feature, p-value or prediction, and a default
 fit on 1000 columns and 600 rows that peaked at 2.6 GB of memory peaks at
 0.35 GB in 0.5.0. Over the eight timing items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.8.3 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
+0.8.4 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
 [changelog](changelog.md) lists every change.
