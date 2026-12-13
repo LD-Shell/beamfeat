@@ -124,10 +124,16 @@ CONFIGS = {
         "holdout_0.7": {"selection_holdout": 0.7},
         "alpha_holdout_0.6": {"selection_holdout": 0.6, "parsimony_alpha": 0.05},
         "alpha_holdout_0.7": {"selection_holdout": 0.7, "parsimony_alpha": 0.05},
+        # From feature/0.9.0 with 0.8.4, categorical_columns and input_test="equation"
+        # merged (benchmarks/equation_default/): the merged default, which must be
+        # 0.8.4's, and the equation input test at the two settings.
+        "default_check": {},
+        "equation": {"input_test": "equation"},
+        "alpha_equation": {"parsimony_alpha": 0.05, "input_test": "equation"},
     },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",
-                   "residual_alpha"}
+                   "residual_alpha", "equation", "alpha_equation"}
 COLUMN = re.compile(r"x(\d+)")
 
 
