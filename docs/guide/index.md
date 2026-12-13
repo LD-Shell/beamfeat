@@ -40,6 +40,7 @@ up the data the rest of the page uses. New to beamfeat? Start with the
 | `residual_slots` | [A weak term beside a dominant one](search.md#a-weak-term-beside-a-dominant-one) |
 | `sign_shift`, `sign` | [Switches at a threshold](search.md#switches-at-a-threshold) |
 | `angle_columns`, `sin`, `cos` | [Angles](search.md#angles) |
+| `categorical_columns` | [Missing values or categoricals](data.md#real-data-with-missing-values-or-categoricals) |
 | `max_inputs` | [Search constraints](search.md#search-constraints) |
 | `n_jobs` | [Speed and memory](search.md#speed-and-memory) |
 | `max_search_rows` | [Tall data](../settings.md#tall-data-max_search_rows) |

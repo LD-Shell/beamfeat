@@ -58,16 +58,16 @@ class TestIndicator:
 
 
 class TestSearchInputs:
-    def test_a_named_column_becomes_its_indicators(self):
+    def test_a_named_column_gets_its_indicators_beside_it(self):
         data = {"g": np.array([0.0, 1.0, 2.0, 1.0, 0.0, 2.0]), "x": np.arange(6.0)}
         inputs = BeamSearch(categorical_columns=("g",))._inputs(Evaluator(data))
-        assert [node.name for node in inputs] == ["[g = 0]", "[g = 1]", "[g = 2]", "x"]
+        assert [node.name for node in inputs] == ["g", "[g = 0]", "[g = 1]", "[g = 2]", "x"]
         assert BeamSearch()._inputs(Evaluator(data)) == Evaluator(data).leaf_nodes()
 
-    def test_two_values_give_one_indicator(self):
+    def test_two_values_give_no_indicator(self):
         data = {"g": np.array([5.0, 7.0, 5.0, 7.0]), "x": np.arange(4.0)}
         inputs = BeamSearch(categorical_columns=("g",))._inputs(Evaluator(data))
-        assert [node.name for node in inputs] == ["[g = 7]", "x"]
+        assert [node.name for node in inputs] == ["g", "x"]
 
     def test_indicators_take_no_transform(self):
         search = BeamSearch(categorical_columns=("g",), fitted_ops=("pow",))

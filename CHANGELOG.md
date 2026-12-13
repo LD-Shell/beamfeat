@@ -4,6 +4,27 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `categorical_columns`, off by default: columns whose values are category
+  codes. Each also enters the search as one indicator `[x = c]` per value,
+  beside the column itself (none for a column with two values or fewer; more
+  than 100 values raises), so a law that jumps between groups, such as
+  `[rater = 3] * [subject = 7]`, can be built. An indicator takes no unary or
+  fitted operator; `equation` prints it as `[x = c]`, `latex` as an Iverson
+  bracket and `to_sympy` as `Piecewise((1, Eq(x, c)), (0, True))`. In
+  `benchmarks/categorical_columns/`, naming the columns PMLB types as
+  categorical raised the held-out R² on 7 of 20 regression datasets and
+  lowered it on 4 (worst −0.062, on numeric codes PMLB calls categorical);
+  on two sleep-apnea tables it rose from 0.0 to 0.86 and 0.88. Accuracy
+  rose on 13 of 51 classification datasets and fell on 12, by at most
+  0.033. On noise targets, fits printed a term no more often than the
+  default's (0 to 2 of 100 against 1 to 2). About 1.8 times the fit time in
+  regression, 1.25 times in classification. With nothing named, the fit is
+  0.8.3's.
+
 ## [0.8.3] - 2026-12-09
 
 The search's guard against quotients near zero asks less of an input column,

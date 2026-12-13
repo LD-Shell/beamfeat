@@ -472,16 +472,16 @@ class BeamSearch:
             default. :meth:`run` raises if one is not in the data, and warns
             if one has a value beyond 2π in absolute value, as it is then
             likely in degrees.
-        categorical_columns: Input columns whose values are category codes,
-            with no meaning as numbers. Each enters the search as one
-            indicator ``[x = c]`` per value ``c`` it takes on the rows
-            :meth:`run` is given (one only, for a column with two values),
-            in place of the column itself. An indicator is an input: it is
-            at depth 0, takes no unary or fitted operator, and is combined
-            with other expressions by ``binary_ops``. On new rows, a value
-            the column did not take here makes all its indicators 0. Empty
-            by default. :meth:`run` raises if one is not in the data, or
-            takes more than :data:`CATEGORY_LIMIT` values.
+        categorical_columns: Input columns whose values are category codes.
+            Each also enters the search as one indicator ``[x = c]`` per
+            value ``c`` it takes on the rows :meth:`run` is given, beside the
+            column itself (a column with two values or fewer is its own
+            indicator and gets none). An indicator is an input: it is at
+            depth 0, takes no unary or fitted operator, and is combined with
+            other expressions by ``binary_ops``. On new rows, a value the
+            column did not take here makes all its indicators 0. Empty by
+            default. :meth:`run` raises if one is not in the data, or takes
+            more than :data:`CATEGORY_LIMIT` values.
 
     Attributes:
         result_: :class:`SearchResult` from the most recent :meth:`run`.
@@ -706,7 +706,7 @@ class BeamSearch:
             )
 
     def _inputs(self, evaluator: Evaluator) -> list[Node]:
-        """The depth-0 expressions: each input column, or its indicators if it is categorical.
+        """The depth-0 expressions: each input column, followed by its indicators if it is categorical.
 
         Raises if a column ``categorical_columns`` names is not in the data,
         or takes more than :data:`CATEGORY_LIMIT` values.
@@ -728,9 +728,10 @@ class BeamSearch:
                     f"categorical_columns: {column.column!r} takes {len(levels)} values, more than "
                     f"{CATEGORY_LIMIT}; it is likely a measurement, not a category code"
                 )
-            # With two values, one indicator is the other's complement.
-            for level in levels[1:] if len(levels) == 2 else levels:
-                inputs.append(category_indicator(column, float(level)))
+            inputs.append(column)
+            # With two values or fewer, the column is its own indicator up to scale and shift.
+            if len(levels) > 2:
+                inputs.extend(category_indicator(column, float(level)) for level in levels)
         return inputs
 
     # -- constraints -------------------------------------------------------- #

@@ -58,6 +58,22 @@ pipe = make_pipeline(SimpleImputer(strategy="median"),
                      BeamFeatRegressor(random_state=0))
 ```
 
+A column whose numbers are labels, such as a subject, a site or a rater's
+choice, means nothing as a quantity, and no smooth formula of it can say
+"high in group 3 only". Name it in `categorical_columns` and the search
+also gets one indicator `[x = c]` per value it takes, 1 in that group and
+0 elsewhere, beside the column itself:
+
+```python
+model = BeamFeatRegressor(categorical_columns=["subject", "rater"])
+```
+
+The equation then reads, for instance, `[rater = 3] * [subject = 7]`. A
+text column needs codes first (scikit-learn's `OrdinalEncoder`). Ratings
+and counts are better left as numbers.
+[Category codes](../settings.md#category-codes-categorical_columns) has
+the measurements.
+
 ## Rows in time order
 
 beamfeat's tests, in the fit and in `screen_equation`, assume the rows are

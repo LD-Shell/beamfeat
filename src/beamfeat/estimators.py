@@ -343,15 +343,17 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             ``units``, give a named column ``"rad"`` or ``"dimensionless"``.
         categorical_columns: Input columns whose values are category codes
             (a subject, a site, a rater's label), by position or name, or
-            ``None`` (default) for none. Each named column enters the search
-            as one indicator ``[x = c]`` per value ``c`` it takes on the
-            search rows, 1 where the column equals ``c`` and 0 elsewhere, in
-            place of the column itself, so a law that jumps between
+            ``None`` (default) for none. Each named column also enters the
+            search as one indicator ``[x = c]`` per value ``c`` it takes on
+            the search rows, 1 where the column equals ``c`` and 0
+            elsewhere, beside the column itself, so a law that jumps between
             categories, such as ``[rater = 3]*[subject = 7]``, is within
             reach. The indicators are combined with other expressions by
             ``binary_ops`` and take no unary or fitted operator. A column
-            with two values gets one indicator; one with more than 100
-            raises. On new rows, a value the search rows did not have makes
+            with two values or fewer is its own indicator and gets none; one
+            with more than 100 raises. Name codes without a numeric meaning
+            (a site, a subject, a label); a rating or a count is better left
+            as a number. On new rows, a value the search rows did not have makes
             all of its column's indicators 0. ``to_sympy`` writes an
             indicator as ``Piecewise((1, Eq(x, c)), (0, True))``. The screen,
             the forward step and ``input_test`` treat the indicators of one
