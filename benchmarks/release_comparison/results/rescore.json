@@ -393,6 +393,36 @@
   "study": "highdim",
   "item": "communities:0",
   "version": "0.9.0",
+  "config": "gaps",
+  "score": 0.661290372492596,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "gaps_alpha_conditional",
+  "score": 0.6586313486261015,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
+  "config": "gaps_whole_conditional",
+  "score": 0.670538641245197,
+  "own_undefined": 1,
+  "rows_dropped": 1,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:0",
+  "version": "0.9.0",
   "config": "holdout_0.2",
   "score": 0.6707532955186359,
   "own_undefined": 1,
@@ -843,6 +873,36 @@
   "study": "highdim",
   "item": "communities:2",
   "version": "0.9.0",
+  "config": "gaps",
+  "score": 0.6841108108622483,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "gaps_alpha_conditional",
+  "score": 0.6571343460655158,
+  "own_undefined": 0,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
+  "config": "gaps_whole_conditional",
+  "score": 0.6785415006115059,
+  "own_undefined": 2,
+  "rows_dropped": 2,
+  "rows": 598
+ },
+ {
+  "study": "highdim",
+  "item": "communities:2",
+  "version": "0.9.0",
   "config": "holdout_0.2",
   "score": 0.6834803749823923,
   "own_undefined": 0,
@@ -1275,6 +1335,36 @@
   "version": "0.9.0",
   "config": "equation",
   "score": 0.6833229130531804,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "gaps",
+  "score": 0.6833229130531804,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "gaps_alpha_conditional",
+  "score": 0.6637186512669531,
+  "own_undefined": 0,
+  "rows_dropped": 1,
+  "rows": 6192
+ },
+ {
+  "study": "suite",
+  "item": "california_housing:4",
+  "version": "0.9.0",
+  "config": "gaps_whole_conditional",
+  "score": 0.476838018486451,
   "own_undefined": 0,
   "rows_dropped": 1,
   "rows": 6192

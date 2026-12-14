@@ -581,7 +581,7 @@ rank transformation hides exactly the magnitudes that cause the problem.
 
 New rows can reach a pole the training rows stayed clear of. The search
 rules out a quotient whose denominator comes within the pole margin of
-zero on the search rows (1% of its range, for an input column), and
+zero on the search rows (a smaller one for an input column), and
 `predict` and `transform` raise `ExtrapolationWarning` when a new row takes
 a feature more than one width of its training range beyond it, or half a
 width for a feature that divides by an input column. Neither

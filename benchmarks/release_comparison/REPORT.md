@@ -1,11 +1,12 @@
-# Releases compared: 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.2, 0.8.3 and 0.8.4
+# Releases compared: 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.2, 0.8.3 and 0.9.0
 
 The same benchmarks, data, splits and seeds, run through nine releases of
 beamfeat, each in its own environment with the same numpy, scipy and
 scikit-learn. 0.4.2 is the release the TMLR paper describes. Each release is
 measured at its defaults, and the options 0.6.0, 0.6.1, 0.7.0, 0.8.0 and
-0.8.2 add or change, and the conditional re-test whose statistic 0.8.4
-changes, are measured beside them. About 41,000 fits, none of which raised.
+0.8.2 add or change, and the conditional re-test whose statistic 0.9.0
+changes, are measured beside them; 0.9.0's own options have their own
+studies (`benchmarks/categorical_columns/`, `benchmarks/equation_default/`). About 41,000 fits, none of which raised.
 `TABLES.md` has every table and `PROVENANCE.md` how the run was made and how
 to repeat it.
 
@@ -29,10 +30,12 @@ paper's numbers).
   on all 1,430: its new options are off by default. 0.8.2 gives 0.8.0's fits
   on all 1,430 as well: `sin` and `cos` are off by default. 0.8.3 gives
   0.8.2's fits on 1,308 of 1,430 items; on the others the search met an
-  input column as a denominator, which from 0.8.3 needs only 1% of its range
-  from zero. 0.8.4 gives 0.8.3's fits on all 1,430: it changes the
-  conditional re-test, which the default does not run, and what `predict`
-  warns about.
+  input column as a denominator, for which 0.8.3 asked only 1% of its range
+  from zero. 0.9.0 gives 0.8.3's fits on 1,428 of 1,430: it asks such a
+  column for twice the mean gap between its ten values nearest zero, which
+  changed two fits; its other changes act on the conditional re-test, which
+  the default does not run, on what `predict` warns about, and on options
+  that are off by default.
 - **Accuracy.** Between releases at their defaults, held-out accuracy moves
   little. `fitted_ops` solves three more of the 60 Feynman-panel fits,
   slightly lowers the conditional false rate (riders), and gains on
@@ -44,15 +47,19 @@ paper's numbers).
   0.8.3's narrower rule for input columns moved no real dataset by more than
   0.005 (california_housing −0.004 the most); what it is for, laws that
   divide by an input column in a small sample, this comparison does not
-  contain (`benchmarks/denominator_guard/`).
+  contain (`benchmarks/denominator_guard/`). 0.9.0's margin changed one
+  threshold_step split (0.887 → 0.851) and one communities split (+0.003);
+  what it is for, small first-principles samples such as PMLB's Kepler
+  data, is measured in `benchmarks/denominator_gaps/`.
 - **Speed and memory.** 0.5.0 fits 3.2 times faster than 0.4.2, with a fifth
   of its memory. 0.6.0 and 0.6.1 take 1.5 times 0.5.0's time and about 10%
   more memory, the cost of `fitted_ops`; 0.7.0 takes 1.25 times 0.6.1's time
   with about the same memory: 1.19 times for the magnitude slots and 1.05
   times for the denominator guard. 0.8.0 takes 0.7.0's time and memory
   (1.02 and 1.00 times, timed beside it), 0.8.2 takes 0.8.0's (0.99
-  and 0.99 times), 0.8.3 takes 0.8.2's (0.99 and 1.00 times), and 0.8.4
-  takes 0.8.3's (1.00 and 1.00 times).
+  and 0.99 times), 0.8.3 takes 0.8.2's (0.99 and 1.00 times), and 0.9.0
+  takes 1.02 times 0.8.3's time (1.07 on riboflavin, the most) with the
+  same memory.
 - **Fixed along the way.** 0.4.2 replaced a formula that fails on any
   prediction row with zeros on every row (fixed in 0.5.0); on one California
   split that cost it 0.045 of R². 0.6.0's `input_test` ran out of memory on
@@ -77,7 +84,7 @@ paper's numbers).
   default. They are off by default. `angle_columns`, which applies them to
   the columns it names only, is measured on laws with an angle in
   `benchmarks/angles/`.
-- **0.8.4's re-test.** `certify_test="conditional"` now divides each term's
+- **0.9.0's re-test.** `certify_test="conditional"` now divides each term's
   coefficient by its HC3 standard error, so that the re-test keeps its level
   when the variance of the errors depends on a term
   (`benchmarks/conditional_hc3/`). Against 0.8.3's re-test with the same
@@ -87,11 +94,11 @@ paper's numbers).
   screened set, which raised the scores of three other datasets with
   `parsimony_alpha` and of four re-testing the whole screened set. On the
   designs, whose errors are Gaussian, nothing moved beyond its standard
-  error, and a fit took 1.01 times as long.
+  error, and a fit took 1.03 times as long.
 
 ## The releases at their defaults
 
-| measure | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.8.4 |
+| measure | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 |
 | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | Calibration designs, snr 1: terms printed | 18.6 | 18.6 | 18.2 | 18.2 | 18.5 | 18.5 | 18.5 | 18.4 | 18.4 |
 | &nbsp;&nbsp;conditional FDR (riders) | 0.736 | 0.736 | 0.720 | 0.720 | 0.722 | 0.722 | 0.722 | 0.723 | 0.723 |
@@ -102,11 +109,11 @@ paper's numbers).
 | Global null: fits printing any term | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 |
 | Search stress laws: exact | 0.883 | 0.883 | 0.883 | 0.883 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | Feynman panel: solved / exact form (of 60) | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 |
-| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9628 |
+| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 |
 | Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 |
 | High-dimensional, 5 datasets: mean R² | 0.609 | 0.585 | 0.600 | 0.600 | 0.645 | 0.645 | 0.645 | 0.644 | 0.644 |
 | Junk-column equations (of 40) | 21 | 21 | 23 | 23 | 27 | 27 | 27 | 27 | 27 |
-| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.93 |
+| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 |
 | Peak fit memory (× 0.5.0) | 5.27 | 1.00 | 1.08 | 1.10 | 1.07 | 1.08 | 1.07 | 1.07 | 1.07 |
 
 The high-dimensional means differ mostly through riboflavin, whose five
@@ -114,11 +121,11 @@ splits swing by up to 0.35 between near-tied fits (its mean runs from 0.405
 to 0.526 by release), and, for 0.7.0, through eyedata. 0.7.0's ratios to
 0.5.0 are chained through 0.6.1, which its own speed pass shares with the
 main one, 0.8.0's through 0.7.0 as well, 0.8.2's through 0.8.0, 0.8.3's
-through 0.8.2, and 0.8.4's through 0.8.3.
+through 0.8.2, and 0.9.0's through 0.8.3.
 
 Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 
-| dataset | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.8.4 |
+| dataset | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 |
 | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | diabetes | 0.430 | 0.430 | 0.430 | 0.430 | 0.433 | 0.433 | 0.433 | 0.433 | 0.433 |
 | breast_cancer | 0.979 | 0.979 | 0.974 | 0.974 | 0.971 | 0.971 | 0.971 | 0.975 | 0.975 |
@@ -127,13 +134,13 @@ Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 | penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 |
 | tips | 0.462 | 0.462 | 0.461 | 0.461 | 0.472 | 0.472 | 0.472 | 0.470 | 0.470 |
 | california_housing | 0.691 | 0.699 | 0.695 | 0.695 | 0.690 | 0.690 | 0.690 | 0.686 | 0.686 |
-| communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.646 |
+| communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.647 |
 | superconduct | 0.738 | 0.738 | 0.746 | 0.746 | 0.747 | 0.747 | 0.747 | 0.746 | 0.746 |
 | tecator | 0.991 | 0.991 | 0.991 | 0.991 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 |
 | eyedata (84 training rows) | 0.145 | 0.145 | 0.110 | 0.110 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 |
 | riboflavin (49 training rows) | 0.526 | 0.405 | 0.506 | 0.506 | 0.516 | 0.516 | 0.516 | 0.513 | 0.513 |
 | friedman1 | 0.786 | 0.786 | 0.798 | 0.798 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 |
-| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.845 |
+| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.838 |
 | distractors_noise50 | 0.811 | 0.811 | 0.811 | 0.811 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 |
 
 The other 15 synthetic suite datasets score the same in every release.
@@ -156,20 +163,20 @@ machine, where 0.8.0 ran 1.7 to 2.3 times as fast as in the fourth pass; its
 seconds are 0.8.0's above times its ratio to 0.8.0 in that pass. 0.8.3 was
 timed in a sixth pass beside 0.8.2, which ran 3 to 9% faster than in the
 fifth pass; its seconds are 0.8.2's above times its ratio to 0.8.2 in that
-pass. 0.8.4 was timed in a seventh pass beside 0.8.3, which ran 1 to 4%
-faster than in the sixth pass; its seconds are 0.8.3's above times its ratio
-to 0.8.3 in that pass.
+pass. 0.9.0 was timed in a seventh pass beside 0.8.3, which ran within 5%
+of the sixth pass; its seconds are 0.8.3's above times its ratio to 0.8.3 in
+that pass.
 
-| item | 0.4.2 (s) | 0.5.0 (s) | 0.6.0 (s) | 0.6.1 (s) | 0.7.0 (s) | 0.8.0 (s) | 0.8.2 (s) | 0.8.3 (s) | 0.8.4 (s) | 0.4.2 (MB) | 0.5.0 (MB) | 0.6.0 (MB) | 0.6.1 (MB) | 0.7.0 (MB) | 0.8.0 (MB) | 0.8.2 (MB) | 0.8.3 (MB) | 0.8.4 (MB) |
+| item | 0.4.2 (s) | 0.5.0 (s) | 0.6.0 (s) | 0.6.1 (s) | 0.7.0 (s) | 0.8.0 (s) | 0.8.2 (s) | 0.8.3 (s) | 0.9.0 (s) | 0.4.2 (MB) | 0.5.0 (MB) | 0.6.0 (MB) | 0.6.1 (MB) | 0.7.0 (MB) | 0.8.0 (MB) | 0.8.2 (MB) | 0.8.3 (MB) | 0.9.0 (MB) |
 | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| planted design, n = 1,000 | 0.99 | 0.28 | 0.61 | 0.62 | 0.77 | 0.68 | 0.68 | 0.67 | 0.67 | 260 | 50 | 52 | 52 | 53 | 52 | 54 | 52 | 54 |
-| stress law, p = 100 | 3.92 | 0.75 | 1.00 | 1.01 | 1.21 | 1.21 | 1.18 | 1.20 | 1.20 | 315 | 57 | 66 | 66 | 61 | 61 | 61 | 61 | 62 |
-| Feynman, coulomb | 0.59 | 0.24 | 0.45 | 0.45 | 0.52 | 0.54 | 0.54 | 0.54 | 0.55 | 102 | 41 | 49 | 50 | 45 | 45 | 45 | 45 | 46 |
-| diabetes | 0.55 | 0.16 | 0.24 | 0.24 | 0.33 | 0.42 | 0.43 | 0.42 | 0.42 | 75 | 35 | 35 | 35 | 31 | 30 | 31 | 32 | 31 |
-| california_housing | 3.46 | 1.78 | 2.84 | 2.83 | 3.08 | 2.86 | 2.66 | 2.64 | 2.66 | 2,571 | 88 | 99 | 99 | 101 | 99 | 100 | 104 | 104 |
-| tecator | 2.94 | 1.26 | 1.47 | 1.47 | 2.19 | 2.72 | 2.72 | 2.59 | 2.59 | 120 | 44 | 44 | 49 | 52 | 52 | 52 | 52 | 52 |
-| superconduct | 5.00 | 1.36 | 2.44 | 2.47 | 3.02 | 2.94 | 2.83 | 2.86 | 2.83 | 1,462 | 61 | 67 | 67 | 73 | 72 | 72 | 71 | 72 |
-| riboflavin | 19.57 | 4.87 | 5.45 | 5.46 | 6.92 | 6.34 | 6.42 | 6.13 | 6.10 | 338 | 167 | 172 | 173 | 173 | 171 | 170 | 171 | 172 |
+| planted design, n = 1,000 | 0.99 | 0.28 | 0.61 | 0.62 | 0.77 | 0.68 | 0.68 | 0.67 | 0.68 | 260 | 50 | 52 | 52 | 53 | 52 | 54 | 52 | 53 |
+| stress law, p = 100 | 3.92 | 0.75 | 1.00 | 1.01 | 1.21 | 1.21 | 1.18 | 1.20 | 1.20 | 315 | 57 | 66 | 66 | 61 | 61 | 61 | 61 | 61 |
+| Feynman, coulomb | 0.59 | 0.24 | 0.45 | 0.45 | 0.52 | 0.54 | 0.54 | 0.54 | 0.52 | 102 | 41 | 49 | 50 | 45 | 45 | 45 | 45 | 46 |
+| diabetes | 0.55 | 0.16 | 0.24 | 0.24 | 0.33 | 0.42 | 0.43 | 0.42 | 0.43 | 75 | 35 | 35 | 35 | 31 | 30 | 31 | 32 | 31 |
+| california_housing | 3.46 | 1.78 | 2.84 | 2.83 | 3.08 | 2.86 | 2.66 | 2.64 | 2.67 | 2,571 | 88 | 99 | 99 | 101 | 99 | 100 | 104 | 104 |
+| tecator | 2.94 | 1.26 | 1.47 | 1.47 | 2.19 | 2.72 | 2.72 | 2.59 | 2.74 | 120 | 44 | 44 | 49 | 52 | 52 | 52 | 52 | 52 |
+| superconduct | 5.00 | 1.36 | 2.44 | 2.47 | 3.02 | 2.94 | 2.83 | 2.86 | 2.93 | 1,462 | 61 | 67 | 67 | 73 | 72 | 72 | 71 | 72 |
+| riboflavin | 19.57 | 4.87 | 5.45 | 5.46 | 6.92 | 6.34 | 6.42 | 6.13 | 6.57 | 338 | 167 | 172 | 173 | 173 | 171 | 170 | 171 | 172 |
 
 ## The options
 
@@ -195,13 +202,15 @@ means over the 8 items, where the option was timed.
 | `sign_shift` (0.8.0) | 1 / 10 / 1 | breast_cancer -0.022 | 13.8 → 12.7 | -0.016 | — | — |
 | `sin`, `cos` in `unary_ops` (0.8.2) | 1 / 6 / 5 | eyedata -0.313 | 13.8 → 13.9 | -0.034 | 1.01 | 1.00 |
 | input columns need only the guard's 1% (0.8.3, always on) | 0 / 12 / 0 | california_housing -0.004 | 13.8 → 13.6 | +0.001 | 0.99 | 1.00 |
-| HC3 statistic, re-testing the whole screened set (0.8.4, against 0.8.3's) | 4 / 7 / 0 | none | 33.9 → 36.9 | 0.000 | — | — |
-| HC3 statistic, re-testing with `parsimony_alpha` (0.8.4, against 0.8.3's) | 3 / 6 / 2 | california_housing -0.017 | 6.8 → 9.1 | +0.001 | 1.01 | 1.00 |
+| input columns need two mean gaps (0.9.0, always on) | 0 / 12 / 0 | none | 13.6 → 13.6 | 0.000 | 1.02 | 1.00 |
+| HC3 statistic, re-testing the whole screened set (0.9.0, against 0.8.3's) | 4 / 7 / 0 | none | 33.9 → 36.9 | 0.000 | — | — |
+| HC3 statistic, re-testing with `parsimony_alpha` (0.9.0, against 0.8.3's) | 3 / 6 / 2 | california_housing -0.017 | 6.8 → 9.1 | +0.001 | 1.03 | 1.00 |
 
 The two 0.7.0 rows take its changes one at a time: the magnitude slots are
 0.7.0 against 0.7.0 with `magnitude_slots=0`, and the guard is 0.7.0 with
-`magnitude_slots=0` against 0.6.1. The 0.8.3 row is 0.8.3 against 0.8.2.
-The two 0.8.4 rows are 0.8.4 against 0.8.3 with the same setting, both with
+`magnitude_slots=0` against 0.6.1. The 0.8.3 row is 0.8.3 against 0.8.2,
+and the first 0.9.0 row 0.9.0 against 0.8.3, at their defaults.
+The two HC3 rows are 0.9.0 against 0.8.3 with the same setting, both with
 `parsimony_holdout=0.3` and `certify_test="conditional"`: `parsimony=None`,
 which re-tests the whole screened set, and `parsimony_alpha=0.05`.
 The conditional re-test and the residual slots are for regression only, so
@@ -225,8 +234,10 @@ What they are for, as these results show it:
   the fit time.
   On tecator's own split it removed predictions of up to 507% fat on the
   high-fat extrapolation set (`benchmarks/tecator_chemometrics/`).
-  From 0.8.3 an input column used as a denominator needs only 1% of its
-  range from zero; a computed denominator keeps the full margin. In small
+  From 0.8.3 an input column used as a denominator needs a smaller margin
+  than a computed one, which keeps the full margin: in 0.8.3, 1% of its
+  range from zero; from 0.9.0, twice the mean gap between its ten values
+  nearest zero, and at least that 1%. In small
   samples the full margin had ruled out input columns that never come near
   zero, so laws such as `V**2/R` could not be built. The change altered the
   fit on 122 of 1,430 items (91 calibration designs, all in the proxy cells,
@@ -235,7 +246,9 @@ What they are for, as these results show it:
   fits on second-derivative spectra only, raising the error on the
   extrapolation sets (E1 1.74 → 1.87, E2 0.43 → 0.53, five seeds);
   `benchmarks/denominator_guard/` measures the rule and the laws it brings
-  back.
+  back. 0.9.0's margin changed 2 more items of 1,430, gave 1.72 and 0.51 on
+  tecator's extrapolation sets, and restored the Kepler law that 0.8.3's
+  rule lost on 4 training rows (`benchmarks/denominator_gaps/`).
 - **`input_test`** removes columns that ride inside a term: equations with a
   junk column fell from 10 of 20 to 1 of 20, and riders at signal to noise 1
   from 0.70 to 0.06. It costs some held-out accuracy on real data, where
@@ -253,7 +266,7 @@ What they are for, as these results show it:
   (0.89 by default); on real data it shortens equations as `parsimony_alpha`
   does, and costs accuracy as it does. Since 0.7.0 the re-test after the
   forward step without `parsimony_alpha` is deprecated, and since 0.8.0 it
-  raises. 0.8.4 studentises its statistic with an HC3 standard error, which
+  raises. 0.9.0 studentises its statistic with an HC3 standard error, which
   keeps its level when the variance of the errors depends on a term
   (`benchmarks/conditional_hc3/`). With `parsimony_alpha` it then certified
   6.0 terms on California housing where 0.8.3 certified 7.2, and 5.8 on
@@ -308,4 +321,4 @@ The knockoff statistic changed in 0.6.0 to one the fixed-X guarantee covers.
 On correlated designs that costs power against 0.4.2 and 0.5.0 (block
 correlation 0.9: 0.84 → 0.43 with knockoff+; factor design 1.00 → 0.28).
 The permutation selector, the default, is unaffected; none of 0.7.0, 0.8.0,
-0.8.2, 0.8.3 and 0.8.4 changes the knockoff selector, which was not run again.
+0.8.2, 0.8.3 and 0.9.0 changes the knockoff selector, which was not run again.

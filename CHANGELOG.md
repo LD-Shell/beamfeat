@@ -41,10 +41,36 @@ Notable changes to `beamfeat`. Format follows
   to 0.062); the fit took 2.1 times the default's time (`True`: 4.3). Pure
   noise, the search stress laws and the Feynman panel were unchanged. Off by
   default. Not offered for classification, where it lowered held-out
-  accuracy on 5 of 7 real datasets (`CLASSIFICATION.md` there).
+  accuracy on 5 of 7 real datasets (`CLASSIFICATION.md` there). It was not
+  made the regression default (`benchmarks/equation_default/`): on 138 PMLB
+  regression datasets 20 lost more than 0.02 of held-out R², 16 of them
+  with under 200 training rows, and on 10,000 rows the fit ran up to 24
+  times slower with no gain in score, though it found every Feynman and
+  Strogatz law the default found.
 
 ### Changed
 
+- An input column used as a denominator, in a quotient or a reciprocal,
+  needs twice the mean gap between its ten values nearest zero between zero
+  and its values on the search rows, and at least 1% of its range, where
+  0.8.3 asked for the 1% alone. The column keeps its sign on a new row but
+  can come nearer zero than every search row, by about one gap between the
+  values there; two gaps let such a row at most double the reciprocal. In
+  0.8.3 the extra candidates broke small first-principles fits: on PMLB's
+  kepler data, `a**1.5` was no longer printed on 4 training rows, and a
+  reciprocal of logP on leavitt met a test row below the training range (R²
+  0.86 → −5.9 on one seed). In
+  `benchmarks/denominator_gaps/`, against 0.8.3: kepler is found again,
+  hubble rose from 0.455 to 0.581 and cloud from 0.766 to 0.823, the
+  first-principles median from 0.961 to 0.976; visualizing_environmental
+  fell by 0.021 and leavitt stayed at 0.666. On 138 PMLB regression
+  datasets 130 moved by less than 0.005 (2 up and 2 down by more than 0.02,
+  the worst ideal gas, −0.140 from one seed of five); the same Feynman and
+  Strogatz laws were solved; 1,428 of the release comparison's 1,430 items
+  gave 0.8.3's fit; the four laws 0.8.3 brought back are still printed, and
+  on tecator's second-derivative spectra the E1 error fell from 1.87 to
+  1.72. The study's criterion for 25 small datasets, fixed before the run,
+  was not met; the rule ships as the owner's choice, recorded there.
 - `certify_test="conditional"` divides each term's coefficient by its HC3
   standard error (MacKinnon & White, 1985), where it used the partial
   correlation. That statistic is not studentised, and its p-values came out
@@ -68,9 +94,9 @@ Notable changes to `beamfeat`. Format follows
 - `ExtrapolationWarning` is raised from half a width beyond a feature's
   training range for a feature that divides by an input column: a
   reciprocal of a column, or a quotient with a column as its denominator.
-  One width still applies to any other feature. Since 0.8.3 such a column
-  needs only 1% of its range between zero and its values in the search, so
-  a new row a little nearer zero than every training row moves the feature
+  One width still applies to any other feature. Such a column needs a
+  smaller margin from zero in the search than a computed denominator, so a
+  new row a little nearer zero than every training row moves the feature
   fast. On tips, suite split 1 of the release comparison, a bill of 3.07,
   below training bills of 5.75 to 48.33, took `sqrt(1/(x0))` 0.56 widths
   beyond its range. The one-term equation that `parsimony_alpha=0.05` prints
@@ -87,25 +113,43 @@ Notable changes to `beamfeat`. Format follows
 - `conditional_hc3/` runs the re-test's selector under both statistics on
   138 cells of 2,000 data sets, with HC2's weights beside HC3's. It also
   counts how often the re-test returns the screened set on real data,
-  reruns the calibration designs of `parsimony_holdout/` on 0.8.4, and
-  times the selector.
+  reruns the calibration designs of `parsimony_holdout/` with the new
+  statistic, and times the selector.
 - `extrapolation_warning/` compares four rules for the warning, fixed
   before the fits, on 290 fits of 0.8.3. `check_warning.py` confirms that
-  0.8.4's warning flags rule (b)'s rows in every fit.
-- `release_comparison/` adds 0.8.4, at its default and at the two re-test
+  the new warning flags rule (b)'s rows in every fit.
+- `categorical_columns/` names PMLB's categorical columns on 20 regression
+  and 51 classification datasets, ten splits each, with a null study and a
+  simulated law, and checks that a fit with nothing named is 0.8.3's.
+- `equation_input_test/` compares `input_test="equation"` with the default
+  and with `input_test=True` on the release comparison's items;
+  `equation_default/` asks whether it should be the regression default, on
+  those items and, in `wider/`, on PMLB's regression datasets, the Feynman
+  and Strogatz laws, against criteria fixed before each run.
+- `split_fraction/` measures the split between the search and the screen
+  at 30/70 to 80/20 against 50/50, under criteria fixed before the run; no
+  split met them, so 50/50 stays.
+- `denominator_gaps/` measures the input-column denominator margin against
+  0.8.3's and 0.8.2's rules on 25 small PMLB datasets, all of PMLB's
+  regression sets, the release comparison and tecator.
+  `tecator_chemometrics/` is rerun on 0.9.0: 71 of its 72 records are
+  0.8.3's, and 0.8.3's own fits are kept beside them.
+- `release_comparison/` adds 0.9.0, at its default and at the two re-test
   settings, which also ran on 0.8.3. The default gives 0.8.3's records on
-  all 1,430 items, at 1.00 times its time and memory.
+  1,428 of 1,430 items, at 1.02 times its time and the same memory.
 
 ### Documentation
 
 - The guarantees page describes the studentised re-test, with its measured
   level, power and real-data changes. The citing page adds DiCiccio & Romano
   (2017) and MacKinnon & White (1985). The installation page notes that a
-  re-test run before 0.8.4 needs its own release to reproduce. The data
-  guide gives the half-width limit.
-- The benchmarks page runs the release comparison through 0.8.4, with a
+  re-test, or any run with an input column as a denominator, made before
+  0.9.0 needs its own release to reproduce. The data guide gives the
+  half-width limit and the input-column margin; the settings page gives
+  `categorical_columns` and `input_test="equation"`.
+- The benchmarks page runs the release comparison through 0.9.0, with a
   bullet each for the re-test's level and for new rows beyond the training
-  data.
+  data, and gives tecator's second-derivative fits under the new margin.
 
 ## [0.8.3] - 2026-12-09
 
@@ -186,7 +230,8 @@ memory.
   with one of them, it rejected at least one null in 16.0% of 2,000 data
   sets at q = 0.1 with `selection_correction="bh"`, and in 10.2% with the
   default Benjamini–Yekutieli correction. A statistic studentised with a
-  heteroscedasticity-consistent standard error is planned for 0.8.4.
+  heteroscedasticity-consistent standard error is planned for 0.8.4 (it
+  ships in 0.9.0).
 - CONTRIBUTING: a release goes through a pull request, and `main` is
   fast-forwarded to it once CI passes.
 

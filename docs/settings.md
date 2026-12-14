@@ -126,6 +126,13 @@ the search did not see.
 [`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
 has the tables.
 
+It costs most on small data and takes longest on large data. On 138 PMLB
+regression datasets it lowered the held-out R² by more than 0.02 on 20, 16
+of them with under 200 training rows, and raised it by more than 0.02 on
+12; on 10,000 rows a fit took up to 24 times as long, with no gain in
+score. It found every Feynman and Strogatz law the default found
+([`benchmarks/equation_default/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_default)).
+
 ## Both
 
 `BeamFeatRegressor(parsimony_alpha=0.05, input_test=True)` gives a short

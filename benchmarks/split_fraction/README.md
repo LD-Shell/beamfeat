@@ -12,7 +12,8 @@ trade at 30/70, 40/60, 60/40, 70/30 and 80/20 against 50/50.
 
 ## What was measured
 
-0.9.0.dev0 (commit af22bd8, 0.8.4's code) ran with `selection_holdout` at
+0.9.0.dev0 (commit af22bd8, the code of 0.8.4, a release planned and then
+folded into 0.9.0) ran with `selection_holdout` at
 0.7, 0.6, 0.5, 0.4, 0.3 and 0.2, each at the default and with
 `parsimony_alpha=0.05`. That is 17,160 fits on the 1,430 items of the
 release comparison's harness, every item but the knockoff designs

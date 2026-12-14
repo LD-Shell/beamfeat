@@ -95,7 +95,7 @@ CONFIGS = {
         # An input column used as a denominator needs only the floor margin
         # (benchmarks/denominator_guard/).
         "default": {},
-        # The conditional re-test, run on 0.8.3 for the comparison with 0.8.4.
+        # The conditional re-test, run on 0.8.3 for the comparison with 0.8.4 and 0.9.0.
         # From 0.8.0 the re-test after the forward step needs parsimony_alpha;
         # parsimony=None re-tests the whole screened set instead.
         "whole_conditional": {"parsimony": None, "parsimony_holdout": 0.3, "certify_test": "conditional"},
@@ -130,10 +130,17 @@ CONFIGS = {
         "default_check": {},
         "equation": {"input_test": "equation"},
         "alpha_equation": {"parsimony_alpha": 0.05, "input_test": "equation"},
+        # From feature/0.9.0 at ddf5435 (venvs/0.9.0-gaps), whose code is the
+        # 0.9.0 release's: an input column as a denominator keeps two mean gaps
+        # from 0 (benchmarks/denominator_gaps/). report.py shows these settings
+        # as 0.9.0's default and re-test settings.
+        "gaps": {},
+        "gaps_whole_conditional": {"parsimony": None, "parsimony_holdout": 0.3, "certify_test": "conditional"},
+        "gaps_alpha_conditional": {"parsimony_alpha": 0.05, "parsimony_holdout": 0.3, "certify_test": "conditional"},
     },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",
-                   "residual_alpha", "equation", "alpha_equation"}
+                   "residual_alpha", "equation", "alpha_equation", "gaps_whole_conditional", "gaps_alpha_conditional"}
 COLUMN = re.compile(r"x(\d+)")
 
 
@@ -498,10 +505,10 @@ def memory_guard(path, version, study, limit_mb):
     threading.Thread(target=watch, daemon=True).start()
 
 
-def run_study(version, study, part, out, heavy=False, limit_mb=3000):
+def run_study(version, study, part, out, heavy=False, limit_mb=3000, only=None):
     index, count = (int(x) for x in part.split("/"))
     items = items_of(study)[index - 1::count]
-    configs = dict(CONFIGS[version])
+    configs = {c: k for c, k in CONFIGS[version].items() if only is None or c in only}
     if heavy:
         items = [i for i in items_of(study) if i[1].split(":")[0] == "california_housing"]
         configs = {c: k for c, k in configs.items() if c in {"input_test", "alpha_input_test"}}
@@ -636,6 +643,7 @@ if __name__ == "__main__":
     parser.add_argument("--part", default="1/1")
     parser.add_argument("--perf")
     parser.add_argument("--config", default="default")
+    parser.add_argument("--configs", help="with --study: run only these settings, comma-separated")
     parser.add_argument("--out", type=Path, default=HERE / "results")
     parser.add_argument("--heavy", action="store_true", help="only the California input_test fits")
     parser.add_argument("--limit-mb", type=int, default=3000)
@@ -649,7 +657,8 @@ if __name__ == "__main__":
         import beamfeat
         print(f"{args.version}: beamfeat {beamfeat.__version__} from {Path(beamfeat.__file__).parent}", flush=True)
         try:
-            run_study(args.version, args.study, args.part, args.out, args.heavy, args.limit_mb)
+            run_study(args.version, args.study, args.part, args.out, args.heavy, args.limit_mb,
+                      args.configs.split(",") if args.configs else None)
         except Exception:
             traceback.print_exc()
             sys.exit(1)

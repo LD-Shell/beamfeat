@@ -7,6 +7,9 @@ so the settings of a split are compared on the same rows.
 
     venvs/0.6.0/bin/python -I rescore.py fit 0.6.0      # each version in turn
     venvs/0.6.1/bin/python -I rescore.py combine
+
+A comma list after the version fits only those settings, as harness.py's
+--configs does: 0.9.0's release settings are the gaps ones.
 """
 import json
 import os
@@ -24,7 +27,7 @@ OUT = HERE / "results" / "rescore"  # saved predictions; not kept in the reposit
 ITEMS = [("highdim", "communities:0"), ("highdim", "communities:2"), ("suite", "california_housing:4")]
 
 
-def fit(version):
+def fit(version, only=None):
     import harness as h
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -41,6 +44,8 @@ def fit(version):
         X, y, Xt, yt, problem, base, _ = h.load_item(study, item)
         np.save(OUT / f"truth__{study}__{item}.npy", yt)
         for config, kwargs in h.CONFIGS[version].items():
+            if only is not None and config not in only:
+                continue
             path = OUT / f"{version}__{config}__{study}__{item}.npy"
             if path.exists():
                 continue
@@ -74,4 +79,7 @@ def combine():
 
 
 if __name__ == "__main__":
-    fit(sys.argv[2]) if sys.argv[1] == "fit" else combine()
+    if sys.argv[1] == "fit":
+        fit(sys.argv[2], sys.argv[3].split(",") if len(sys.argv) > 3 else None)
+    else:
+        combine()

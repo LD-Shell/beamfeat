@@ -11,6 +11,10 @@ width, said nothing. Measured on the bill itself, the row is 0.06 widths
 below the training minimum, so a check on the input columns' ranges would
 not have flagged it either.
 
+0.8.4, named below, was not released: the warning ships in 0.9.0. 0.9.0
+also asks an input column for two mean gaps between its values nearest zero
+(`../denominator_gaps/`); on tips, split 1, it gives the same two fits.
+
 ## What was measured
 
 `study.py` fits the release comparison's suite (its 24 regression datasets)

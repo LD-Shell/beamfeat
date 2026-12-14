@@ -18,6 +18,7 @@ import numpy as np
 from beamfeat.expression import (
     CATEGORY_OP,
     POLE_MARGIN_FLOOR,
+    POLE_MARGIN_GAPS,
     POLE_MARGIN_ROWS,
     POLE_MARGIN_SPREADS,
     OperatorSpec,
@@ -65,21 +66,32 @@ def _clear_of_pole(denominator: np.ndarray) -> bool:
 
 
 def _input_clear_of_pole(denominator: np.ndarray) -> bool:
-    """Whether an input column keeps 0 at least the floor margin from its values.
+    """Whether an input column keeps 0 at least the input margin from its values.
 
-    A difference of two columns can cross 0 on a new row a little beyond the
-    search rows; an input column that stays on one side of 0 there keeps that
-    sign, as a length, a concentration or a count does. The spread term of
-    :func:`_clear_of_pole` widens the margin where the values nearest 0 are
-    sparse, which in a small sample rules out columns that never come near
-    0: R from 10 to 200 on 150 search rows, so that V**2/R could not be
-    built. An input column needs only POLE_MARGIN_FLOOR times its range.
+    An input column on one side of 0 keeps its sign on a new row, as a
+    length, a concentration or a count does, but it can come closer to 0, and
+    the reciprocal grows as it does. A new row falls beyond the search rows'
+    value nearest 0 by about one gap between the values there. The margin is
+    POLE_MARGIN_GAPS times the mean gap between the POLE_MARGIN_ROWS values
+    nearest 0 (all of them, for fewer rows), and at least POLE_MARGIN_FLOOR
+    times the range: a new row one gap beyond then at most doubles the
+    reciprocal. :func:`_clear_of_pole` asks for twice the spread of those
+    values, 18 gaps, which in a small sample rules out columns that never
+    come near 0 (R from 10 to 200 on 150 search rows, so that V**2/R could
+    not be built); the floor alone lets a sparse column's reciprocal blow up
+    on a new row a little beyond the search rows.
     """
     low, high = float(np.min(denominator)), float(np.max(denominator))
     if low <= 0.0 <= high:
         return False
-    distance = low if low > 0.0 else -high
-    return distance >= POLE_MARGIN_FLOOR * _span(denominator)
+    distance, nearest = (low, denominator) if low > 0.0 else (-high, -denominator)
+    margin = POLE_MARGIN_FLOOR * _span(denominator)
+    rows = min(POLE_MARGIN_ROWS, len(nearest))
+    if rows >= 2:
+        closest = np.partition(nearest, rows - 1)[:rows]
+        gap = float(np.max(closest) - np.min(closest)) / (rows - 1)
+        margin = max(margin, POLE_MARGIN_GAPS * gap)
+    return distance >= margin
 
 
 def _square_unit(unit: Any) -> Any:

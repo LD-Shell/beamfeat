@@ -17,6 +17,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 VERSIONS = ("0.4.2", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.8.2", "0.8.3", "0.8.4")
 PY = {v: HERE / "venvs" / v / "bin" / "python" for v in VERSIONS}
+# 0.9.0's settings named gaps* run on the release's code (harness.py, CONFIGS["0.9.0"]).
+PY_090 = HERE / "venvs" / "0.9.0-gaps" / "bin" / "python"
 SETTINGS = [("0.5.0", "default"), ("0.6.0", "default"), ("0.6.0", "no_fitted_ops"), ("0.6.0", "magnitude_slots"),
             ("0.6.0", "input_test"), ("0.6.0", "conditional_retest"), ("0.6.0", "bh"),
             ("0.6.1", "default"), ("0.6.1", "parsimony_alpha"), ("0.6.1", "alpha_input_test"), ("0.6.1", "input_test")]
@@ -36,7 +38,8 @@ with out.open("a") as handle:
             for version, config in order:
                 if (item, version, config, rep) in done:
                     continue
-                result = subprocess.run([str(PY[version]), "-I", str(HERE / "harness.py"), "--version", version,
+                python = PY_090 if version == "0.9.0" and config.startswith("gaps") else PY[version]
+                result = subprocess.run([str(python), "-I", str(HERE / "harness.py"), "--version", version,
                                          "--perf", item, "--config", config], capture_output=True, text=True,
                                         env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PATH": "/usr/bin:/bin"})
                 try:

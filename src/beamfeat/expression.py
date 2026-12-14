@@ -562,9 +562,10 @@ def _input_denominator(spec: OperatorSpec, node: Node) -> bool:
 def _divides_by_input(node: Node) -> bool:
     """Whether ``node`` divides by an input column anywhere in it.
 
-    Such a denominator needs only the floor margin in the search, where a
-    computed one needs the full pole margin, so it can lie nearer zero for
-    its range; ``ExtrapolationWarning`` warns sooner on these features.
+    Such a denominator needs a smaller margin in the search than a computed
+    one (two mean gaps between its values nearest zero, against twice their
+    spread), so it can lie nearer zero for its range;
+    ``ExtrapolationWarning`` warns sooner on these features.
     """
     stack = [node]
     while stack:
@@ -809,6 +810,10 @@ POLE_MARGIN_ROWS = 10
 #: Fitted poles stay at least this fraction of the operand's range away from
 #: the data, however dense the data are at the edge.
 POLE_MARGIN_FLOOR = 1e-2
+
+#: An input column as a denominator stays at least this many mean gaps
+#: between its :data:`POLE_MARGIN_ROWS` values nearest 0 away from 0.
+POLE_MARGIN_GAPS = 2.0
 
 
 def _span(x: np.ndarray) -> float:

@@ -12,6 +12,8 @@ least one null in 16.0% of data sets at q = 0.1 with Benjamini–Hochberg.
 valid as the rows grow when the errors are heteroscedastic (DiCiccio &
 Romano, 2017).
 
+0.8.4, named here and below, was not released: its changes ship in 0.9.0.
+
 ## What was measured
 
 `study.py` runs the re-test's selector, `_ConditionalPermutationSelector`,

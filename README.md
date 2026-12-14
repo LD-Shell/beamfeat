@@ -7,7 +7,7 @@
 
 <!-- --8<-- [start:docs] -->
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1124%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
+[![Tests](https://img.shields.io/badge/tests-1161%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/beamfeat)](https://anaconda.org/conda-forge/beamfeat)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
@@ -26,6 +26,22 @@ can fit, inspect and predict with. The method is described in a
 
 **New in 0.9.0**
 
+- [`categorical_columns`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns)
+  names the columns that hold category codes, and the search also tries one
+  indicator `[x = c]` per value. On two sleep-apnea tables of PMLB the
+  held-out R² rose from 0.0 to 0.86 and 0.88. Off by default.
+- [`input_test="equation"`](https://ld-shell.github.io/beamfeat/settings/#the-whole-equation-tested-input_testequation),
+  for regression, tests each column of the
+  equation the forward step chooses, given the rest of it. Equations with a
+  junk column fell from 27 to 1 of 40 in the release comparison, at a cost:
+  on 138 PMLB datasets, 20 lost more than 0.02 of held-out R², mostly ones
+  with under 200 training rows, and fits on 10,000 rows ran up to 24 times
+  slower. Off by default.
+- An input column used as a denominator must stay two typical gaps between
+  its values nearest zero away from zero, where 0.8.3 asked for 1% of its
+  range. Kepler's law, `a**1.5`, is found again from 4 rows, and the median
+  R² on PMLB's 13 first-principles datasets rose from 0.961 to 0.976; 130 of
+  138 PMLB black-box datasets moved by less than 0.005.
 - The [conditional re-test](https://ld-shell.github.io/beamfeat/guarantees/#parsimony-within-the-screened-set)
   holds its level when the variance of the errors depends on a term. With
   three null terms on 150 rows and such errors, it rejected a null in 10.0%
@@ -33,7 +49,7 @@ can fit, inspect and predict with. The method is described in a
 - [`ExtrapolationWarning`](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
   flags a feature that divides by an input column from half a width beyond
   its training range. On tips it flags a row that a one-term equation
-  predicted at −2.62 for a tip of 1.00. Default fits are unchanged.
+  predicted at −2.62 for a tip of 1.00.
 
 **New in 0.8.3**
 
@@ -123,7 +139,7 @@ conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, 
 conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
-Python 3.10 or newer, with no upper version pins: the 1,124 tests pass on
+Python 3.10 or newer, with no upper version pins: the 1,161 tests pass on
 Python 3.10 to 3.15 with the newest releases each supports, and the suite runs
 on the oldest supported stack too.
 [Installation](https://ld-shell.github.io/beamfeat/installation/) lists the

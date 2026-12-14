@@ -15,8 +15,8 @@ from `REPORT.md` or `TABLES.md`.
 | 0.7.0 | its release branch, from the commit that keeps a denominator's pole margin in the search, the last change to fits; later commits change documentation only |
 | 0.8.0 | its branch as 0.8.0.dev0, from commit e1a2839, which has the code of the release (later commits change documentation and benchmarks only); the first part of the run used 6c1ccad, whose only difference is that the residual slots were on by default (see below); the fifth timing pass used the PyPI release |
 | 0.8.2 | its branch as 0.8.2.dev0, from commit f7410e3, which has the code of the release (later commits change documentation, comments and benchmarks only) |
-| 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI; the re-test settings added for 0.8.4 used 0.8.3 from PyPI |
-| 0.8.4 | its branch as 0.8.4.dev0, from commit c1a8836, which has the code of the release (later commits change the version string, tests, documentation and benchmarks only); the seventh timing pass used 0.8.3 from PyPI |
+| 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI; the re-test settings, added later, used 0.8.3 from PyPI |
+| 0.9.0 | its branch as 0.9.0.dev0, from commit ddf5435, which has the code of the release (later commits change comments, documentation and benchmarks only), in `venvs/0.9.0-gaps`; its records have the settings `gaps`, its default, and `gaps_whole_conditional` and `gaps_alpha_conditional`, its re-test; the seventh timing pass used 0.8.3 from PyPI |
 
 Each release has its own environment with the same stack: Python 3.12,
 numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, sympy 1.14.0.
@@ -36,11 +36,14 @@ uv pip install --python venvs/0.7.0 "beamfeat==0.7.0" numpy==2.5.4 scipy==1.18.1
 uv venv --python 3.12 venvs/0.8.0
 uv pip install --python venvs/0.8.0 "beamfeat==0.8.0" numpy==2.5.4 scipy==1.18.1 \
   scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
-for v in 0.8.2 0.8.3 0.8.4; do
+for v in 0.8.2 0.8.3; do
   uv venv --python 3.12 venvs/$v
   uv pip install --python venvs/$v "beamfeat==$v" numpy==2.5.4 scipy==1.18.1 \
     scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
 done
+uv venv --python 3.12 venvs/0.9.0-gaps
+uv pip install --python venvs/0.9.0-gaps "beamfeat==0.9.0" numpy==2.5.4 scipy==1.18.1 \
+  scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
 ./run_all.sh
 ```
 
@@ -68,10 +71,12 @@ the conditional re-test alone and with `parsimony_alpha=0.05`; 0.8.0 with
 `residual_slots=10`, alone and with `parsimony_alpha=0.05`, with `sign` among
 the unary operators, and with `sign_shift` among the fitted ones; 0.8.2
 with `sin` and `cos` among the unary operators; 0.8.3 at its default,
-since it adds no option; and 0.8.4 at its default and, beside 0.8.3, with
+since it adds no option; and 0.9.0 at its default and, beside 0.8.3, with
 the conditional re-test whose statistic it changes: re-testing the whole
 screened set (`parsimony=None`) and with `parsimony_alpha=0.05`, both with
-`parsimony_holdout=0.3, certify_test="conditional"`. A positive
+`parsimony_holdout=0.3, certify_test="conditional"`. 0.9.0's options,
+`categorical_columns` and `input_test="equation"`, have their own studies
+(`benchmarks/categorical_columns/`, `benchmarks/equation_default/`). A positive
 `magnitude_slots`, the conditional re-test and the residual slots are
 regression only, so breast_cancer has no entry for them.
 
@@ -107,11 +112,11 @@ data are loaded.
   refuses. `rescore.py` refits every setting on those splits and scores all of
   them on the rows every setting predicts. 0.4.2 replaces a formula that fails
   on any row with zeros on every row (fixed in 0.5.0, CHANGELOG), which is
-  what its scores on those splits show. For 0.8.4 the re-score gained 0.8.4's
-  three settings and 0.8.3's two re-test settings. Re-testing the whole
-  screened set leaves one row of communities 0 and two of communities 2
-  without a prediction, rows the earlier settings already left out, so none
-  of the 74 earlier re-scored records moved.
+  what its scores on those splits show. The re-score later gained 0.8.3's
+  two re-test settings and three settings each of 0.8.4 and 0.9.0 (below).
+  Re-testing the whole screened set leaves one row of communities 0 and two
+  of communities 2 without a prediction, rows the earlier settings already
+  left out, so none of the 74 earlier re-scored records moved.
 - **0.4.2** was added after the main run, with the same harness and data, at
   its defaults. It was timed in a second pass, alternating with 0.5.0 by the
   same protocol; its time and memory ratios are taken against that pass's
@@ -169,22 +174,33 @@ data are loaded.
   REPORT.md are 0.8.2's there times its ratio to 0.8.2 in that pass, and its
   memory is that pass's. The knockoff selector is unchanged, so 0.8.3 was not
   run on the knockoff designs.
-- **0.8.4** was added with the same harness and data, on a frozen install of
-  its branch at commit c1a8836 (`git archive` of the commit, installed into
-  `venvs/0.8.4`): its default, and the two re-test settings above, which
-  were also run on 0.8.3 from PyPI. The 0.8.4 default gives 0.8.3's records
-  on all 1,430 items, and its predictions on the three re-scored splits are
-  0.8.3's. Its changes act after the search, so the memo's key needed no
-  change. It was timed in a seventh pass, alternating with 0.8.3 (installed
-  from PyPI) by the same protocol, at its default and with the re-test and
-  `parsimony_alpha`; 0.8.3 ran 1 to 4% faster there than in the sixth pass.
-  Its seconds in REPORT.md are 0.8.3's there times its ratio to 0.8.3 in
-  that pass, and its memory is that pass's. The knockoff selector is
-  unchanged, so 0.8.4 was not run on the knockoff designs.
-- **0.9.0.dev0** records (`results/*_0.9.0_*`) are not a release's: they
-  are the split study's, 0.8.4's code with the training rows split between
-  the search and the screen at 30/70, 40/60, 50/50, 60/40, 70/30 and 80/20.
-  `../split_fraction/PROVENANCE.md` records how they were made.
+- **0.8.4**, planned as a release and then folded into 0.9.0, was added
+  with the same harness and data, on a frozen install of its branch at
+  commit c1a8836 (`venvs/0.8.4`): its default, and the two re-test
+  settings above, which were also run on 0.8.3 from PyPI. Its records stay
+  in `results/*_0.8.4_*` and `results/perf_084.jsonl`; the tables show
+  0.9.0 instead, whose code has 0.8.4's changes. The 0.8.4 default gave
+  0.8.3's records on all 1,430 items.
+- **0.9.0** was added the same way, on a frozen install of its branch at
+  commit ddf5435 (`venvs/0.9.0-gaps`), at its default and the two re-test
+  settings, run with `--configs` so that no earlier setting was refitted.
+  Its default gives 0.8.3's records on 1,428 of 1,430 items; the two others
+  are fits whose search met an input column as a denominator, which 0.9.0
+  keeps two mean gaps from zero (`../denominator_gaps/`). With
+  `parsimony_alpha` its re-test gives 0.8.4's records on every item, and
+  re-testing the whole screened set on 1,426 (the others are threshold_step
+  and communities splits whose search changed); its re-scored
+  predictions add nothing to the rows the earlier settings left out. It
+  was timed in a seventh pass, alternating with 0.8.3 (installed from
+  PyPI) by the same protocol, at its default and with the re-test and
+  `parsimony_alpha`. Its seconds in REPORT.md are 0.8.3's there times its
+  ratio to 0.8.3 in that pass, and its memory is that pass's. The knockoff
+  selector is unchanged, so 0.9.0 was not run on the knockoff designs.
+- **Other 0.9.0.dev0 records** (`results/*_0.9.0_*`, the settings not named
+  `gaps`) are not the release's: they are the split study's, 0.8.4's code
+  with the training rows split between the search and the screen at 30/70
+  to 80/20 (`../split_fraction/PROVENANCE.md`), and the study of
+  `input_test="equation"` as the default (`../equation_default/`).
 - **The shipped scripts.** The run used frozen copies of the four benchmark
   scripts above, identical to the repository's files. The shipped `harness.py`
   imports the repository's files instead. Refitted with it, 30 sampled 0.6.1

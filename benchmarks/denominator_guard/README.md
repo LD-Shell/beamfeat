@@ -12,6 +12,11 @@ added for, unchanged. On the release comparison it gives no gain and no
 loss: no real dataset moves by more than 0.005. Removing the guard instead
 costs real data clearly.
 
+This rule shipped in 0.8.3. 0.9.0 replaces it: an input column needs twice
+the mean gap between its ten values nearest zero, and at least the floor,
+which keeps the four laws and restores PMLB's Kepler law on 4 training rows
+(`../denominator_gaps/`).
+
 0.8.3 makes the rule the default. On all 1,430 items of
 `benchmarks/release_comparison/` and all 20 tecator fits here, 0.8.3 gives
 this study's records for the rule, equation and score; the released rule's

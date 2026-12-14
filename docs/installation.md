@@ -24,7 +24,7 @@ conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [
 
 Python 3.10 or newer, on Linux, macOS or Windows. There are no upper version
 pins. The test suite is run against the newest releases on Python 3.10 to
-3.15, where all 1,124 tests pass (scikit-learn 1.9.1 from Python 3.11, and
+3.15, where all 1,161 tests pass (scikit-learn 1.9.1 from Python 3.11, and
 1.7.2, the newest that supports it, on 3.10; numpy 2.2 to 2.5), and against
 the oldest supported stack (scikit-learn 1.6.1, numpy 1.26, joblib 1.2),
 which leaves pint and pandas out so that the tests that need them show they
@@ -44,7 +44,7 @@ pip install -e ".[all]"
 pytest
 ```
 
-1,124 tests, a few minutes, including scikit-learn's `check_estimator`
+1,161 tests, a few minutes, including scikit-learn's `check_estimator`
 conformance suite. `pytest --cov=beamfeat` reports 97% statement coverage.
 
 The `units` extra matters here: without `pint`, every unit-aware test skips
@@ -99,11 +99,10 @@ BEAMFEAT_OPTIONS='{"fitted_ops": [], "magnitude_slots": 0}' \
     python benchmarks/search_stress/with_options.py benchmarks/run_benchmarks.py
 ```
 
-The guard against quotients near zero has no switch, and 0.8.3 narrowed it
-for input columns, so an exact reproduction of a run made before 0.8.3
-needs the release that made it. So does a run with
-`certify_test="conditional"` made before 0.9.0, since 0.9.0 changed the
-re-test's statistic.
+The guard against quotients near zero has no switch, and 0.8.3 and 0.9.0
+changed it for input columns, so an exact reproduction of a run made before
+0.9.0 needs the release that made it. So does a run with
+`certify_test="conditional"`, since 0.9.0 changed the re-test's statistic.
 
 `reproduce_all.ipynb` also builds a throwaway virtual environment with the
 newest numpy and scikit-learn and runs the suite there, so the pinned kernel

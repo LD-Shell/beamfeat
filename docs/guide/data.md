@@ -177,13 +177,18 @@ samples of tecator's own split, the denominator of
 zero spread over more than half their distance from it; on 986 of 1,000
 random halves of those samples, the search rules the formula out.
 
-An input column used as a denominator needs only the 1%. A column measured
-on one side of zero, such as a resistance, a concentration or a count,
-stays there on new rows, where a difference of columns can cross zero. In a
-small sample the values of such a column nearest zero are often spread out,
-and the full margin ruled it out far from zero: on 300 rows with `R` from 10
-to 200, releases 0.7.0 to 0.8.2 could not build `V**2 / R`
-(`benchmarks/denominator_guard/`). A column that
+An input column used as a denominator needs a smaller margin: twice the
+mean gap between its ten values nearest zero, and at least 1% of its range.
+A column measured on one side of zero, such as a resistance, a concentration
+or a count, stays there on new rows, where a difference of columns can cross
+zero. It can still come nearer zero than every training row, by about one
+gap between the values there, and two gaps let such a row at most double
+the reciprocal. On 300 rows with `R` from 10 to 200 the margin on a
+search half is 2 to 4, against a distance of 10, so `V**2 / R` can be
+built, where the full margin ruled `R` out; on the 4
+training rows of PMLB's Kepler data it rules out `1/a`, which there
+crowded out the law `a**1.5` (`benchmarks/denominator_guard/`,
+`benchmarks/denominator_gaps/`). A column that
 does reach zero on new rows, beyond what the training rows show, can still
 make a quotient take any size there; the warning below flags such rows when
 the quotient goes far beyond its training range.
@@ -232,8 +237,9 @@ training range does not raise it, and a model saved with an earlier release
 has no `feature_ranges_` and predicts without the check.
 
 A feature that divides by an input column gets half the room. Such a column
-needs only 1% of its range between zero and its values in the search, and a
-new row a little nearer zero than every training row moves the feature fast.
+needs a smaller margin from zero in the search than a computed denominator,
+and a new row a little nearer zero than every training row moves the
+feature fast.
 On tips, a bill of 3.07, below training bills of 5.75 to 48.33, took
 `sqrt(1/(x0))` 0.56 widths beyond its range, and the one-term equation of
 `parsimony_alpha=0.05` predicted −2.62 for a tip of 1.00, a row that a limit

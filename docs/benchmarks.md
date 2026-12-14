@@ -111,7 +111,7 @@ averaged over five seeds:
 | method | test RMSE | E1 RMSE | E2 RMSE |
 | :-- | --: | --: | --: |
 | kernel ridge, SVR, Gaussian process (derivative) | 0.54 to 0.55 | 2.69 to 3.76 | 0.41 to 0.44 |
-| beamfeat, second-derivative spectra | 0.62 | 1.87 | 0.53 |
+| beamfeat, second-derivative spectra | 0.60 | 1.72 | 0.51 |
 | beamfeat | 1.33 | 1.99 | 1.17 |
 | PLS (raw, SNV, derivative) and ridge | 1.98 to 2.20 | 8.08 to 8.47 | 1.66 to 2.19 |
 
@@ -121,11 +121,12 @@ rather than a measurement. Releases before 0.7.0 missed E1 badly (RMSE
 samples; the search now rules such ratios out, and `predict` warns when a
 new row takes a feature far beyond its training range
 ([New rows beyond the training data](guide/data.md#new-rows-beyond-the-training-data)).
-From 0.8.3 an input column used as a denominator needs a smaller margin,
-which changed beamfeat's fits on second-derivative spectra: with 0.7.0 to
-0.8.2 they had test RMSE 0.64, E1 1.74 and E2 0.43 on this split, and R²
-0.996 (RMSE 0.89) on the random splits
-([`benchmarks/denominator_guard/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_guard)).
+An input column used as a denominator needs a smaller margin than a
+computed one, which changes beamfeat's fits on second-derivative spectra:
+with the full margin, as in 0.7.0 to 0.8.2, they had test RMSE 0.64, E1 1.74
+and E2 0.43 on this split, and R² 0.996 (RMSE 0.89) on the random splits
+([`benchmarks/denominator_guard/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_guard),
+[`benchmarks/denominator_gaps/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_gaps)).
 
 ## Selection calibration
 
@@ -329,10 +330,10 @@ comparison study's mean R² is 0.804 at the default, 0.783 with
 
 [`benchmarks/release_comparison/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/release_comparison)
 runs the same benchmarks, data, splits and seeds through nine releases, from
-0.4.2, the paper's, to 0.8.4, on one software stack: about 41,000 fits. The
+0.4.2, the paper's, to 0.9.0, on one software stack: about 41,000 fits. The
 paper's release against the current one, at their defaults:
 
-| measure | 0.4.2 (the paper's) | 0.8.4 |
+| measure | 0.4.2 (the paper's) | 0.9.0 |
 | :-- | --: | --: |
 | Feynman panel, fits solved of 60 | 47 | 50 |
 | search stress laws, exact recovery | 0.883 | 1.000 |
@@ -347,7 +348,7 @@ default.
 
 ## Test suite
 
-1,124 tests at 97% statement coverage, with a 90% floor enforced in CI,
+1,161 tests at 97% statement coverage, with a 90% floor enforced in CI,
 including scikit-learn's full estimator-conformance checks.
 
 <a id="corrections-since-the-paper"></a>
@@ -418,5 +419,5 @@ dataset without changing any feature, p-value or prediction, and a default
 fit on 1000 columns and 600 rows that peaked at 2.6 GB of memory peaks at
 0.35 GB in 0.5.0. Over the eight timing items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.8.4 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
+0.9.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
 [changelog](changelog.md) lists every change.

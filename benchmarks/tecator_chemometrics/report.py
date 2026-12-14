@@ -75,8 +75,9 @@ print("The documentation of the data (StatLib) divides the samples into the sets
       "to test extrapolation. RMSE is in percent fat; beamfeat's figures are means over five seeds, with the "
       "seeds' E1 errors listed. A row \"beamfeat <version>\" is that earlier release at its defaults "
       "(`run.py --release`); since 0.7.0 the search rules out a quotient whose denominator comes near zero "
-      "on the search rows, and since 0.8.3 an input column used as a denominator needs only 1% of its range "
-      "from zero.\n")
+      "on the search rows, and since 0.8.3 an input column used as a denominator needs a smaller margin than "
+      "a computed one: in 0.8.3 1% of its range from zero, from 0.9.0 twice the mean gap between its ten "
+      "values nearest zero as well.\n")
 print("| method | T: RMSE | T: R² | E1: RMSE | E2: RMSE | size |")
 print("| :-- | --: | --: | --: | --: | :-- |")
 for name in dict.fromkeys(r["method"] for r in D):

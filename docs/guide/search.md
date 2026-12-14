@@ -115,7 +115,8 @@ surrogate that scores well on this range and says nothing about the law.
       wants less is discarded, since `x^a` then takes the shape of `log(x)`,
       which has the same pole. The denominator of every quotient and
       reciprocal in the search keeps the same margin from zero, fitted constant
-      or not, except an input column, which needs only 1% of its range; see
+      or not, except an input column, which needs twice the mean gap between
+      its ten values nearest zero and at least 1% of its range; see
       [New rows beyond the training data](data.md#new-rows-beyond-the-training-data).
     - **In context.** `1/(x0·x1 + a)` on its own correlates best with the target
       as `a` runs to the pole; only as the denominator of `(x0 + x1)` is `a = 1`

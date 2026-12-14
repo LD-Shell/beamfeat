@@ -10,6 +10,10 @@ regression datasets, by 0.011 at most, at 2.1 times the fit time. This
 study asks whether it should be the default for regression in 0.9.0, on the
 1,430 items of the release comparison's harness that every release passes.
 
+The answer is no, here and in a wider check on all of PMLB's regression
+datasets (`wider/`), so the option stays off by default.
+0.8.4, named below, was not released: its changes ship in 0.9.0.
+
 ## Arms
 
 All on 0.9.0.dev0 with 0.8.4's changes, `categorical_columns` and
@@ -82,6 +86,17 @@ Both misses are narrow, and the thresholds were fixed before the run, so
 they stand as written: the option removes most of the false terms at a
 small, real cost in score on some data, which is a choice for the user and
 not a default.
+
+## The wider check
+
+`wider/README.md` sets three more criteria before its run, on the same
+merged code: black-box score on PMLB's 138 regression datasets, the 133
+Feynman and Strogatz laws at two noise levels, and the medians of 25 small
+datasets. The laws are all found as by the default, and the medians do not
+move, but 20 of 138 datasets lose more than 0.02 of held-out R² (13
+allowed), 16 of them with fewer than 200 training rows, and on 10,000 rows
+the fit runs up to 24 times slower with no gain in score. The default stays
+`input_test=False`.
 
 ## Provenance
 

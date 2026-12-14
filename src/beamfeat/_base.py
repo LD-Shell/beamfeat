@@ -93,7 +93,8 @@ class ExtrapolationWarning(UserWarning):
 # feature may go on new rows before ExtrapolationWarning is raised.
 _EXTRAPOLATION_WIDTHS = 1.0
 # Half as far for a feature that divides by an input column. Such a column
-# needs only the floor margin from zero in the search (0.8.3), and a new row
+# needs a smaller margin from zero in the search than a computed denominator
+# (beamfeat._operators._input_clear_of_pole), and a new row
 # a little nearer zero than every training row moves the feature fast: on
 # tips, a bill of 3.07, below training bills of 5.75 to 48.33, took
 # sqrt(1/bill) 0.56 widths beyond its range and the prediction to -2.62 for
