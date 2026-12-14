@@ -168,7 +168,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         fitted_ops: tuple[str, ...] = DEFAULT_FITTED,
         certify_test: str = "marginal",
         magnitude_slots: int | str = "auto",
-        input_test: bool = False,
+        input_test: bool | str = False,
         parsimony_alpha: float | None = None,
         residual_slots: int = 0,
         max_search_rows: int | None = None,

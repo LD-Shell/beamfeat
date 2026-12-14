@@ -38,6 +38,7 @@ slack, fails the test.
 | pure noise | 25 noise targets against 30 noise columns, permutation screen, q = 0.1 | fewer than one column selected per run on average |
 | `screen_equation` under the null | 40 noise targets, q = 0.1 | at most 10 reject any term's null (about 4 expected) |
 | forward step's chance check | 200 designs where no further column matters, five of them correlated with the chosen one | rejects in 5–16% of designs at level 0.1 |
+| conditional re-test, errors whose spread follows a term | 300 designs of three null terms on 150 rows, Student-t errors whose scale grows with one of them | that term's p-value is ≤ 0.1 in at most 0.1 of the designs plus three standard errors |
 
 The power tests sit beside them, so a screen that never rejects anything can't
 pass by default: on planted signals the permutation screen must recover more

@@ -23,7 +23,7 @@ up the data the rest of the page uses. New to beamfeat? Start with the
 | :-- | :-- |
 | `parsimony_alpha` | [A short equation](printed-equation.md#a-short-equation-parsimony_alpha) |
 | `screen_equation` | [Screening another tool's equation](other-tools.md) |
-| `input_test`, `input_report_` | [Every column tested](printed-equation.md#every-column-tested-input_test) |
+| `input_test`, `input_report_`, `input_test_equation_` | [Every column tested](printed-equation.md#every-column-tested-input_test) |
 | `parsimony`, `parsimony_tol` | [The printed equation](printed-equation.md) |
 | `parsimony_holdout`, `certify_test` | [Re-testing the printed terms](printed-equation.md#re-testing-the-printed-terms-parsimony_holdout) |
 | `fdr_controlled_`, `fdr_scope_` | [Quickstart](../quickstart.md#sixty-seconds-to-a-vetted-equation) |

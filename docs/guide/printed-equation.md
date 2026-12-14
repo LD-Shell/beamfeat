@@ -82,6 +82,13 @@ what the test covers. It is opt-in because its time grows with the rows:
 here the fit took about four times as long, and `n_jobs` threads share the
 tests.
 
+For regression, `input_test="equation"` tests each column given the whole
+equation the forward step chooses, rather than inside one term, so a column
+that helps only together with the others is kept; `input_test_equation_`
+lists the equation it tested.
+[The whole equation tested](../settings.md#the-whole-equation-tested-input_testequation)
+has the measurements.
+
 ## The whole certified set (`parsimony=None`)
 
 `parsimony=None` skips the forward step and fits every certified formula.

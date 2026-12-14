@@ -428,7 +428,9 @@ differences against. The default fit does not run the re-test and is
 unchanged, and a fit with the re-test takes 1.01 times as long.
 
 Measured in `benchmarks/parsimony_holdout/` on 0.6.0.dev0, whose statistic
-was the partial correlation, at a signal-to-noise ratio of 3 the re-test
+was the partial correlation (rerun with 0.9.0's statistic, its designs gave
+0.8.3's results in every cell and setting but one), at a signal-to-noise
+ratio of 3 the re-test
 brought the conditional rate to 0.18 to 0.22, paired −0.21 to −0.26 against
 the default.
 In the fits where it rejected at least one null it printed 1.1 to 1.2 terms,

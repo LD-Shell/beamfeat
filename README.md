@@ -51,15 +51,6 @@ can fit, inspect and predict with. The method is described in a
   its training range. On tips it flags a row that a one-term equation
   predicted at −2.62 for a tip of 1.00.
 
-**New in 0.8.3**
-
-- Laws that divide by an input column, such as `V**2/R` or the
-  Lineweaver–Burk `1/S`, can be built in a small sample again. The
-  [guard against quotients near zero](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
-  now asks an input column only for 1% of its range between zero and its
-  values. Of four such laws, 0.8.2 printed none and 0.8.3 prints all four,
-  and no real dataset's held-out score moved by more than 0.005.
-
 **New in 0.8.2**
 
 - [`angle_columns`](https://ld-shell.github.io/beamfeat/guide/search/#angles)
@@ -68,7 +59,7 @@ can fit, inspect and predict with. The method is described in a
   database with an angle, such as `r F sin θ`, it printed the exact law in
   27 of 60 fits, where the default printed none. A named column whose values
   look like degrees draws a warning. It is off by default, and with nothing
-  named every fit is 0.8.1's.
+  named every fit is the default's.
 
 **New in 0.8.0**
 
@@ -84,10 +75,9 @@ can fit, inspect and predict with. The method is described in a
 - `max_search_rows` runs the search on a sample of the rows: on 200,000 rows,
   a search on 10,000 of them cut the median fit from 110 to 33 seconds.
 
-The three options are off by default. At the defaults every fit is 0.7.0's,
-at the same speed and memory, on all 1,430 items of the
-[release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-which measures each option against the default.
+The three options are off by default, and the
+[release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)
+measures each against the default.
 [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) says
 when each one helps.
 
@@ -198,7 +188,8 @@ measurements.
 - **Every column in a formula tested, opt in.** `input_test=True` tests each
   column inside each formula, and drops a formula when the test fails to
   reject the null for one of its columns, such as `x6` in
-  `(x0 * x1) / (x0 + x6)`.
+  `(x0 * x1) / (x0 + x6)`. For regression, `input_test="equation"` tests
+  each column given the whole equation.
 - **Stability.** `stability_report` refits on many splits and shows whether
   the equation is the only good one or one of many.
 - **Another tool's equation, screened.** `screen_equation` tests the equation

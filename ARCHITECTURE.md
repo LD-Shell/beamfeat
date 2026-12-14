@@ -50,7 +50,10 @@ flowchart TD
   and whether its null was rejected. The guarantee covers the screened set.
 - **Choice of terms.** The screened set, less, with `input_test=True`, any
   term with a column whose null the input test fails to reject (if that would
-  leave none, the screened set is kept, with a warning); then, at the default
+  leave none, the screened set is kept, with a warning); with
+  `input_test="equation"`, the test runs instead on the columns of the
+  equation the forward step chooses on the search rows
+  (`_test_equation_inputs`); then, at the default
   `parsimony="forward"`, the forward step, which adds terms while each adds at
   least `parsimony_tol` to R² (and, with `parsimony_alpha`, rejects the null
   that chance reaches its gain); then, with `parsimony_holdout`, the terms the
@@ -80,7 +83,7 @@ config:
     wrappingWidth: 600
 ---
 flowchart TD
-    zero["_depth_zero<br/>score the input columns:<br/>the beam of depth 0"]
+    zero["_depth_zero<br/>score the input columns<br/>(and, through _inputs, the indicators<br/>of categorical_columns):<br/>the beam of depth 0"]
     zero --> depth{"_run_depth<br/>for depth 1 … max_depth"}
     depth --> cand["_depth_candidates<br/>_propose: transforms and pairs<br/>from the beam and pool<br/>(sin and cos of angle_columns)<br/>_fit: constants of fitted_ops"]
     cand --> score["_score_round<br/>evaluate; rank on the larger of<br/>the score against the target<br/>and against the residual"]
@@ -152,12 +155,12 @@ exists.
 | `_forward.py` | the forward step's path through the screened set and its chance check (`parsimony_alpha`), where that check would stop the default step (`alpha_stop`), and the short path the search's residual slots take (`forward_order`) |
 | `_rendering.py` | number and LaTeX formatting, the equation list (`equations`, for all three estimators) and the notes on what the guarantee covers |
 | `_prediction.py` | the row-by-row evaluation of an expression that fails on some rows |
-| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), the angle columns (`ANGLE_OPS`, `_unary_for`, `_check_angles`), and `report`, the verbose output |
+| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), the angle columns (`ANGLE_OPS`, `_unary_for`, `_check_angles`), the categorical columns' indicators (`_inputs`), and `report`, the verbose output |
 | `parametric.py` | the constants inside `exp(a*x)`, `x^a`, `1/(x + a)`, `log(x + a)` and `sign(x + a)` |
-| `expression.py` | `Node`, the expression DAG; `Evaluator`; units; the operator registry |
+| `expression.py` | `Node`, the expression DAG; `Evaluator`; units; the operator registry; `category_indicator`, the `[x = c]` of a categorical column |
 | `_operators.py` | the built-in operators: function, formula, unit rule, domain, constant grid |
 | `scoring.py` | the scorers that rank candidates in the search |
-| `selection.py` | the FDR-controlled selectors, the input test, and the Freedman-Lane test of the conditional re-test (`_ConditionalPermutationSelector`) |
+| `selection.py` | the FDR-controlled selectors, the input tests (`_InputPermutationTest` for `input_test=True`, `_equation_input_test` for `"equation"`), and the Freedman-Lane test of the conditional re-test, studentised with HC3 (`_ConditionalPermutationSelector`) |
 | `stability.py` | `stability_report`: refits on many splits and counts the distinct equations |
 | `screen.py` | `screen_equation` and `EquationScreen`: the terms of another tool's equation tested on rows it did not see, with the screen's permutation test and an optional input test |
 | `_compat.py` | differences between scikit-learn versions |
@@ -181,7 +184,8 @@ estimators' API and prediction, `tests/test_screening.py` for the screen
 inside a fit, `tests/test_parsimony.py` for the forward step, the re-test and
 what the guarantee covers, `tests/test_rendering.py` for the renderings,
 `tests/test_sign.py` for the sign operators, `tests/test_trig.py` for `sin`,
-`cos` and `angle_columns`, `tests/test_screen_equation.py`
+`cos` and `angle_columns`, `tests/test_categorical.py` for
+`categorical_columns`, `tests/test_screen_equation.py`
 for `screen_equation`, and one file each for `expression`, `parametric`,
 `scoring`, `search`, `selection`, `stability` and `_compat`. ruff
 (`pyproject.toml`) limits the complexity and the number of statements of a
