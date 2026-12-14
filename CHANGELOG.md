@@ -4,7 +4,15 @@ Notable changes to `beamfeat`. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-14
+
+Two settings, off by default: `categorical_columns`, for columns that hold
+category codes, and `input_test="equation"`, which tests the columns of a
+whole regression equation. An input column used as a denominator now needs
+two mean gaps from zero, which finds Kepler's law in a small sample again,
+and the conditional re-test is studentised. The default fit gives 0.8.3's on
+1,428 of the 1,430 items of `benchmarks/release_comparison/`, at 1.02 times
+its time and the same memory.
 
 ### Added
 
