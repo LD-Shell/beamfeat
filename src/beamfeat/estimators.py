@@ -235,7 +235,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             and close to exact rather than exact on a finite sample, except
             for a single term, where the test permutes the target itself and
             is exact when the target is independent of it. Releases before
-            0.8.4 used the partial correlation, whose p-values come out too
+            0.9.0 used the partial correlation, whose p-values come out too
             small when the variance of the errors depends on a term. If the
             re-test rejects no null, the screened set is
             returned, which carries the screen's marginal guarantee only.

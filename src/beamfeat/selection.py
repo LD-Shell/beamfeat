@@ -687,7 +687,7 @@ class _ConditionalPermutationSelector(PermutationSelector):
     standard error (MacKinnon & White, 1985): each row's squared residual is
     weighted by ``1 / (1 - h)**2``, ``h`` the row's leverage, so the standard
     error stays consistent when the variance of the errors changes from row
-    to row. Releases before 0.8.4 used the partial correlation of the
+    to row. Releases before 0.9.0 used the partial correlation of the
     feature with the target, whose standard error assumes a constant
     variance.
 

@@ -870,7 +870,7 @@ class TestConditionalPermutation:
 
     def test_holds_its_level_when_the_error_variance_follows_a_term(self):
         """A null term whose values set the spread of the errors is rejected at
-        about the level. The partial correlation that releases before 0.8.4
+        about the level. The partial correlation that releases before 0.9.0
         used rejected it in 0.24 of these draws."""
         q, draws, n = 0.1, 300, 150
         raw = 0
