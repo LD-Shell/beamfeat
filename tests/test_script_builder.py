@@ -251,6 +251,23 @@ def test_a_script_with_no_option_chosen_sets_none(data):
 
 
 @needs_node
+def test_the_whole_equation_tested_is_offered_for_regression_only():
+    results = _write([{"task": task, "priority": "equation"} for task in TASKS])
+    # It needs the forward step, so the advanced level's parsimony=None is not offered with it.
+    (whole,) = _write([{"task": "regression", "priority": "equation", "level": "advanced", "params": {"parsimony": None}}])
+    assert "parsimony" not in whole["state"]["params"] and "parsimony=None" not in whole["script"]
+    for result in results:
+        task = result["state"]["task"]
+        if task == "regression":
+            assert result["state"]["priority"] == "equation"
+            assert ["input_test", "equation"] in result["settings"]
+            assert 'input_test="equation"' in result["script"]
+        else:
+            assert result["state"]["priority"] != "equation"
+            assert 'input_test="equation"' not in result["script"]
+
+
+@needs_node
 def test_each_option_chosen_is_written_and_only_at_the_advanced_level(data):
     states = []
     for task in TASKS:
@@ -372,7 +389,7 @@ def _random_states(count, seed=0):
     generator = random.Random(seed)
     has = ["missing", "categorical", "angles", "units", "tall", "ordered"]
     outputs = ["heldout", "sizes", "latex", "sympy", "table", "stability", "save"]
-    priorities = ["prediction", "short", "tested", "both", "terms", "columns"]
+    priorities = ["prediction", "short", "tested", "equation", "both", "terms", "columns"]
     states = []
     for _ in range(count):
         params = {}

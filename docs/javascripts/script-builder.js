@@ -15,12 +15,12 @@
   const KINDS = ["number", "class"];
   const DATA = ["csv", "excel", "dataframe", "numpy"];
   const PRIORITIES = {
-    model: ["prediction", "short", "tested", "both"],
+    model: ["prediction", "short", "tested", "equation", "both"],
     screen: ["terms", "columns"],
   };
   // The nearest choice when the task changes between fitting and screening.
   const PRIORITY_SWAP = {
-    prediction: "terms", short: "terms", tested: "columns", both: "columns",
+    prediction: "terms", short: "terms", tested: "columns", equation: "columns", both: "columns",
     terms: "prediction", columns: "tested",
   };
   const OUTPUTS = {
@@ -91,7 +91,9 @@
 
   function choices(name, state, data) {
     const control = data.parameters[name].control;
-    const hidden = targetKind(state) === "class" ? control.number_only || [] : [];
+    const hidden = targetKind(state) === "class" ? [...(control.number_only || [])] : [];
+    // input_test="equation" tests the equation the forward step chooses, so it needs one.
+    if (name === "parsimony" && state.priority === "equation") hidden.push(null);
     return control.choices.filter((choice) => !hidden.includes(choice));
   }
 
@@ -146,6 +148,8 @@
       const swapped = PRIORITY_SWAP[state.priority];
       state.priority = PRIORITIES[group].includes(swapped) ? swapped : PRIORITIES[group][0];
     }
+    // input_test="equation" is for regression only.
+    if (state.priority === "equation" && state.task !== "regression") state.priority = "tested";
     for (const field of TEXT_FIELDS) {
       if (typeof given[field] !== "string") state[field] = example(field, state.data, data);
     }
@@ -210,6 +214,7 @@
         chosen.parsimony_alpha = linked("parsimony_alpha", state, data);
       }
       if (state.priority === "tested" || state.priority === "both") chosen.input_test = true;
+      if (state.priority === "equation") chosen.input_test = "equation";
       if (has("units")) {
         const units = parseUnits(state.units);
         if (units.length) chosen.units = { dict: units };
@@ -1138,7 +1143,8 @@
     const priorityField = form.lastChild;
     const prioritySelect = priorityField.querySelector("select");
     for (const option of prioritySelect.options) {
-      when(option, (current) => PRIORITIES[current.task === "screen" ? "screen" : "model"].includes(option.value));
+      when(option, (current) => PRIORITIES[current.task === "screen" ? "screen" : "model"].includes(option.value)
+        && (option.value !== "equation" || current.task === "regression"));
     }
     priorityField.append(parameterControl("parsimony_alpha", (current) => current.level === "advanced"
       && current.task !== "screen" && (current.priority === "short" || current.priority === "both")));

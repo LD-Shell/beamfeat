@@ -147,6 +147,9 @@ Notable changes to `beamfeat`. Format follows
   0.9.0 needs its own release to reproduce. The data guide gives the
   half-width limit and the input-column margin; the settings page gives
   `categorical_columns` and `input_test="equation"`.
+- The Build your script page offers `input_test="equation"` for regression
+  ("Every column of the equation tested"), without `parsimony=None` beside
+  it, which that test refuses.
 - The benchmarks page runs the release comparison through 0.9.0, with a
   bullet each for the re-test's level and for new rows beyond the training
   data, and gives tecator's second-derivative fits under the new margin.

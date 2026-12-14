@@ -163,6 +163,11 @@
         "help": "input_test=True also tests each column inside each formula and drops a formula when the test fails to reject that column's null. It takes 2 to 7 times as long.",
         "link": "settings/#every-column-tested-input_testtrue"
       },
+      "equation": {
+        "label": "Every column of the equation tested (regression)",
+        "help": "input_test=\"equation\" tests each column of the equation the forward step chooses, given the rest of it, and drops a term when the test fails to reject a column's null. Fewer false terms than input_test=True, in about twice the default's time; on small data it can cost accuracy.",
+        "link": "settings/#the-whole-equation-tested-input_testequation"
+      },
       "both": {
         "label": "A short equation, every column tested",
         "help": "parsimony_alpha=0.05 and input_test=True together. No more accurate than the short equation alone, and as slow as the column test.",
@@ -422,7 +427,7 @@
   "left_out": {
     "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
     "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
-    "categorical_columns": "The script encodes category columns as one column per category before the fit (Your data has: Text or category columns).",
+    "categorical_columns": "Names columns of whole-number category codes, which the search also tries as indicators [x = c]. The script instead encodes text category columns as one column per category before the fit (Your data has: Text or category columns).",
     "feature_names": "The script passes a DataFrame, or arrays whose columns are named x0, x1, and so on."
   },
   "examples": {
