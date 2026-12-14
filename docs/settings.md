@@ -56,82 +56,63 @@ product.
 ## The default: the best prediction
 
 `BeamFeatRegressor()` adds certified formulas to the equation while each adds
-at least 0.001 to R² (`parsimony_tol`). That is the right rule for prediction,
-and on a target with little noise the equation is short anyway. On a noisy
-target, though, the best of the many remaining formulas clears 0.001 by
-fitting noise alone, so the equation grows terms that each add a little.
-On `y = x0/x1` among ten unrelated columns, with noise as large as the signal,
-the default printed a median of 9.5 terms, and 78 of its 92 terms over ten
-fits read an unrelated column.
+at least 0.001 to R² (`parsimony_tol`). That is the right rule for
+prediction, and on a target with little noise the equation is short anyway.
+On a noisy target, though, the next formula can clear 0.001 by fitting noise,
+so the equation grows extra terms: on `y = x0/x1` among ten unrelated
+columns, with noise as large as the signal, the default printed a median of
+9.5 terms.
 
-Keep the default when prediction comes first, and read its equation with
+Keep it when prediction comes first, and read its equation with
 [`equations()`](guide/reading-a-fit.md#the-equation-at-every-size), which
 shows how much each term adds. When `parsimony_alpha=0.05` would print fewer
-terms, `equation()` ends with a note saying how many, and the R² of both
-equations on the selection rows; `equations()` marks that line `a`.
+terms, `equation()` ends with a note saying so.
 
 ## A short equation: `parsimony_alpha=0.05`
 
 The forward step also stops at the first term whose gain fails to reject the
-null that chance reaches it: the null distribution is the best gain the
-remaining formulas reach against noise. On the noisy `x0/x1` above it printed
-the one true term in every fit, and its predictions were closer to the true
-function than the default's (R² 0.998 against 0.981).
+null that chance reaches it. On the noisy `x0/x1` above it printed the one
+true term in every fit.
 
-Use it for an equation to read or report, or to look for a law. Real targets
-tend to carry many modest effects, each adding little, so the step stops
-after a few terms (one to five on 10 of 12 real datasets) and costs some
-accuracy: held-out score fell on 9 of the 12, by 0.01 to 0.07, and rose a
-little on eyedata, where the default fits 31 terms to 84 training rows. It
-is a stopping rule, not a guarantee on the terms it keeps. [A short equation](guide/printed-equation.md#a-short-equation-parsimony_alpha)
-has the details.
+- **Use it** for an equation to read or report, or to look for a law.
+- **Cost:** some accuracy on real data, whose targets carry many small
+  effects; held-out score fell on 9 of 12 real datasets.
+- It is a stopping rule, not a guarantee on the terms it keeps.
+  [A short equation](guide/printed-equation.md#a-short-equation-parsimony_alpha)
+  has the details.
 
 ## Every column tested: `input_test=True`
 
-The screen tests each formula as a whole, so a formula that attaches an
-unrelated column to a true one, such as `(x0 * x1) / (x0 + x6)` when
-`y = x0 * x1`, is a true discovery. `input_test=True` tests each column
-inside each formula that reads more than one, by permuting that column's
-rows, and drops a certified formula when the test fails to reject the null
-that the column is independent of the target and of the formula's other
-columns.
+The screen tests each formula as a whole, so `(x0 * x1) / (x0 + x6)` is a
+true discovery when `y = x0 * x1`, however unrelated `x6` is.
+`input_test=True` tests each column inside each formula and drops a formula
+when the test fails to reject the null for one of its columns.
 
-Use it when every column in the equation must be shown to matter. It takes
-2.5 to 7 times as long as the default (3.7 times on the real datasets), more
-on more rows, and `n_jobs` threads share the tests. Held-out score stayed
-within 0.005 of the default's on 5 of 12 real datasets and fell on 7, by
-0.04 at most. It does not remove riders built only from the target's own
-columns, as `parsimony_alpha` does, and a junk column correlated with a real
-one is not null in its sense.
-[Every column tested](guide/printed-equation.md#every-column-tested-input_test)
-has the details.
+- **Use it** when every column in the equation must be shown to matter.
+- **Cost:** 2.5 to 7 times the fit time, more on more rows (`n_jobs` threads
+  share the tests); held-out score fell on 7 of 12 real datasets, by 0.04 at
+  most.
+- A junk column correlated with a real one is not null in its sense, and it
+  does not remove riders built only from the target's own columns.
+  [Every column tested](guide/printed-equation.md#every-column-tested-input_test)
+  has the details.
 
 ## The whole equation tested: `input_test="equation"`
 
 For regression, `input_test="equation"` tests each column given the whole
-equation rather than inside one formula: the forward step chooses an
-equation on the search rows, and each column it reads is tested on the
-selection rows by permuting its rows wherever it occurs, with the
-coefficients frozen. A certified formula is dropped when the test fails to
-reject the null for one of its columns. A column that helps only together
-with the other terms is kept, which `input_test=True` can miss.
+equation the forward step chooses, rather than inside one formula, so a
+column that helps only together with the other terms is kept. It needs
+`parsimony="forward"` and selection rows the search did not see.
 
-On the release comparison's data it removed more terms with a column outside
-the law than `input_test=True` (at signal-to-noise 1, 0.03 of the printed
-terms against 0.08, and 0.69 at the default), took about 2 times the
-default's fit time against 4, and kept held-out score within 0.005 of the
-default's on 7 of 11 real regression datasets, raising it on 1 and lowering
-it on 3, by 0.011 at most. It needs `parsimony="forward"` and selection rows
-the search did not see.
-[`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
-has the tables.
-
-It costs most on small data and takes longest on large data. On 138 PMLB
-regression datasets it lowered the held-out R² by more than 0.02 on 20, 16
-of them with under 200 training rows, and raised it by more than 0.02 on
-12; on 10,000 rows a fit took up to 24 times as long, with no gain in
-score. It found every Feynman and Strogatz law the default found
-([`benchmarks/equation_default/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_default)).
+- **Use it** as `input_test=True` above, on regression data with more than
+  a few hundred rows.
+- **Cost:** about twice the fit time; on small data it can lower the score.
+  On 138 PMLB regression datasets it lowered held-out R² by more than 0.02
+  on 20, mostly ones with under 200 training rows, and on 10,000 rows a fit
+  took up to 24 times as long.
+- [`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
+  and [`benchmarks/equation_default/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_default)
+  have the tables.
 
 ## Both
 
@@ -141,86 +122,71 @@ equation whose every column was tested. It is no more accurate than
 
 ## Tall data: `max_search_rows`
 
-The search's time and memory grow with its rows. On a tall table,
-`BeamFeatRegressor(max_search_rows=10_000)` runs the search on 10,000 of its
-rows, drawn at random, and the screen on every selection row as before, so the
-guarantee is unchanged. On 200,000 rows, a search on 10,000 of its 100,000
-rows cut the median fit from 110 to 33 seconds. A product carrying 2% of the
-signal's variance, `x4*x5`, came out as `x4` and `x5` terms in every fit, as
-with the full search, and R² against the signal was 0.002 lower
-(`benchmarks/search_rows/`). Memory fell by a sixth only, since the screen and
-the final fit still see every row. A term weak enough to need every row to
-stand out can be lost.
+`BeamFeatRegressor(max_search_rows=10_000)` runs the search on 10,000 rows
+drawn at random, and the screen on every selection row as before, so the
+guarantee is unchanged.
+
+- **Use it** on tables of many thousands of rows, where the search's time
+  and memory grow with its rows.
+- **Gain:** on 200,000 rows the median fit fell from 110 to 33 seconds, and
+  R² against the signal was 0.002 lower; memory fell by a sixth only.
+- **Cost:** a term weak enough to need every row to stand out can be lost
+  (`benchmarks/search_rows/`).
 
 ## A target that switches: `sign` and `sign_shift`
 
-A target that follows one formula on one side of a threshold and another on
-the other side is outside what products, quotients and smooth transforms
-build. The `sign_shift` operator, off by default, fits `sign(x + a)` with its
-threshold `a`, so that a term such as `x2*sign(x0 - 0.7)` can be built:
+The `sign_shift` operator, off by default, fits `sign(x + a)` with its
+threshold `a`, so a target that follows one formula on each side of a
+threshold, such as `x2*sign(x0 - 0.7)`, can be built:
 
 ```python
 # The default fitted operators and sign_shift.
 BeamFeatRegressor(fitted_ops=("exp_scaled", "pow", "inv_shift", "log_shift", "sign_shift"))
 ```
 
-On `y = s(x0)*x2 + x1`, where `s` is 2 above a threshold on `x0` and -1
-below it, it printed the switch term in all 20 fits and predicted the
-target to R² 0.997 to 0.999, against 0.76 to 0.88 for the default and 0.983
-to 0.996 for gradient-boosted trees; on the main suite's `threshold_step` it
-raised held-out score from 0.841 to 0.999. Where the target does not switch
-it changes little, though it lowered the classifier's accuracy on
-breast_cancer by 0.022. `sign`, listed in `unary_ops`, builds a switch at
-zero only, which `sign_shift` also finds.
+On such a target it predicted to R² 0.997 to 0.999, against 0.76 to 0.88 for
+the default. Elsewhere it changes little, though it lowered the
+classifier's accuracy on breast_cancer by 0.022. `sign`, in `unary_ops`, builds a
+switch at zero only.
 [Switches at a threshold](guide/search.md#switches-at-a-threshold) has the
 details.
 
 ## A law with a weak term: `residual_slots=10`
 
-The search ranks its candidates against the target, so a term much weaker
-than the leading one can be left out of the ranking, as `log(x3)` is from
+The search ranks candidates against the target, so a term much weaker than
+the leading one can be left out, as `log(x3)` is from
 `x0*x1/x2 + 0.5*log(x3)`. `BeamFeatRegressor(residual_slots=10,
-parsimony_alpha=0.05)` adds to the ranking the terms that explain what the
-leading ones leave, and stops the riders they would otherwise bring. On that
-law it printed the exact equation in 33 of 60 fits, the default in none. On
-the comparison's 11 real regression datasets its held-out score was within
-0.005 of `parsimony_alpha` alone on 10, and 0.012 lower on California
-housing.
+parsimony_alpha=0.05)` also ranks the terms that explain what the leading
+ones leave: on that law it printed the exact equation in 33 of 60 fits, the
+default in none. On 10 of 11 real datasets its held-out score was within
+0.005 of `parsimony_alpha` alone.
 [A weak term beside a dominant one](guide/search.md#a-weak-term-beside-a-dominant-one)
 has the details.
 
 ## A law with an angle: `angle_columns`
 
-`sin` and `cos` are off by default. `BeamFeatRegressor(angle_columns=[2])`
-names column 2 as an angle, in radians, and the search tries `sin` and `cos`
-of it and of no other column, so that a law such as `x0*x1*sin(x2)` can be
-built. On 12 laws of the AI Feynman database with an angle, it printed the
-exact law in 27 of 60 fits, where the default printed none; with nothing
-named, every fit is the default's. Listing `sin` and `cos` in `unary_ops`
-applies them to every expression instead, which on real data put them
-around columns that are not angles in radians and lowered held-out score.
-Convert degrees to radians first: a named column with a value beyond 2π
-draws a warning that it is likely in degrees.
-[Angles](guide/search.md#angles) has the details.
+`BeamFeatRegressor(angle_columns=[2])` names column 2 as an angle, in
+radians, and the search tries `sin` and `cos` of it and of no other column,
+so a law such as `x0*x1*sin(x2)` can be built. On 12 AI Feynman laws with an
+angle it printed the exact law in 27 of 60 fits, the default in none. A
+named column with values beyond 2π draws a warning that it is likely in
+degrees. [Angles](guide/search.md#angles) has the details.
 
 ## Category codes: `categorical_columns`
 
-`BeamFeatRegressor(categorical_columns=["subject", "rater"])` names
-columns whose values are category codes. Each also enters the search as one
-indicator `[x = c]` per value, beside the column itself, so a law that jumps
-between groups can be built; `to_sympy` writes an indicator as
-`Piecewise((1, Eq(x, c)), (0, True))`. On the 20 PMLB regression datasets
-with a column PMLB types as categorical, naming exactly those columns raised
-the held-out R² on 7, left it within 0.005 on 9 and lowered it on 4 (10
-splits each): on two sleep-apnea tables of category codes it rose from 0.0
-to 0.86 and 0.88, the default printing no term. On 51 classification
-datasets accuracy rose on 13 and fell on 12, by at most 0.033. The losses
-are on columns PMLB calls categorical that are numeric codes or ratings.
-On a target of pure noise, fits printed a term no more often than the
-default's. The fit takes about 1.8 times as long in regression and 1.25
-times in classification; with nothing named, every fit is the default's.
-[`benchmarks/categorical_columns/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/categorical_columns)
-has the records.
+`BeamFeatRegressor(categorical_columns=["subject", "rater"])` names columns
+whose values are category codes. Each also enters the search as one
+indicator `[x = c]` per value, so a law that jumps between groups can be
+built.
+
+- **Use it** for columns whose numbers are labels: a subject, a site, a
+  rater. Leave ratings and counts as numbers.
+- **Gain:** on two sleep-apnea tables of PMLB, held-out R² rose from 0.0 to
+  0.86 and 0.88; over 20 PMLB regression datasets it rose on 7 and fell on 4.
+- **Cost:** about 1.8 times the fit time in regression, 1.25 in
+  classification.
+- [`benchmarks/categorical_columns/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/categorical_columns)
+  has the records.
 
 ## What was measured
 

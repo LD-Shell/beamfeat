@@ -27,59 +27,24 @@ can fit, inspect and predict with. The method is described in a
 **New in 0.9.0**
 
 - [`categorical_columns`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns)
-  names the columns that hold category codes, and the search also tries one
+  names columns that hold category codes, and the search also tries one
   indicator `[x = c]` per value. On two sleep-apnea tables of PMLB the
   held-out R² rose from 0.0 to 0.86 and 0.88. Off by default.
 - [`input_test="equation"`](https://ld-shell.github.io/beamfeat/settings/#the-whole-equation-tested-input_testequation),
-  for regression, tests each column of the
-  equation the forward step chooses, given the rest of it. Equations with a
-  junk column fell from 27 to 1 of 40 in the release comparison, at a cost:
-  on 138 PMLB datasets, 20 lost more than 0.02 of held-out R², mostly ones
-  with under 200 training rows, and fits on 10,000 rows ran up to 24 times
-  slower. Off by default.
+  for regression, tests each column of the equation given the rest of it.
+  Equations with a junk column fell from 27 to 1 of 40, at a cost in time
+  and, on small data, in score. Off by default.
 - An input column used as a denominator must stay two typical gaps between
-  its values nearest zero away from zero, where 0.8.3 asked for 1% of its
-  range. Kepler's law, `a**1.5`, is found again from 4 rows, and the median
-  R² on PMLB's 13 first-principles datasets rose from 0.961 to 0.976; 130 of
-  138 PMLB black-box datasets moved by less than 0.005.
+  its values nearest zero away from zero, which finds Kepler's law, `a**1.5`,
+  from 4 rows again.
 - The [conditional re-test](https://ld-shell.github.io/beamfeat/guarantees/#parsimony-within-the-screened-set)
-  holds its level when the variance of the errors depends on a term. With
-  three null terms on 150 rows and such errors, it rejected a null in 10.0%
-  of data sets at q = 0.1 with Benjamini–Hochberg, where 0.8.3 did in 16.0%.
+  holds its level when the variance of the errors depends on a term.
 - [`ExtrapolationWarning`](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
   flags a feature that divides by an input column from half a width beyond
-  its training range. On tips it flags a row that a one-term equation
-  predicted at −2.62 for a tip of 1.00.
+  its training range.
 
-**New in 0.8.2**
-
-- [`angle_columns`](https://ld-shell.github.io/beamfeat/guide/search/#angles)
-  names the input columns that are angles, in radians, and the search tries
-  `sin` and `cos` of those columns only. On 12 laws of the AI Feynman
-  database with an angle, such as `r F sin θ`, it printed the exact law in
-  27 of 60 fits, where the default printed none. A named column whose values
-  look like degrees draws a warning. It is off by default, and with nothing
-  named every fit is the default's.
-
-**New in 0.8.0**
-
-- [`screen_equation`](https://ld-shell.github.io/beamfeat/guide/other-tools/)
-  tests the equation another tool reports (PySR, Operon, gplearn, PySINDy
-  and the like) term by term, on rows the tool never saw.
-- `sign_shift`, a fitted `sign(x + a)`, finds targets that switch at a
-  threshold, such as `x2*sign(x0 - 0.7)`: R² 0.997 to 0.999, where the
-  default reaches 0.76 to 0.88 and gradient-boosted trees 0.983 to 0.996.
-- `residual_slots=10`, beside `parsimony_alpha=0.05`, finds a weak term next
-  to a dominant one: it printed `x0*x1/x2 + 0.5*log(x3)` exactly in 33 of 60
-  fits, where the default never printed `log(x3)`.
-- `max_search_rows` runs the search on a sample of the rows: on 200,000 rows,
-  a search on 10,000 of them cut the median fit from 110 to 33 seconds.
-
-The three options are off by default, and the
-[release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)
-measures each against the default.
-[Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) says
-when each one helps.
+The [changelog](https://ld-shell.github.io/beamfeat/changelog/) lists every
+release, with the measurements behind each change.
 
 ## An example: fat content from a spectrum
 
@@ -190,6 +155,12 @@ measurements.
   reject the null for one of its columns, such as `x6` in
   `(x0 * x1) / (x0 + x6)`. For regression, `input_test="equation"` tests
   each column given the whole equation.
+- **Options for particular data.** `angle_columns` for angles,
+  `categorical_columns` for category codes, `sign_shift` for a switch at a
+  threshold, `residual_slots` for a weak term beside a dominant one and
+  `max_search_rows` for tall tables;
+  [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) says
+  when each helps.
 - **Stability.** `stability_report` refits on many splits and shows whether
   the equation is the only good one or one of many.
 - **Another tool's equation, screened.** `screen_equation` tests the equation
