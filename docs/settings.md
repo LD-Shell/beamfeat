@@ -172,6 +172,16 @@ angle it printed the exact law in 27 of 60 fits, the default in none. A
 named column with values beyond 2π draws a warning that it is likely in
 degrees. [Angles](guide/search.md#angles) has the details.
 
+## An unknown frequency
+
+Add `"sin_scaled"` and `"cos_scaled"` to the default `fitted_ops` to try
+`sin(a·x)` and `cos(a·x)`, including on products. On 20 Friedman #1
+splits, median test R² rose from 0.796 to 0.911 and median equation
+length rose from 11 to 15 terms. Use this option when a periodic term
+is plausible. [Fitted frequencies](guide/search.md#fitted-frequencies)
+gives an example and the grid limits.
+[Study and records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/fitted_frequency)
+
 ## Category codes: `categorical_columns`
 
 `BeamFeatRegressor(categorical_columns=["subject", "rater"])` names columns

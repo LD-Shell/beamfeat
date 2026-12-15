@@ -49,8 +49,8 @@ with a DataFrame you can write `{"rho": "kg/m**3"}`.
 The linear model supplies the coefficients outside the expressions. That alone
 cannot write `exp(-x²/2)`, `x^1.5` or `(x0 + x1)/(1 + x0·x1)`, where the
 constant sits inside a nonlinearity, so the estimators also use operators that
-carry one fitted constant each, listed in `fitted_ops`. All but `sign_shift`
-are on by default; `fitted_ops=()` keeps every expression free of constants
+carry one fitted constant each, listed in `fitted_ops`. The first four
+are on by default. `fitted_ops=()` keeps every expression free of constants
 and fits about twice as fast on small data. They are a list of their own:
 restricting `unary_ops` leaves them on, so `unary_ops=()` still allows
 `log(x + a)` unless `fitted_ops=()` too.
@@ -61,6 +61,8 @@ restricting `unary_ops` leaves them on, so `unary_ops=()` still allows
 | `"pow"` | `x^a` | positive, dimensionless |
 | `"inv_shift"` | `1/(x + a)` | any; `a` takes the operand's unit |
 | `"log_shift"` | `log(x + a)` | `x + a` positive, dimensionless |
+| `"sin_scaled"`, off by default | `sin(a·x)` | dimensionless |
+| `"cos_scaled"`, off by default | `cos(a·x)` | dimensionless |
 | `"sign_shift"`, off by default | `sign(x + a)` | any; `a` takes the operand's unit ([Switches at a threshold](#switches-at-a-threshold)) |
 
 ```python
@@ -95,8 +97,7 @@ surrogate that scores well on this range and says nothing about the law.
       then a golden-section refinement. A fit that runs to the edge of its grid
       is discarded, and so is one for which the likelihood-ratio test of the
       snapping step below does not reject the null that the operand on its own
-      fits as well (each operator but `sign_shift` becomes linear in `x` at one
-      end of its range, and `sign_shift` is held to the same test).
+      fits as well.
       Correlation is used whatever the `scorer`; the scorer then ranks the
       result.
     - **Poles.** `inv_shift` and `log_shift` keep their pole away from the
@@ -368,6 +369,33 @@ score from 0.841 to 0.999; on the other datasets of
 `benchmarks/release_comparison/` it moved held-out score little, raising it
 on penguins by 0.025 and lowering the classifier's accuracy on breast_cancer
 by 0.022.
+
+## Fitted frequencies
+
+For a periodic term with an unknown scale, add `sin_scaled` and
+`cos_scaled` to `fitted_ops`. They fit a frequency on the search rows
+for each eligible expression, including products. For example,
+
+```python
+import numpy as np
+from beamfeat import BeamFeatRegressor
+
+X = np.random.default_rng(0).uniform(size=(1000, 5))
+y = np.cos(4.7 * X[:, 0] * X[:, 1])
+ops = BeamFeatRegressor().fitted_ops + ("sin_scaled", "cos_scaled")
+model = BeamFeatRegressor(fitted_ops=ops, random_state=0).fit(X, y)
+print(model.formulas())  # ['cos(4.7*(x0 * x1))']
+```
+
+The grid tries 32 positive frequencies from π/(8M) to 4π/M, where M
+is the largest absolute operand value on the search rows. The search
+refines an interior maximum and discards an endpoint maximum. Negative
+frequencies give the same cosine or reverse the sign of the sine, which
+the linear coefficient can absorb.
+
+The grid fits at most two cycles from zero to M. A large offset or
+outlier can put a frequency out of reach. These operators fit no phase
+shift. For a known angle in radians, use `angle_columns` below.
 
 ## Angles
 

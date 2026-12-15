@@ -56,7 +56,10 @@ on the observed target, such as a cross-validated lasso penalty, would break
 the test unless the tuning were repeated inside every permutation.
 
 **P-values.** The add-one estimator `(1 + #exceedances)/(B + 1)` (Phipson &
-Smyth, 2010), valid in finite samples and never zero. Its floor `1/(B+1)` must
+Smyth, 2010) gives a finite-sample p-value that is never zero. The selector
+counts a permutation as an exceedance when its statistic is at least the
+observed value, allowing a relative tolerance of `1e-12` for numerical
+ties. If all B permutations tie, the p-value is 1. Its floor `1/(B+1)` must
 reach the correction's first threshold, `q/m` for Benjamini–Hochberg and
 `q/(m c(m))` for Benjamini–Yekutieli, so B is raised to twice that bound,
 capped at `max_permutations`. When even the cap cannot meet it, the selector

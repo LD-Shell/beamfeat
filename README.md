@@ -94,9 +94,9 @@ conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, 
 conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
 ```
 
-Python 3.10 or newer, with no upper version pins: the 1,162 tests pass on
-Python 3.10 to 3.15 with the newest releases each supports, and the suite runs
-on the oldest supported stack too.
+Python 3.10 or newer, with no upper version pins. CI tests Python 3.10 to
+3.15 with the newest releases each supports and also checks the oldest
+supported stack.
 [Installation](https://ld-shell.github.io/beamfeat/installation/) lists the
 versions, and how to run the tests or reproduce the benchmarks.
 

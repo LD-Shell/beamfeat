@@ -5,6 +5,19 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
+## [Unreleased]
+
+- `sin_scaled` and `cos_scaled` fit a frequency inside an expression.
+  They are optional. On 20 Friedman #1 splits median test R² rose from
+  0.796 to 0.911, with 15 terms instead of 11 at the median
+  (`benchmarks/fitted_frequency/`).
+- Permutation tests count numerical ties. The permutation screen and
+  forward step use relative variation so small units retain their signal.
+- Estimators validate regularisation before search and restore the previous
+  fitted state if a refit fails.
+- `get_feature_names_out` validates fitted column names and labels array
+  inputs by position.
+
 ## [0.9.0] - 2026-12-14
 
 Two new options, both off by default: `categorical_columns` and

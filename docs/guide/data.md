@@ -17,6 +17,16 @@ y = X[:, 0] * X[:, 1] + rng.normal(0, 0.05, 400)
 model = BeamFeatRegressor(max_depth=2, beam_width=25, random_state=0).fit(X, y)
 ```
 
+## Input names and refitting
+
+`get_feature_names_out()` returns the selected formulas. For an array,
+`model.get_feature_names_out(["mass", "speed"])` labels the two inputs
+by position. For a DataFrame with string column names, the names and
+their order must match the fitted columns.
+
+If fitting raises an exception, the estimator restores its previous
+fitted attributes. A failed first fit leaves it unfitted.
+
 ## Columns that carry no data
 
 A column with no variation cannot be selected: it standardises to zeros, so
@@ -36,10 +46,10 @@ They are ignored and cost nothing, but check whether they are meant to carry
 data.
 ```
 
-Constancy is relative to the column's magnitude, not an absolute floor on the
-spread — a column varying over 0 to 1e-9 has a smaller variance than a stuck
-sensor reading 9.81, and only the second is constant. Use `is_constant` to
-apply the same test when screening a table before fitting.
+The search, permutation screen and forward step assess variation relative
+to magnitude. A target ranging from 0 to 1e-13 still varies. A sensor
+that always reads 9.81 is constant. Use `is_constant` to apply the same
+test before fitting.
 
 A constant with a genuine unit is a different matter: gravity is m/s² whether
 or not it varies, and expressions built from it are unit-checked, so label it.

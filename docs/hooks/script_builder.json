@@ -277,7 +277,7 @@
     },
     "fitted_ops": {
       "group": "search", "label": "Operators with a fitted constant",
-      "help": "exp(a·x), x^a, 1/(x + a) and log(x + a), each with its constant fitted inside the expression; sign_shift fits a switch at a threshold.",
+      "help": "Fit a constant inside exp(a·x), x^a, 1/(x + a) or log(x + a). Optionally fit a threshold with sign_shift or a frequency with sin_scaled or cos_scaled.",
       "link": "guide/search/#constants-inside-expressions",
       "control": {"type": "set"}
     },
