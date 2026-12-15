@@ -4,15 +4,25 @@ description: "beamfeat's measured results: high-dimensional data, tecator agains
 
 # Benchmarks
 
-Every result here comes from a script in the repository and its run records.
-beamfeat's figures are those of 0.9.0 at its defaults unless a result says
-otherwise; the other methods' figures do not depend on beamfeat's release.
-Where the paper (TMLR 2026, release 0.4.2) gives a different figure for
-beamfeat, [Reading the paper today](#reading-the-paper-today) says why.
-Results with a random component carry Monte Carlo error, so read them at the
-precision given.
-[`benchmarks/rerun_0.9.0/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
-lists the runs behind this page's figures.
+**All beamfeat results use the 0.9.0 defaults unless stated otherwise.**
+The [run records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
+document each study. [Reading the paper today](#reading-the-paper-today)
+compares these results with the paper (TMLR 2026, beamfeat 0.4.2).
+
+## When to change the defaults
+
+These comparisons measure prediction, exact formula recovery or fit time.
+See [Choosing a setting](settings.md) for examples and trade-offs.
+
+| option | for | default → option |
+| :-- | :-- | :-- |
+| `sign_shift` in `fitted_ops` | a target that switches at a threshold | held-out R² 0.76–0.88 → 0.997–0.999 |
+| `angle_columns` | angles in radians | adding `sin` and `cos` only for angle columns raised exact recoveries from 0 to 27 in 60 fits across 12 AI Feynman laws |
+| `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables; higher on 7 of 20 PMLB sets, lower on 4 |
+| `residual_slots=10` with `parsimony_alpha=0.05` | a weak logarithmic term beside a dominant product ratio | exact law in 0 → 33 of 60 fits |
+| `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
+| `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
+| `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
 ## High-dimensional data
 
@@ -38,15 +48,11 @@ riboflavin (53 training rows) and eyedata swing widely between splits, by up
 to 0.5 and 1.0 of R². Where the paper's figures differ,
 [Reading the paper today](#reading-the-paper-today) says why.
 
-beamfeat leads where the target is a compact algebraic function of a few
-columns, as on tecator, where ratios of absorbance channels are features that
-threshold splits cannot build. It trails where the signal is spread thinly
-over hundreds of columns, as on ct_slices and ujiindoorloc: ridge keeps every
-column and shrinks it, while a screen with an error-rate guarantee has little
-power to reject the null for features that each carry a small fraction of
-the signal, and leaves them out. It is ahead of both tree ensembles on four
-of the nine datasets: tecator, geomusic, communities and eyedata.
-`fdr_controlled_` was true on all 45 fits.
+On tecator, beamfeat combines absorbance channels into ratios. On ct_slices
+and ujiindoorloc, ridge does better. When hundreds of columns each carry
+little signal, the screening test has low power to detect individual effects.
+beamfeat beats both tree ensembles on four of the
+nine datasets, and `fdr_controlled_` was true on all 45 fits.
 
 In the paper's run, a random forest given the formulas of tecator in place
 of the raw channels went from 0.739 to 0.992 on three of the five splits; on

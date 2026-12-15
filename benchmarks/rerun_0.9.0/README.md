@@ -27,16 +27,18 @@ chemometrics study and the release comparison already had 0.9.0 runs.
 Python 3.12.3, one BLAS thread per process, on a 22-core Linux machine
 shared with other jobs (so the times are not comparable with archived ones).
 
-- The suite, the high-dimensional study, the selector calibration and the
-  parsimony cost: beamfeat 0.9.0 installed from this repository at commit
-  cbeb75f, with numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0, pandas 3.1.2,
-  LightGBM 4.7.0, joblib 1.6.0 and sympy 1.14.0. The high-dimensional study
-  ran one process per group of datasets (`DATASETS=...`), which changes no
-  record.
-- The three settings, the extrapolation study and the stress grid: the
-  release comparison's stack (numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1,
-  pandas 3.1.0, joblib 1.6.0, sympy 1.14.0) with beamfeat 0.9.0 from the same
-  commit, as their own `PROVENANCE.md` files describe.
+All runs used beamfeat 0.9.0 from cbeb75f, scipy 1.18.1, joblib 1.6.0
+and sympy 1.14.0.
+
+| Studies | numpy | scikit-learn | pandas |
+| :-- | :-- | :-- | :-- |
+| Suite, high-dimensional data, three settings, extrapolation and stress grid | 2.5.4 | 1.9.1 | 3.1.0 |
+| Selector calibration and parsimony cost | 2.5.5 | 1.10.0 | 3.1.2 |
+
+The suite used LightGBM 4.7.0. The high-dimensional study ran in four
+groups of datasets (`DATASETS=...`). Rerunning these two studies on the
+release comparison's stack left all reported scores unchanged at the
+precision shown.
 
 ```bash
 cd benchmarks
