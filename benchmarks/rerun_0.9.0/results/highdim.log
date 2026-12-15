@@ -1,0 +1,49 @@
+ct_slices_p384   beamfeat      s0 R2=+0.6943    46.5s n_new=9
+ct_slices_p384   beamfeat      s1 R2=+0.6953    62.5s n_new=12
+ct_slices_p384   beamfeat      s2 R2=+0.6793    53.0s n_new=13
+ct_slices_p384   beamfeat      s3 R2=+0.6996    43.3s n_new=8
+ct_slices_p384   beamfeat      s4 R2=+0.6822    37.5s n_new=11
+wrote results/part1.json
+ujiindoorloc_p520 beamfeat      s0 R2=+0.7922    81.5s n_new=13
+ujiindoorloc_p520 beamfeat      s1 R2=+0.8247    67.5s n_new=18
+ujiindoorloc_p520 beamfeat      s2 R2=+0.8190    48.0s n_new=17
+ujiindoorloc_p520 beamfeat      s3 R2=+0.8401    55.8s n_new=26
+ujiindoorloc_p520 beamfeat      s4 R2=+0.8057    47.0s n_new=19
+wrote results/part2.json
+riboflavin_p4088 beamfeat      s0 R2=+0.4061    21.2s n_new=20
+riboflavin_p4088 beamfeat      s1 R2=+0.4025    21.4s n_new=21
+riboflavin_p4088 beamfeat      s2 R2=+0.6096    23.2s n_new=20
+riboflavin_p4088 beamfeat      s3 R2=+0.4017    17.1s n_new=24
+riboflavin_p4088 beamfeat      s4 R2=+0.1243    25.4s n_new=17
+blogfeedback_p280 beamfeat      s0 R2=+0.5831    36.8s n_new=8
+blogfeedback_p280 beamfeat      s1 R2=+0.5129    31.0s n_new=21
+blogfeedback_p280 beamfeat      s2 R2=+0.3570    34.3s n_new=32
+blogfeedback_p280 beamfeat      s3 R2=+0.5970    37.7s n_new=23
+blogfeedback_p280 beamfeat      s4 R2=+0.5962    31.3s n_new=18
+wrote results/part3.json
+communities_p100 beamfeat      s0 R2=+0.6542     9.4s n_new=8
+communities_p100 beamfeat      s1 R2=+0.6009     6.7s n_new=15
+communities_p100 beamfeat      s2 R2=+0.6492     8.7s n_new=8
+communities_p100 beamfeat      s3 R2=+0.6472     8.2s n_new=17
+communities_p100 beamfeat      s4 R2=+0.6520    10.7s n_new=10
+superconduct_p81 beamfeat      s0 R2=+0.7418    11.7s n_new=18
+superconduct_p81 beamfeat      s1 R2=+0.7392    20.5s n_new=18
+superconduct_p81 beamfeat      s2 R2=+0.7359    17.3s n_new=15
+superconduct_p81 beamfeat      s3 R2=+0.7326     8.2s n_new=20
+superconduct_p81 beamfeat      s4 R2=+0.7346    14.3s n_new=17
+tecator_p100     beamfeat      s0 R2=+0.9931    10.7s n_new=3
+tecator_p100     beamfeat      s1 R2=+0.9912    10.2s n_new=4
+tecator_p100     beamfeat      s2 R2=+0.9867    10.9s n_new=3
+tecator_p100     beamfeat      s3 R2=+0.9881     8.8s n_new=3
+tecator_p100     beamfeat      s4 R2=+0.9896     6.7s n_new=3
+eyedata_p200     beamfeat      s0 R2=+0.3909    11.0s n_new=42
+eyedata_p200     beamfeat      s1 R2=+0.4631     7.8s n_new=35
+eyedata_p200     beamfeat      s2 R2=+0.6964     6.5s n_new=25
+eyedata_p200     beamfeat      s3 R2=-0.2204    10.0s n_new=21
+eyedata_p200     beamfeat      s4 R2=+0.7576     8.2s n_new=38
+geomusic_p117    beamfeat      s0 R2=+0.7873     5.4s n_new=8
+geomusic_p117    beamfeat      s1 R2=+0.8008     6.5s n_new=10
+geomusic_p117    beamfeat      s2 R2=+0.8111     6.5s n_new=12
+geomusic_p117    beamfeat      s3 R2=+0.8317     6.1s n_new=8
+geomusic_p117    beamfeat      s4 R2=+0.8007     5.9s n_new=10
+wrote results/part4.json

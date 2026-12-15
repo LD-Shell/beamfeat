@@ -4,26 +4,15 @@ description: "beamfeat's measured results: high-dimensional data, tecator agains
 
 # Benchmarks
 
-Every result here comes from a script in the repository and its archived
-run, or from the paper (TMLR 2026), which describes release 0.4.2. Results
-with a random component carry Monte Carlo error, so read them at the
+Every result here comes from a script in the repository and its run records.
+beamfeat's figures are those of 0.9.0 at its defaults unless a result says
+otherwise; the other methods' figures do not depend on beamfeat's release.
+Where the paper (TMLR 2026, release 0.4.2) gives a different figure for
+beamfeat, [Reading the paper today](#reading-the-paper-today) says why.
+Results with a random component carry Monte Carlo error, so read them at the
 precision given.
-
-Most archived runs were made before 0.6.0 and 0.7.0 changed the search's
-defaults: constants inside expressions (`fitted_ops`), magnitude slots and
-the guard against quotients whose denominator comes near zero. Unless a
-result says otherwise, it was measured without them. Rerun at the current
-defaults, the formula-recovery suites recover the same formulas, the
-end-to-end calibration gives the same result, and Friedman #1 rises from
-0.745 to 0.770. Seven studies were also rerun on 0.8.3 with the options of
-their archived runs
-([`benchmarks/rerun_0.8.3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.8.3)):
-most figures held within their standard errors, and where one moved, the
-page that quotes it gives 0.8.3's. To reproduce an archived run exactly,
-install the release
-that made it ([Installation](installation.md#reproduce-the-benchmarks)).
-Where the paper's own numbers have moved,
-[Reading the paper today](#reading-the-paper-today) says why.
+[`benchmarks/rerun_0.9.0/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
+lists the runs behind this page's figures.
 
 ## High-dimensional data
 
@@ -34,37 +23,35 @@ nine datasets with 81 to 4,088 columns, over five random 75/25 splits each
 
 | dataset | columns | ridge | random forest | LightGBM | beamfeat | formulas |
 |---|---:|---:|---:|---:|---:|---:|
-| tecator | 100 | 0.957 | 0.717 | 0.756 | **0.991** | 3.6 |
-| geomusic | 117 | **0.805** | 0.739 | 0.739 | **0.805** | 9.6 |
+| tecator | 100 | 0.957 | 0.717 | 0.756 | **0.990** | 3.2 |
+| geomusic | 117 | 0.805 | 0.739 | 0.739 | **0.806** | 9.6 |
 | communities | 100 | **0.650** | 0.638 | 0.632 | 0.641 | 11.6 |
-| riboflavin | 4,088 | **0.579** | 0.436 | 0.493 | 0.544 † | 17.4 |
-| eyedata | 200 | **0.479** | 0.340 | 0.031 | 0.416 | 34.0 |
-| superconduct | 81 | 0.725 | **0.884** | **0.884** | 0.731 | 16.2 |
-| blogfeedback | 280 | 0.379 | **0.548** | 0.535 | 0.415 | 18.4 |
-| ct_slices | 384 | 0.852 | **0.981** | **0.981** | 0.687 † | 14.0 |
-| ujiindoorloc | 520 | 0.949 | **0.995** | 0.993 | 0.812 † | 20.0 |
+| riboflavin | 4,088 | **0.579** | 0.436 | 0.493 | 0.389 | 20.4 |
+| eyedata | 200 | **0.479** | 0.340 | 0.031 | 0.418 | 32.2 |
+| superconduct | 81 | 0.725 | **0.884** | **0.884** | 0.737 | 17.6 |
+| blogfeedback | 280 | 0.379 | **0.548** | 0.535 | 0.529 | 20.4 |
+| ct_slices | 384 | 0.852 | **0.981** | **0.981** | 0.690 | 10.6 |
+| ujiindoorloc | 520 | 0.949 | **0.995** | 0.993 | 0.816 | 18.6 |
 
 "formulas" is the mean number of terms in beamfeat's fitted equation.
-
-† Corrected since the paper: rerun with 0.5.0, beamfeat's mean R² is 0.340 on
-riboflavin, 0.664 on ct_slices and 0.816 on ujiindoorloc.
+riboflavin (53 training rows) and eyedata swing widely between splits, by up
+to 0.5 and 1.0 of R². Where the paper's figures differ,
+[Reading the paper today](#reading-the-paper-today) says why.
 
 beamfeat leads where the target is a compact algebraic function of a few
 columns, as on tecator, where ratios of absorbance channels are features that
 threshold splits cannot build. It trails where the signal is spread thinly
-over hundreds of columns, as on ct_slices, ujiindoorloc and blogfeedback:
-ridge keeps every column and shrinks it, while a screen with an error-rate
-guarantee has little power to reject the null for features that each carry
-a small fraction of the signal, and leaves them out.
-With the corrections, it is ahead of both tree ensembles on four of the nine
-datasets: tecator, geomusic, communities and eyedata. `fdr_controlled_` was
-true on all 90 beamfeat fits of the archived run (the estimator and the
-transformer).
+over hundreds of columns, as on ct_slices and ujiindoorloc: ridge keeps every
+column and shrinks it, while a screen with an error-rate guarantee has little
+power to reject the null for features that each carry a small fraction of
+the signal, and leaves them out. It is ahead of both tree ensembles on four
+of the nine datasets: tecator, geomusic, communities and eyedata.
+`fdr_controlled_` was true on all 45 fits.
 
-On tecator, a random forest given the formulas in place of the raw channels
-goes from 0.739 to 0.992, on three of the five splits. On the small datasets,
-tree models given the formulas do worse than ridge, which is why ridge is the
-default.
+In the paper's run, a random forest given the formulas of tecator in place
+of the raw channels went from 0.739 to 0.992 on three of the five splits; on
+the small datasets, tree models given the formulas did worse than ridge,
+which is why ridge is the default.
 
 Tecator also shows what a single fit does not. In the paper's stability study,
 thirty fits with different seeds on one partition (the design of
@@ -80,9 +67,9 @@ shows how to run the same check on other data.
 
 On spectra, chemometrics uses partial least squares (PLS) on preprocessed
 spectra, and kernel methods on derivative spectra are among the most
-accurate. [`benchmarks/tecator_chemometrics/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/tecator_chemometrics),
-added after the paper, fits them on the same five splits, each tuned by
-cross-validation on its training rows:
+accurate. [`benchmarks/tecator_chemometrics/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/tecator_chemometrics)
+fits them on the same five splits, each tuned by cross-validation on its
+training rows:
 
 | method | held-out R² | RMSE (% fat) | size |
 | :-- | --: | --: | :-- |
@@ -116,17 +103,12 @@ averaged over five seeds:
 | PLS (raw, SNV, derivative) and ridge | 1.98 to 2.20 | 8.08 to 8.47 | 1.66 to 2.19 |
 
 beamfeat had the lowest errors on E1, though eight samples make that a hint
-rather than a measurement. Releases before 0.7.0 missed E1 badly (RMSE
-47.7) with a ratio whose denominator came near zero beyond the training
-samples; the search now rules such ratios out, and `predict` warns when a
-new row takes a feature far beyond its training range
+rather than a measurement. A search without the guard against quotients
+whose denominator comes near zero had an E1 error of 47.7, through a ratio
+whose denominator neared zero beyond the training samples; the search now
+rules such ratios out, and `predict` warns when a new row takes a feature
+far beyond its training range
 ([New rows beyond the training data](guide/data.md#new-rows-beyond-the-training-data)).
-An input column used as a denominator needs a smaller margin than a
-computed one, which changes beamfeat's fits on second-derivative spectra:
-with the full margin, as in 0.7.0 to 0.8.2, they had test RMSE 0.64, E1 1.74
-and E2 0.43 on this split, and R² 0.996 (RMSE 0.89) on the random splits
-([`benchmarks/denominator_guard/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_guard),
-[`benchmarks/denominator_gaps/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/denominator_gaps)).
 
 ## Selection calibration
 
@@ -134,11 +116,11 @@ and E2 0.43 on this split, and R² 0.996 (RMSE 0.89) on the random splits
   ([`benchmarks/selector_calibration.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/selector_calibration.py)).
   On Gaussian designs over 100 trials, Benjamini–Hochberg realised
   0.046 ± 0.008, 0.084 ± 0.012 and 0.161 ± 0.016 at nominal 0.05/0.10/0.20,
-  against its ceiling of `q·m₀/m` = 0.040/0.080/0.160; Benjamini–Yekutieli,
-  stricter by a harmonic factor, realised 0.013 ± 0.005, 0.018 ± 0.005 and
-  0.046 ± 0.008. Power was 1.00 throughout. The bounds are computed from the
-  design, and the script stops with an error if a bound falls below a
-  realised rate's whole 95% interval.
+  against its ceiling of `q·m₀/m` = 0.040/0.080/0.160, each within one
+  standard error of it; Benjamini–Yekutieli, stricter by a harmonic factor,
+  realised 0.013 ± 0.005, 0.018 ± 0.005 and 0.046 ± 0.008. Power was 1.00
+  throughout. The bounds are computed from the design, and the script stops
+  with an error if a bound falls below a realised rate's whole 95% interval.
 - **End to end**
   ([`benchmarks/calibration_study.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/calibration_study.py)).
   Search plus holdout selection at nominal FDR 0.10, on 500 rows and 6 input
@@ -153,7 +135,7 @@ and E2 0.43 on this split, and R² 0.996 (RMSE 0.89) on the random splits
   discovery proportions of 0.07 and 0.01, both under the nominal 0.10. On
   the same 100 datasets, BY's one selecting trial is among BH's seven, and
   an exact paired test rejects equal rates (p = 0.03). BY, valid under any
-  dependence, is the default. The paper, on 0.4.2, reports 6 and 1.
+  dependence, is the default. The paper reports 6 and 1.
 - **The conditional re-test**
   ([`benchmarks/conditional_hc3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/conditional_hc3)).
   On 138 cells of fixed terms, 2,000 data sets each, at q = 0.1. With three
@@ -173,21 +155,21 @@ under which assumptions.
   ([`benchmarks/run_benchmarks.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/run_benchmarks.py),
   one 70/30 split per dataset). Mean R² over the ten core-suite problems, and recovery of
   the generating columns over the ten synthetic problems that declare them;
-  the two sets differ by one dataset each. beamfeat: mean R² 0.9989, fits of
-  about 0.2 s, 10/10 recovered. autofeat: 0.9970, about 12 s, 8/10. LightGBM
-  0.9798, ridge 0.8442. On the purely linear problem, where feature
-  construction has nothing to add, ridge ties beamfeat.
+  the two sets differ by one dataset each. beamfeat: mean R² 0.9990, fits of
+  about 0.6 s, 10/10 recovered. LightGBM 0.9798, ridge 0.8442; in the paper's
+  run, autofeat 0.9970, at about 12 s a fit, with 8/10 recovered. On the
+  purely linear problem, where feature construction has nothing to add, ridge
+  ties beamfeat.
 - **Feynman equations**
   ([`benchmarks/feynman_panel.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/feynman_panel.py),
-  12 physics laws, 0.1% noise). In the archived run, 10/12 solved at the
-  SRBench criterion, and the exact symbolic form on 8 of the 9 laws that
-  have one. The misses are limits of the search space: a depth-3 rational, a
-  literal constant, depth-4 nesting and the Gaussian's exponential. With
-  constants inside expressions (`fitted_ops`, the default since 0.6.0), the
-  last two are found, the Gaussian as `exp(-0.5*(x0)^2)` and relativistic
-  velocity addition as `(x0 + x1)/((x0*x1) + 1)`: the exact form on 10 of
-  the 11 laws that have one within the depth, still 10/12 solved, at 0.4 s
-  per equation.
+  12 physics laws, 0.1% noise). 10/12 are solved at the SRBench criterion,
+  and the exact form is found for 10 of the 11 laws that have one within the
+  search's depth, at about 0.5 s per equation. Constants inside expressions
+  find the Gaussian as `exp(-0.5*(x0)^2)` and relativistic velocity addition
+  as `(x0 + x1)/((x0*x1) + 1)`. The two misses are limits of the search
+  space: a depth-3 rational (a weighted mean) and depth-4 nesting (a
+  distance). The paper, without constants inside expressions, also solved
+  10, with the exact form on 8 of 9.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
   is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test is
   distribution-free, so heavy tails do not affect its validity.
@@ -196,22 +178,22 @@ under which assumptions.
 
 ![False features returned on the distractor stress suite](https://raw.githubusercontent.com/LD-Shell/beamfeat/main/paper/figures/fig_false_feature_rate.png)
 
-*Signal hidden among ten distractor columns. A false feature is a returned
-formula touching only irrelevant ones; the count is over the five stress
-datasets that declare which columns their formula uses. Regenerate with
-`python`
+*Signal hidden among ten distractor columns, in the paper's run. A false
+feature is a returned formula touching only irrelevant ones; the count is
+over the five stress datasets that declare which columns their formula uses.
+Regenerate with `python`
 [`benchmarks/make_figures.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/make_figures.py),
 which writes six other figures alongside it.*
 
 - **Stress suite** (signal among ten distractor columns). beamfeat's
   false-feature rate, the share of returned formulas that touch only
   irrelevant columns, is 0.000 at noise levels from 5% to 50% of the signal
-  scale and at n as small as 120, with recovery and the guarantee intact
-  throughout. autofeat recovers the formula as often but returns
-  distractor-only features on 2 of the 5 scoreable datasets. The comparison is
-  a count rather than a mean, since a mean over five datasets carries a
-  standard error of about 0.15, and autofeat's output varies between
-  processes.
+  scale and at n as small as 120, with the formula recovered and
+  `fdr_controlled_` true throughout. In the paper's run, autofeat recovers
+  the formula as often but returns distractor-only features on 2 of the 5
+  scoreable datasets. The comparison is a count rather than a mean, since a
+  mean over five datasets carries a standard error of about 0.15, and
+  autofeat's output varies between processes.
 - **OpenFE** on the same suite (its features feeding LightGBM, after shimming
   a removed scikit-learn parameter): a false-feature rate of 0.000 as well,
   but 0/5 formulas recovered and a lower R² on all five. It optimises a tree
@@ -224,43 +206,49 @@ which writes six other figures alongside it.*
 
 ## Real datasets
 
-Seven datasets, numeric columns only. beamfeat leads on mpg (0.864 against
-LightGBM's 0.853) and on tips, where gradient boosting overfits below ridge
-while the FDR screen keeps beamfeat at the top. It ties ridge on diamonds with
-one interpretable feature. It trails LightGBM on penguins, breast cancer and
-California housing (0.700 against 0.843, where the signal is spatial), and
-ridge on diabetes (0.376), where there is no nonlinear structure to find and
-beamfeat adds none.
+Seven datasets, numeric columns only, one 70/30 split each. beamfeat is level
+with LightGBM on mpg (0.855 against 0.853) and on diamonds (0.880 against
+0.877, with two features), and ahead of ridge on both. On tips, gradient
+boosting overfits (0.407) and ridge does best (0.492), with beamfeat between
+(0.472). beamfeat trails LightGBM on penguins (0.760 against 0.795), breast
+cancer (accuracy 0.959 against 0.982) and California housing (0.668 against
+0.843, where the signal is spatial), and ridge on diabetes (0.370 against
+0.402), where there is no nonlinear structure to find. On one split, gaps of
+a hundredth are within the spread between splits.
 
 ## Known limits
 
 - **Piecewise targets** suit trees: on a threshold problem, LightGBM reaches
-  0.998 and beamfeat 0.808. When a tree model beats beamfeat by a wide margin,
-  the signal is likely piecewise rather than algebraic. OpenFE also records
-  0.998 there, but bit-identically to raw LightGBM and from a feature touching
-  only an irrelevant column, so the result belongs to its tree model.
+  0.998 and beamfeat 0.845. When a tree model beats beamfeat by a wide margin,
+  the signal is likely piecewise rather than algebraic. `sign_shift=True`
+  builds the switch itself: over the release comparison's five splits it
+  raises beamfeat's mean from 0.84 to 0.999
+  ([release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)).
+  In the paper's run OpenFE also records 0.998, but bit-identically to raw
+  LightGBM and from a feature touching only an irrelevant column, so the
+  result belongs to its tree model.
 - **Laws whose parts do not correlate with the target**
   ([`benchmarks/search_stress/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/search_stress)).
   With centred inputs, the parts of `x0*x1*x2`, and of `x0*x1` among
-  hundreds of columns, do not correlate with the target, so a search without
-  magnitude slots can drop them before it combines them. Over 50 fits per cell, on
-  inputs uniform on (-1, 1), `x0*x1*x2` is recovered exactly in every fit
-  with 5 columns but in 0.54, 0.18 and 0.10 of them with 20, 100 and 300,
-  and `x0*x1` in 0.32 with 1,000 columns; on shifted inputs the same laws are recovered in every fit.
-  Rerun on 0.8.3, whose guard rules out the reciprocal and the quotients of a
-  centred column, the three shares are 0.76, 0.22 and 0.12.
-  A wider beam does not close the gap. The magnitude slots, on by default
-  for regression, recovered every lost cell but one crowded sum law (0.88),
-  at 1.2 to 1.7 times the fit time, and left the real-data suites and the
-  false-discovery rates essentially unchanged
+  hundreds of columns, do not correlate with the target, so a search that
+  ranks candidates by their score alone drops them before it combines them:
+  with the magnitude slots off, on inputs uniform on (-1, 1), it recovers
+  `x0*x1*x2` in 0.76, 0.22 and 0.12 of fits with 20, 100 and 300 columns.
+  The magnitude slots, on by default for regression, propose such parts
+  anyway. At the defaults, in the grid's 48 cells with up to 1,000 columns,
+  every law is recovered in every fit outside two cells: the sum
+  `x0*x1 + x2` among 300 centred columns on 500 rows, in 0.88 of fits, and
+  `x0*x1` among 300 columns, where one fit printed `exp(0.018*(x0 * x1))`,
+  nearly linear in the product. No fit printed a term built only from
+  unrelated columns
   ([guide](guide/search.md#laws-whose-parts-the-score-cannot-see)).
 - **Friedman #1**
   ([`benchmarks/friedman_decomposition.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/friedman_decomposition.py)).
   Over six draws, a representation oracle reaches 0.960 ± 0.003, a
-  screening-admissible ceiling 0.874 ± 0.006, and the pipeline 0.780 ± 0.013.
+  screening-admissible ceiling 0.874 ± 0.006, and the pipeline 0.798 ± 0.009.
   About 0.086 is lost to what marginal screening cannot see: the centred
   quadratic term is nearly uncorrelated with the target on its own, so a
-  marginal screen has almost no power to reject its null. The other 0.094 is
+  marginal screen has almost no power to reject its null. The other 0.076 is
   lost in the search. The
   [guarantees page](guarantees.md#permutation-selector-default) explains the
   marginal null.
@@ -276,17 +264,15 @@ beamfeat adds none.
 ## Independent comparison
 
 [`benchmarks/independent/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/independent)
-holds a 360-fit study (nine datasets, eight methods, five splits, average ranks
-and a Friedman test) with its harness, pinned environment, data, and a
-notebook that reproduces the analysis. Mean held-out R²: random forest 0.810,
-beamfeat 0.803, LightGBM 0.798, OpenFE 0.736, ridge 0.704, autofeat −1.561
-and featuretools −2.478. The worst of each method's 45 fits: beamfeat 0.355,
-autofeat −103.2 and featuretools −57.3; no beamfeat fit fell below zero.
-beamfeat ran at about 60 times autofeat's speed, and `fdr_controlled_` was
-true on 45 of 45 fits. The featuretools figures come from a harness that
-filled its non-finite test cells with 0; with the training medians, as the
-harness now fills them, they read 0.461 and −12.882 (see
-[Reading the paper today](#reading-the-paper-today)).
+holds the paper's 360-fit study (nine datasets, eight methods, five splits,
+average ranks and a Friedman test) with its harness, pinned environment,
+data, and a notebook that reproduces the analysis. Mean held-out R²: random
+forest 0.810, beamfeat 0.803, LightGBM 0.798, OpenFE 0.736, ridge 0.704,
+featuretools 0.461 and autofeat −1.561. The worst of each method's 45 fits:
+beamfeat 0.355, autofeat −103.2 and featuretools −12.9; no beamfeat fit fell
+below zero. beamfeat ran at about 60 times autofeat's speed, and
+`fdr_controlled_` was true on 45 of 45 fits. On the same splits, the
+current release's mean is 0.804 ([three settings](#three-settings)).
 
 [`PROVENANCE.md`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/independent/PROVENANCE.md)
 records what reproduces and what does not. beamfeat's selections reproduce
@@ -317,8 +303,8 @@ other.
 fits the default, `parsimony_alpha=0.05`, `input_test=True` and both together
 on the same data: a noise sweep on `y = x0/x1` among unrelated columns, the
 release comparison's datasets and splits, and the paper's own studies with
-their own settings. [Choosing a setting](settings.md) summarises it. In
-short, at noise as large as the signal the default printed a median of 9.5
+their own settings. [Choosing a setting](settings.md) summarises it.
+In short, at noise as large as the signal the default printed a median of 9.5
 terms, most of them reading an unrelated column, and `parsimony_alpha`
 printed the one true term in every fit; on the 12 real datasets the default
 had the best mean held-out score (0.692, against 0.672 with
@@ -357,12 +343,9 @@ including scikit-learn's full estimator-conformance checks.
 
 The paper describes release 0.4.2, archived with its run records at
 [10.5281/zenodo.23417132](https://doi.org/10.5281/zenodo.23417132). Some of
-its numbers differ from what current releases give, for three reasons: two
-bugs, figures from runs made under an earlier release, and speed. The
-archived records are kept as they were run. Comparisons added since the
-paper, such as the chemometrics baselines on tecator and the
-[three settings](#three-settings), have folders of their own and change
-none of the paper's numbers.
+its numbers differ from what 0.9.0 gives, for four reasons: two bugs, figures
+from runs made under an earlier release, later changes to the search, and
+speed. The archived records are kept as they were run.
 
 ### Two bugs, fixed in 0.5.0
 
@@ -378,24 +361,23 @@ none of the paper's numbers.
 - **Search.** When `max_candidates_per_depth` bound at depth 1, the first
   round proposed parents in column order, so from about 258 inputs, pairs
   among the last columns were never proposed. The first round now proposes
-  the inputs in order of their score, as documented. Three datasets of the
-  high-dimensional study reach the ceiling. Rerun with 0.5.0, beamfeat's mean
-  R² is 0.340 on riboflavin, 0.664 on ct_slices and 0.816 on ujiindoorloc,
-  against 0.544, 0.687 and 0.812 in the paper; the archived riboflavin run
-  was made with an earlier version, and 0.4.4 gives 0.523 there. With the
-  ceiling raised so that every input is proposed, ct_slices and ujiindoorloc
-  give the new results exactly; the old ones depended on which columns came
-  first in the file. beamfeat now leads both tree ensembles on four of the
-  nine datasets rather than five.
+  the inputs in order of their score, as documented. The paper's
+  high-dimensional figures for riboflavin (0.544), ct_slices (0.687) and
+  ujiindoorloc (0.812) depended on which columns came first in the file, and
+  beamfeat led both tree ensembles on five of the nine datasets there rather
+  than four.
 
 ### Figures from runs made under an earlier release
 
 These are not bugs. The method is the one the paper describes, but the
-release that produced the figure is not the one it names, and the figures
-move little:
+release that produced the figure is not the one it names:
 
-- **riboflavin**, in the high-dimensional study, as noted under the search
-  bug above.
+- **riboflavin**, in the high-dimensional study: the archived run was made
+  with an earlier version, and 0.4.4 gives 0.523 there.
+- **mpg and tips**, in the real-data comparison. The paper says beamfeat
+  leads on both (0.864 on mpg against LightGBM's 0.853), from a run made
+  under 0.2.0. 0.4.2 gives 0.845 on mpg and 0.472 on tips, behind LightGBM's
+  0.853 and ridge's 0.492.
 - **The independent comparison.** Its archived run predates 0.3.0, when the
   internal ridge penalty was fixed at `alpha=1`. Rerun with 0.4.2,
   `beamfeat_ridge` matches 37 of the 45 archived fits to four decimals, with a
@@ -411,13 +393,21 @@ move little:
   That check cannot tell whether the release or the software environment
   causes the difference.
 
+### Later changes to the search
+
+Constants inside expressions, magnitude slots and the guard against
+quotients whose denominator comes near zero came after the paper. They find
+the Gaussian and relativistic velocity addition in the Feynman panel, recover
+laws whose parts do not correlate with the target, raise Friedman #1 from
+the paper's 0.745 to 0.770 on its split, and raise blogfeedback, in the
+high-dimensional study, from the paper's 0.415 to 0.529: with constants
+inside expressions and magnitude slots both off, its first two splits give
+the paper's 0.349 and 0.354 again, and with constants alone 0.583 and 0.463.
+The [changelog](changelog.md) lists every change.
+
 ### Speed and memory
 
-Later releases are faster, so the paper's timings and memory figures
-describe 0.4.2. 0.5.0 runs the high-dimensional study 2 to 28 times faster per
-dataset without changing any feature, p-value or prediction, and a default
-fit on 1000 columns and 600 rows that peaked at 2.6 GB of memory peaks at
-0.35 GB in 0.5.0. Over the eight timing items of the
+The paper's timings and memory figures describe 0.4.2. Over the eight timing
+items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.9.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory. The
-[changelog](changelog.md) lists every change.
+0.9.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory.
