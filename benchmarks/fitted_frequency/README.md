@@ -56,3 +56,76 @@ PYTHONPATH=src python benchmarks/fitted_frequency/friedman.py > friedman.csv
 
 [Product records](results.csv) and [Friedman records](friedman.csv)
 include the formulas for each fit.
+
+## Release comparison
+
+On all 1,430 items, the development defaults printed the same formulas
+as the archived 0.9.0 defaults. Four configurations ran on every item.
+`alpha` sets `parsimony_alpha=0.05`. `frequency` appends both frequency
+operators to `fitted_ops`.
+
+| Setting | Mean score, 12 real datasets | Mean terms | Equations with an irrelevant input, 40 trials | Exact stress recoveries, 180 trials |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 0.692 | 13.58 | 27 | 180 |
+| Alpha | 0.672 | 3.52 | 6 | 180 |
+| Frequency | 0.706 | 14.17 | 25 | 180 |
+| Frequency and alpha | 0.668 | 3.20 | 6 | 180 |
+
+Each real dataset has five splits. The score is accuracy for breast
+cancer and R² for the other eleven. On the first communities split the
+frequency fit had one undefined prediction. All four scores for that
+split use the same 597 of 598 test rows ([counts](common.json)).
+The recorded full-split score is null when undefined.
+
+Eyedata accounts for the mean score gain. Its mean R² rose from 0.321
+to 0.505, with one split moving from 0.016 to 0.817. Across the other
+eleven datasets the mean score fell from 0.726 to 0.724. On the
+12-law Feynman panel, all four settings recovered the exact form in 40
+of 60 fits. The frequency operators remain optional.
+
+The [selector calibration](calibration.txt) is a separate study. At
+nominal FDR 0.10 on 100 Gaussian designs, mean false discovery proportion
+was 0.0183 with BY. Under the global null the full pipeline rejected
+at least one null in 1 of 100 trials with BY and 7 with BH.
+
+### Reproduce the comparison
+
+The [compressed records](comparison.jsonl.gz) contain 5,720 fits.
+Run from the repository root with the release comparison's Python
+3.12.3, NumPy 2.5.4, SciPy 1.18.1, pandas 3.1.0, scikit-learn 1.9.1
+and SymPy 1.14.0. Use the dataset caches of
+[the release comparison](../release_comparison/PROVENANCE.md).
+A search shared across configurations makes the recorded times
+unsuitable for timing comparisons.
+
+```bash
+export PYTHONPATH="$PWD/src" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+d=benchmarks/fitted_frequency
+python "$d/report.py" comparison  # read archived records
+for study in designs stress suite highdim feynman junk; do
+    python "$d/compare.py" "$study"
+done
+python "$d/rescore.py"
+python "$d/report.py" comparison --pack
+python benchmarks/selector_calibration.py
+```
+
+## Frequency limits
+
+[The operand study](bounds.py) isolates frequency fitting on a product
+of two uniform inputs. For each of 20 seeds, a linear model fits the
+cosine and intercept on 1,000 rows and predicts 500 new rows. With no
+frequency candidate it predicts the training mean. The alternative
+grid tries 64 points spanning four cycles across the central 98% of the
+training operand. The table counts fits with test R² above 0.99999.
+
+| Operand and frequency | Current grid | Alternative grid |
+| --- | ---: | ---: |
+| Product, 4.7 | 20 | 20 |
+| Product, 18 | 0 | 20 |
+| Product + 10, 4.7 | 0 | 3 |
+| One training value set to 20, 4.7 | 0 | 19 |
+
+The alternative doubles the grid size and still struggles with an offset.
+It is confined to this experiment. [Per-fit results](bounds.csv) come
+from `PYTHONPATH=src python benchmarks/fitted_frequency/bounds.py`.
