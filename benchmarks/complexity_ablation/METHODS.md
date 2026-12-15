@@ -119,6 +119,18 @@ grammar. The fitted-frequency options are a separate experiment.
   to differences in fitted constants. It measures split and estimator
   seed variation together. The absolute gap in R² measures prediction
   variability between those same two fits.
+- The additional [seed comparison](seeds.py) holds both partitions of
+  36 development splits fixed. It uses the original seed and two more,
+  recomputes the entire fit and reports the standard deviation across
+  the three scores and mean Jaccard index across the three pairs.
+- The [score replay](selection_scores.py) repeats D on the training
+  rows and extracts B and C from the same validation path. It compares
+  the last ordinary prefix, the prefix chosen by C and the subset chosen
+  by D. The replay checks all choices against the original fits.
+  A higher inner score followed by a test loss can arise from selection
+  on a finite sample, a change in coefficients on refit or test noise.
+  The comparison cannot distinguish these causes. These diagnostics
+  were added after nomination and do not affect the decision.
 - Each candidate's null is independence of that feature and the target.
   Global-null FDR is the probability of at least one false rejection.
   The controls report a 95% Wilson interval. On signals, only inputs
