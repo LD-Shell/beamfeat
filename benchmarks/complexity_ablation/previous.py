@@ -25,6 +25,8 @@ def load():
             dataset, split = row["dataset"], row["split"]
             group = row["study"]
             values = {a: (float(row[a]), int(row[a + "_nodes"])) for a in "ABCD"}
+            if "J" in row:
+                values["J"] = float(row["J"]), int(row["J_nodes"])
             if group == "panel":
                 group = "first_principles" if dataset.startswith("first_principles_") else "black_box"
                 for a in PANEL.values():
@@ -35,11 +37,11 @@ def load():
             yield group, dataset, split, values
 
 
-def summarize(rows):
+def summarize(rows, *, by_dataset=False):
     groups = defaultdict(list)
     for study, dataset, split, values in rows:
-        groups[study].append((dataset, split, values))
-    for study, pairs in groups.items():
+        groups[study, dataset if by_dataset else None].append((dataset, split, values))
+    for (study, dataset), pairs in groups.items():
         pairs.sort()
         names = sorted({dataset for dataset, _, _ in pairs})
         assert all(sum(d == name for d, _, _ in pairs) == 5 for name in names)
@@ -52,7 +54,7 @@ def summarize(rows):
             means = delta.reshape(len(names), -1).mean(axis=1)
             lo, hi = np.quantile(means[indices].mean(axis=1), [0.025, 0.975])
             worst = pairs[delta.argmin()]
-            yield dict(
+            result = dict(
                 study=study,
                 contrast=f"{arm}-{reference}",
                 datasets=len(names),
@@ -73,11 +75,18 @@ def summarize(rows):
                 case=worst[0],
                 split=worst[1],
             )
+            if by_dataset:
+                result["dataset"] = dataset
+                for k in ("low", "high", "case", "datasets"):
+                    del result[k]
+            yield result
 
 
 if __name__ == "__main__":
-    results = list(summarize(load()))
-    with (HERE / "previous.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, results[0].keys(), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(results)
+    rows = list(load())
+    for name in ("previous", "datasets"):
+        results = list(summarize(rows, by_dataset=name == "datasets"))
+        with (HERE / f"{name}.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, results[0].keys(), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(results)
