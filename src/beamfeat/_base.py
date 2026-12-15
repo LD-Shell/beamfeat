@@ -1560,9 +1560,23 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
     # -- introspection ------------------------------------------------------ #
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:
-        """Return the formula strings of the constructed features."""
+        """Return formula strings with the fitted input names.
+
+        For array fits, optional names label the inputs in column order.
+        For named inputs, they must match the names and order seen at fit.
+        """
         check_is_fitted(self, ["feature_formulas_"])
-        return np.asarray(self.feature_formulas_, dtype=object)
+        if input_features is None:
+            return np.asarray(self.feature_formulas_, dtype=object)
+        names = np.asarray(input_features, dtype=object)
+        if names.shape != (self.n_features_in_,) or not all(isinstance(name, str) for name in names):
+            raise ValueError(f"input_features must contain {self.n_features_in_} string names in column order")
+        if hasattr(self, "feature_names_in_"):
+            if not np.array_equal(names, self.feature_names_in_):
+                raise ValueError("input_features is not equal to feature_names_in_")
+            return np.asarray(self.feature_formulas_, dtype=object)
+        mapping = {f"x{i}": name for i, name in enumerate(names)}
+        return np.asarray([node._format_name(mapping) for node in self.features_], dtype=object)
 
     def formulas(self) -> list[str]:
         """Return the selected expressions as readable formula strings."""

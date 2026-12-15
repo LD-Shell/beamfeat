@@ -343,15 +343,19 @@ class Node:
     @property
     def name(self) -> str:
         """Human-readable formula for this node."""
+        return self._format_name()
+
+    def _format_name(self, names: Mapping[str, str] | None = None) -> str:
+        """Render with optional input names, substituting only at leaves."""
         if self.is_leaf:
-            return str(self.column)
+            return str(self.column) if names is None else names[str(self.column)]
+        children = [child._format_name(names) for child in self.children]
         spec = OPERATORS.get(self.op)
         if spec is None:  # pragma: no cover - defensive
-            child_names = ", ".join(c.name for c in self.children)
-            return f"{self.op}({child_names})"
+            return f"{self.op}({', '.join(children)})"
         if self.const is not None:
-            return spec.formula(*(c.name for c in self.children), self.const)
-        return spec.formula(*(c.name for c in self.children))
+            return spec.formula(*children, self.const)
+        return spec.formula(*children)
 
     @property
     def size(self) -> int:

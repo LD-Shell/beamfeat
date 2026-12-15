@@ -25,7 +25,10 @@ leak.
 from __future__ import annotations
 
 import logging
+import math
+import numbers
 from collections.abc import Sequence
+from functools import wraps
 from typing import Any
 
 import numpy as np
@@ -74,6 +77,30 @@ logger = logging.getLogger(__name__)
 
 
 _UNSET = object()
+
+
+def _preserve_fit_on_error(fit):
+    """Restore the previous fitted attributes if any stage of a fit fails.
+
+    Fit stages assign fresh arrays and models. A shallow snapshot also
+    covers the names and dimensions that validate_data sets before search.
+    """
+
+    @wraps(fit)
+    def guarded(self, *args, **kwargs):
+        previous = vars(self).copy()
+        try:
+            return fit(self, *args, **kwargs)
+        except BaseException:
+            vars(self).clear()
+            vars(self).update(previous)
+            raise
+
+    return guarded
+
+
+def _finite_strength(value: Any) -> bool:
+    return isinstance(value, numbers.Real) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _validate_input(estimator, X, y=_UNSET, **kwargs):
@@ -530,6 +557,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         )
         self.problem_type = problem_type
 
+    @_preserve_fit_on_error
     def fit(self, X, y=None) -> BeamFeatTransformer:
         """Construct and select features from the training data.
 
@@ -566,8 +594,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         alpha: Ridge regularisation strength for the downstream model. The
             default ``"auto"`` selects the strength by efficient leave-one-out
             cross-validation over a logarithmic grid, which stays stable when
-            many correlated features are selected from few rows; pass a float
-            to fix the strength instead.
+            many correlated features are selected from few rows. A fixed
+            strength must be finite and non-negative.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -666,10 +694,14 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         )
         self.alpha = alpha
 
+    @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream model."""
         from sklearn.linear_model import Ridge, RidgeCV
         from sklearn.preprocessing import StandardScaler
+        auto = isinstance(self.alpha, str) and self.alpha == "auto"
+        if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
+            raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=True)
         matrix = self._run_pipeline(X, np.asarray(y, dtype=np.float64), self._input_names(X, X.shape[1]))
 
@@ -684,9 +716,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             return self
 
         self.scaler_ = StandardScaler().fit(matrix)
-        if isinstance(self.alpha, str):
-            if self.alpha != "auto":
-                raise ValueError(f"alpha must be a float or 'auto', got {self.alpha!r}")
+        if auto:
             # Leave-one-out cross-validation over a wide grid: deterministic,
             # and safe when many correlated features are selected at small n,
             # where any fixed strength is either too weak or too strong.
@@ -831,7 +861,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
     """Constructs features, then fits a logistic model on them.
 
     Args:
-        C: Inverse regularisation strength for the downstream model.
+        C: Positive finite inverse regularisation strength for the downstream model.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -931,9 +961,12 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         )
         self.C = C
 
+    @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream classifier."""
         from sklearn.preprocessing import StandardScaler
+        if not _finite_strength(self.C) or self.C <= 0:
+            raise ValueError(f"C must be a positive finite number, got {self.C!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=False)
         check_classification_targets(y)
         self.classes_ = np.unique(y)
