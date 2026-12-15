@@ -126,8 +126,7 @@ _LR_CRITICAL = (SNAP_LR, 13.82, 16.27, 18.47, 20.52, 22.46, 24.32, 26.12)
 
 DEFAULT_UNARY = ("log", "sqrt", "reciprocal", "square", "abs")
 DEFAULT_BINARY = ("mul", "div", "add", "sub")
-# The estimators' default fitted_ops: every built-in parametric operator but
-# sign_shift, which is opt-in. BeamSearch itself defaults to none.
+# The estimators leave switches and fitted frequencies off by default.
 DEFAULT_FITTED = ("exp_scaled", "pow", "inv_shift", "log_shift")
 # Applied to the input columns named in angle_columns, and to no other
 # expression unless unary_ops lists them too.
@@ -393,7 +392,8 @@ class BeamSearch:
         fitted_ops: Parametric operators whose constant is fitted to the
             data, from ``"exp_scaled"`` (``exp(a*x)``), ``"pow"`` (``x^a``,
             for positive ``x``), ``"inv_shift"`` (``1/(x + a)``),
-            ``"log_shift"`` (``log(x + a)``) and ``"sign_shift"``
+            ``"log_shift"`` (``log(x + a)``), ``"sin_scaled"`` (``sin(a*x)``),
+            ``"cos_scaled"`` (``cos(a*x)``) and ``"sign_shift"``
             (``sign(x + a)``, the threshold between the operand's 5% and 95%
             quantiles). Empty by default, which leaves
             every expression free of constants. At each depth, each operator

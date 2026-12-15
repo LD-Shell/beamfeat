@@ -201,6 +201,9 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             ``"log_shift"`` (``log(x + a)``). All four by default; ``()``
             keeps every expression free of constants, as the default did
             before 0.6.0, and fits about twice as fast on small data.
+            Optionally add ``"sin_scaled"`` or ``"cos_scaled"`` to fit
+            ``sin(a*x)`` or ``cos(a*x)``. The positive frequency grid spans
+            1/16 to 2 cycles at the largest absolute operand value.
             ``"sign_shift"`` (``sign(x + a)``, its threshold between the
             operand's 5% and 95% quantiles) is off by default; it adds
             switches away from zero, such as ``x2*sign(x0 - 0.7)``. The

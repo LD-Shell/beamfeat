@@ -873,6 +873,8 @@ def _sympy_builders() -> dict[str, Callable[..., Any]]:
         "exp": sympy.exp,
         "sin": sympy.sin,
         "cos": sympy.cos,
+        "sin_scaled": lambda x, a: sympy.sin(a * x),
+        "cos_scaled": lambda x, a: sympy.cos(a * x),
         "exp_scaled": lambda x, a: sympy.exp(a * x),
         "pow": lambda x, a: x**a,
         "inv_shift": lambda x, a: 1 / (x + a),
@@ -1002,6 +1004,8 @@ def transform(op: str, child: Node, const: float | None = None) -> Node:
 # operand itself (None). The rewrites follow the rule in `transform`: the
 # plain form is defined wherever the parametric one is, and equal there.
 _PLAIN_FORMS: dict[tuple[str, float], str | None] = {
+    ("sin_scaled", 1.0): "sin",
+    ("cos_scaled", 1.0): "cos",
     ("exp_scaled", 1.0): "exp",
     ("pow", 1.0): None,
     ("pow", 2.0): "square",
@@ -1014,7 +1018,9 @@ _PLAIN_FORMS: dict[tuple[str, float], str | None] = {
 }
 
 # Constants at which a built-in parametric operator is constant in its operand.
-_DEGENERATE: frozenset[tuple[str, float]] = frozenset({("exp_scaled", 0.0), ("pow", 0.0)})
+_DEGENERATE: frozenset[tuple[str, float]] = frozenset(
+    {("exp_scaled", 0.0), ("pow", 0.0), ("sin_scaled", 0.0), ("cos_scaled", 0.0)}
+)
 
 
 def _transform_parametric(spec: OperatorSpec, child: Node, const: float) -> Node:

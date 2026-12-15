@@ -102,8 +102,7 @@ class TestConstantFreeNodesUnchanged:
             transform("log", leaf("a"), const=1.0)
 
     def test_parametric_operators_are_registered(self):
-        # sign_shift is registered but off by default.
-        assert parametric_operators() == sorted((*FITTED, "sign_shift"))
+        assert parametric_operators() == sorted((*FITTED, "sign_shift", "sin_scaled", "cos_scaled"))
         assert not any(OPERATORS[name].parametric for name in ("log", "exp", "add", "square"))
 
     def test_parametric_operator_must_be_unary(self):
@@ -529,7 +528,7 @@ class TestNegativePowers:
 
 class TestSearch:
     def test_unknown_fitted_op_lists_the_available_ones(self):
-        with pytest.raises(ValueError, match=r"unknown fitted operator\(s\): \['exp'\]; available: \['exp_scaled'"):
+        with pytest.raises(ValueError, match=r"unknown fitted operator\(s\): \['exp'\]; available: \['cos_scaled', 'exp_scaled'"):
             BeamSearch(fitted_ops=("exp",))
 
     def test_parametric_op_refused_as_plain_unary(self):
@@ -880,3 +879,20 @@ class TestNullTargets:
             model = BeamFeatRegressor(random_state=seed, fitted_ops=FITTED).fit(X, y)
             hits += model.selection_result_.n_selected > 0
         assert hits == 0
+
+
+@pytest.mark.parametrize("op", ["sin", "cos"])
+def test_fitted_frequency(op, rng):
+    spec = OPERATORS[op + "_scaled"]
+    x = rng.uniform(-1, 1, 500)
+    y = getattr(np, op)(np.pi * x)
+    fit = fit_constants(spec, x, _standardised(y))[0]
+    assert fit.value == pytest.approx(np.pi, abs=0.001)
+    assert spec.constant_grid(np.zeros(10)) == []
+    assert spec.name not in DEFAULT_FITTED
+    node = transform(spec.name, leaf("x"), const=fit.value)
+    assert transform(spec.name, leaf("x"), const=1.0) == transform(op, leaf("x"))
+    pytest.importorskip("sympy")
+    expr = node.to_sympy()
+    symbol, = expr.free_symbols
+    assert float(expr.subs(symbol, 0.2)) == pytest.approx(getattr(np, op)(fit.value * 0.2))
