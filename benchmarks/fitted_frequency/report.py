@@ -91,28 +91,39 @@ def comparison(pack):
         print("12 real datasets", mean(r["score"] for r in panel), mean(r["printed"] for r in panel))
 
 
+def check_split(r):
+    """Check the recorded choices independently of the runner and test scores."""
+    grids = {"base": list(range(6)), "frequency": list(range(8)), "probe": [*range(6), 8, 9]}
+    folds = r["folds"]
+    assert len(folds) == (2 if r["dataset"] == "first_principles_kepler" else 3)
+    assert all(len(f) == 10 for f in folds)
+    assert all(math.isfinite(c["r2"]) and c["size"] >= 0 for f in folds for c in f)
+    assert set(r["choices"]) == set(grids) | {g + "_1se" for g in grids}
+    for grid, indices in grids.items():
+        scores = {i: [f[i]["r2"] for f in folds] for i in indices}
+        avg = {i: mean(scores[i]) for i in indices}
+        best = r["choices"][grid]
+        assert best == max(indices, key=avg.get)
+        cutoff = avg[best] - stdev(scores[best]) / math.sqrt(len(folds))
+        eligible = [i for i in indices if avg[i] >= cutoff]
+        sizes = {i: sum(f[i]["size"] for f in folds) for i in eligible}
+        assert r["choices"][grid + "_1se"] == min(eligible, key=lambda i: (sizes[i], -avg[i]))
+    assert set(r["test"]) == {str(i) for i in r["choices"].values()}
+    assert r["test_var"] > 0 and math.isfinite(r["test_var"])
+    for result in r["test"].values():
+        assert result["nodes"] > 0 and result["formula"]
+        assert math.isfinite(result["r2"]) and result["mse"] >= 0
+        assert math.isclose(1 - result["mse"] / r["test_var"], result["r2"], abs_tol=1e-10)
+
+
 def validation(pack):
     rows = records("validation")
     assert len(rows) == len({(r["dataset"], r["seed"]) for r in rows}) == 125
     names = sorted({r["dataset"] for r in rows})
     assert len(names) == 25
-    grids = {"base": list(range(6)), "frequency": list(range(8)), "probe": [*range(6), 8, 9]}
     for r in rows:
         assert r["seed"] in (29910, 4426, 21962, 14423, 28020)
-        assert len(r["folds"]) == 3 and all(len(f) == 10 for f in r["folds"])
-        for grid, indices in grids.items():
-            scores = {i: [fold[i]["r2"] for fold in r["folds"]] for i in indices}
-            avg = {i: mean(scores[i]) for i in indices}
-            best = r["choices"][grid]
-            assert math.isclose(avg[best], max(avg.values()), abs_tol=1e-13)
-            cutoff = avg[best] - stdev(scores[best]) / math.sqrt(3)
-            short = r["choices"][grid + "_1se"]
-            assert avg[short] >= cutoff - 1e-13
-            sizes = {i: sum(f[i]["size"] for f in r["folds"]) for i in indices}
-            assert all(sizes[short] <= sizes[i] for i in indices if avg[i] > cutoff + 1e-13)
-        for result in r["test"].values():
-            assert result["nodes"] > 0 and result["formula"]
-            assert math.isclose(1 - result["mse"] / r["test_var"], result["r2"], abs_tol=1e-10)
+        check_split(r)
     if pack:
         archive("validation", sorted(rows, key=lambda r: (r["dataset"], r["seed"])))
     with (HERE / "validation.csv").open("w", newline="") as f:

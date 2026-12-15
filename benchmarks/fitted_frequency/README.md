@@ -73,6 +73,16 @@ PYTHONPATH=src python "$d/friedman.py" > "$d/friedman.csv"
 [Product records](results.csv) and [Friedman records](friedman.csv)
 include the formulas for each fit.
 
+## Selecting smaller equations
+
+On [125 new splits of 25 datasets](validation.md), the frequency grid
+with the one-standard-error rule reduced median equation size from 99.5
+to 81.5 nodes on the 12 black-box datasets. Median test R² held at
+0.670. On the 13 first-principles datasets median test R² fell from
+0.989 to 0.966. The comparison uses the base grid with the best mean
+validation score as its reference. All three grids and both rules
+use the same splits.
+
 ## Release comparison
 
 On all 1,430 items, the development defaults printed the same formulas
