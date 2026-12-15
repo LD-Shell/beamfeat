@@ -44,7 +44,7 @@ can fit, inspect and predict with. The method is described in a
   its training range.
 
 The [changelog](https://ld-shell.github.io/beamfeat/changelog/) lists every
-release, with the measurements behind each change.
+release, with the headline measurement behind each change.
 
 ## An example: fat content from a spectrum
 
