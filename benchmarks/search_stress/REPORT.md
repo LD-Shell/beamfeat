@@ -309,6 +309,37 @@ a false feature was screened. On the planted centred design, `sin` and `cos`
 on every expression added a false feature in one fit of 200, and the false
 discovery rate went from 0.005 to 0.004.
 
+## `fitted_ops`
+
+The four fitted operators are on by default. `null.py` ran its four null
+designs, 200 paired replicates each, at the default and with
+`fitted_ops=()` (`results/fitted_ops/`). The share of fits with a screened
+feature was the same with and without them: 0.020, 0.020, 0.015 and 0.020
+on the shifted, centred, Gaussian and wide designs, and no pair differed in
+whether a false feature was screened.
+
+## `categorical_columns` (0.9.0)
+
+`categorical_columns` adds one indicator `[x = c]` per value of each named
+column to the search. `categorical_null.py` fits five designs of 300 rows and
+8 columns, with category codes in x0 and x1, at the default and with
+`categorical_columns=[0, 1]`, 200 paired replicates each
+(`results/categorical/`). An indicator counts as its column.
+
+| design | any false feature, default | `categorical_columns=[0, 1]` | discordant (option only / default only) |
+| :-- | --: | --: | :-- |
+| null, x0 6 codes, x1 3, others U(0.5, 3) | 0.010 ± 0.007 | 0.015 ± 0.009 | 2 / 1 |
+| null, the same with others U(-1, 1) | 0.020 ± 0.010 | 0.035 ± 0.013 | 5 / 2 |
+| null, x0 60 codes, others U(-1, 1) | 0.010 ± 0.007 | 0.015 ± 0.009 | 3 / 2 |
+| null, classifier, labels independent of X | 0.010 ± 0.007 | 0.025 ± 0.011 | 3 / 0 |
+| `x2*x3 + 1.5*[x0 = 4]`, others U(0.5, 3) | 0.000 | 0.000 | 0 / 0 |
+
+Every rate is far below the nominal 0.10, so the guarantee holds with the
+option. The option's rates are a little higher on all four null designs:
+13 pairs had a false feature with the option only and 5 at the default
+only, and the exact paired test fails to reject equal rates (p = 0.096). On
+the planted design neither setting screened a false feature.
+
 ## Scope
 
 Three laws, two products and a product beside a visible term, at depth 2
@@ -331,8 +362,8 @@ three invocations that `summary.json` lists with their commits, with
 `timing.md`, the side-by-side times. `results/null/` holds the null study's
 records, one file per design, and its table, `results/residual_slots/`
 the same for `residual_slots=10`, and `results/angles/` for `sin` and `cos`
-and `angle_columns=[0, 1]`; `results/suites/` the suites'
+and `angle_columns=[0, 1]`, `results/categorical/` the categorical study's records and table, and `results/fitted_ops/` the null study with `fitted_ops` off; `results/suites/` the suites'
 outputs for the default, for the option with the row cap and for the first
 run without it, with `suites.md`. Every table can be rebuilt from the
-records: `stress.py --tabulate` and `--compare`, `null.py --tabulate` and
-`suites.py`.
+records: `stress.py --tabulate` and `--compare`, `null.py --tabulate`,
+`categorical_null.py --tabulate` and `suites.py`.

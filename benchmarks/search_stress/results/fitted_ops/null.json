@@ -1,0 +1,122 @@
+{
+ "null_shifted|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.155,
+  "seconds_median": 0.349
+ },
+ "null_shifted|fitted_ops=()": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.155,
+  "seconds_median": 0.243,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_centred|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.045,
+  "seconds_median": 0.326
+ },
+ "null_centred|fitted_ops=()": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.045,
+  "seconds_median": 0.228,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_gauss|default": {
+  "fits": 200,
+  "any_false": [
+   0.015,
+   0.008616625276509296
+  ],
+  "fdr": [
+   0.015,
+   0.008616625276509296
+  ],
+  "screened": 0.095,
+  "seconds_median": 0.315
+ },
+ "null_gauss|fitted_ops=()": {
+  "fits": 200,
+  "any_false": [
+   0.015,
+   0.008616625276509296
+  ],
+  "fdr": [
+   0.015,
+   0.008616625276509296
+  ],
+  "screened": 0.095,
+  "seconds_median": 0.222,
+  "discordant": [
+   0,
+   0
+  ]
+ },
+ "null_wide|default": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.055,
+  "seconds_median": 3.1799999999999997
+ },
+ "null_wide|fitted_ops=()": {
+  "fits": 200,
+  "any_false": [
+   0.02,
+   0.0099243368701167
+  ],
+  "fdr": [
+   0.02,
+   0.0099243368701167
+  ],
+  "screened": 0.055,
+  "seconds_median": 2.98,
+  "discordant": [
+   0,
+   0
+  ]
+ }
+}
