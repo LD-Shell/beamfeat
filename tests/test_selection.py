@@ -1095,3 +1095,16 @@ class TestInputPermutationTest:
             assert gc.collect() == 0
         finally:
             gc.enable()
+
+
+@pytest.mark.parametrize("problem_type", ["regression", "classification"])
+@pytest.mark.parametrize("n", [12, 24, 30])
+def test_all_permutations_tie_on_balanced_binary_feature(problem_type, n):
+    # Moving the sole positive target changes only the sign of the
+    # correlation. Every draw ties for both |r| and eta squared.
+    x = np.repeat([-1.0, 1.0], n // 2)[:, None]
+    y = np.zeros(n)
+    y[n // 2] = 1.0
+    result = PermutationSelector(problem_type=problem_type, random_state=0).select(x, y)
+    np.testing.assert_array_equal(result.p_values, [1.0])
+    np.testing.assert_array_equal(result.q_values, [1.0])
