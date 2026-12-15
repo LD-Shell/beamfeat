@@ -9,7 +9,7 @@ import pytest
 from design import FAMILIES, data, jobs, key
 from experiment import profile_cell
 from methods import ARMS, CAPS, StudyRegressor, _predict_prefixes, cross_fit_cap, fit_arm, settings
-from report import bootstrap, contrast
+from report import bootstrap, contrast, write
 from sklearn.base import clone
 
 from beamfeat import BeamFeatRegressor
@@ -20,6 +20,13 @@ def toy():
     X = rng.uniform(0.6, 1.9, (220, 5))
     y = X[:, 0] * X[:, 1] + 0.4 * X[:, 2] - X[:, 3] + rng.normal(scale=0.5, size=len(X))
     return X, y
+
+
+def test_near_constant_errors_survive_the_report(tmp_path):
+    path = tmp_path / "values.csv"
+    write(path, [{"rmse": 1.3e-16, "r2": 1 - 3e-12}])
+    error, score = map(float, path.read_text().splitlines()[1].split(","))
+    assert error == 1.3e-16 and score < 1
 
 
 def test_stages_and_pairing():

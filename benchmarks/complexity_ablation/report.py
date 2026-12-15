@@ -43,13 +43,18 @@ CONTRASTS = {
 
 
 def write(path, records):
+    def display(value):
+        if not isinstance(value, (float, np.floating)):
+            return value
+        # Do not turn small errors into zero or a near-perfect score into 1.
+        rounded = round(float(value), 9)
+        return value if rounded in (-1, 0, 1) else rounded
+
     with path.open("w", newline="") as f:
         writer = csv.DictWriter(f, records[0].keys(), lineterminator="\n")
         writer.writeheader()
         for row in records:
-            writer.writerow(
-                {k: round(float(v), 9) if isinstance(v, (float, np.floating)) else v for k, v in row.items()}
-            )
+            writer.writerow({k: display(v) for k, v in row.items()})
 
 
 def check(row, job):
