@@ -71,6 +71,9 @@ split 0 at the default, and superconduct split 1 at both settings), where
 the term leaves its range while the column stays far from zero, and flagged
 two superconduct rows whose terms all stayed inside their ranges.
 
+Rerun on 0.9.0 (`results/fits_0.9.0.jsonl.gz`, in the same environment
+with 0.9.0 in place of 0.8.3), `report.py` gives the same table.
+
 ## Rerun
 
 ```bash

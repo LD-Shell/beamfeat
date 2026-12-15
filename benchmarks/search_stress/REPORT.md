@@ -309,6 +309,19 @@ a false feature was screened. On the planted centred design, `sin` and `cos`
 on every expression added a false feature in one fit of 200, and the false
 discovery rate went from 0.005 to 0.004.
 
+## At the current defaults (0.9.0)
+
+The grid above was made before fitted constants and magnitude slots were
+defaults. Its 48 magnitude-slot cells were rerun on 0.9.0 with every option
+at its default, on the same replicates (`results/defaults_0.9.0/`, with
+`compare.md` against `results/magnitude_slots/`). 2,399 of 2,400 fits have
+the same outcome. One fit of `x0*x1` among 300 Gaussian columns, seed 28,
+printed `exp(0.018*(x0 * x1))`, nearly linear in the product (held-out R²
+0.9993), where the slots alone printed `x0*x1`, so that cell reads 0.98
+rather than 1.00. The sum law among 300 centred columns stays at 0.88, and
+no fit printed a term built only from unrelated columns. The times in
+`compare.md` were measured on a machine shared with other jobs.
+
 ## `fitted_ops`
 
 The four fitted operators are on by default. `null.py` ran its four null
@@ -362,7 +375,7 @@ three invocations that `summary.json` lists with their commits, with
 `timing.md`, the side-by-side times. `results/null/` holds the null study's
 records, one file per design, and its table, `results/residual_slots/`
 the same for `residual_slots=10`, and `results/angles/` for `sin` and `cos`
-and `angle_columns=[0, 1]`, `results/categorical/` the categorical study's records and table, and `results/fitted_ops/` the null study with `fitted_ops` off; `results/suites/` the suites'
+and `angle_columns=[0, 1]`, `results/categorical/` the categorical study's records and table, `results/defaults_0.9.0/` the grid at the current defaults, and `results/fitted_ops/` the null study with `fitted_ops` off; `results/suites/` the suites'
 outputs for the default, for the option with the row cap and for the first
 run without it, with `suites.md`. Every table can be rebuilt from the
 records: `stress.py --tabulate` and `--compare`, `null.py --tabulate`,
