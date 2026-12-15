@@ -1,0 +1,15 @@
+study,group,outcome,total,eligible,default,backward,default_only,backward_only
+independent,synthetic,columns_recovered,25,15,15,15,0,0
+suite,synthetic,recovered,90,75,75,75,0,0
+stress,all,exact,180,180,180,180,0,0
+feynman,all,exact,60,45,40,40,0,0
+feynman,all,solved,60,60,50,50,0,0
+junk,all,junk_equation,40,40,27,6,23,2
+designs,null,screen,200,200,2,4,2,4
+designs,null,terms,200,200,2,4,2,4
+designs,planted,true_term,400,400,378,365,25,12
+designs,planted,conditional_false,400,400,338,143,195,0
+designs,planted,marginal_false,400,400,0,0,0,0
+designs,proxy,true_term,400,400,377,348,39,10
+designs,proxy,conditional_false,400,400,343,132,211,0
+designs,proxy,marginal_false,400,400,0,0,0,0
