@@ -1114,3 +1114,16 @@ def test_numerical_tie_tolerance_preserves_small_statistics():
     x = np.linspace(-1.0, 1.0, 100)
     result = PermutationSelector(random_state=0).select((x * 1e-14)[:, None], x)
     assert result.p_values[0] < 0.01
+
+
+def test_permutation_uses_relative_scale_for_each_column_and_target():
+    rng = np.random.default_rng(804)
+    x = rng.normal(size=(300, 3))
+    y = x[:, 0] - x[:, 2] + rng.normal(size=300)
+    selector = PermutationSelector(random_state=8)
+    original = selector.select(x, y)
+    changed = selector.select(x * [1e-14, 1e5, -1e-16], 1e-13 * y)
+    np.testing.assert_array_equal(original.p_values, changed.p_values)
+    np.testing.assert_array_equal(original.selected, changed.selected)
+    np.testing.assert_array_equal(selector.select(x, np.full(300, 1e-13)).p_values, np.ones(3))
+    np.testing.assert_array_equal(selector.select(x, 1e9 + y * 1e-7).p_values, np.ones(3))

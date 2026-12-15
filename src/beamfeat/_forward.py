@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from beamfeat.scoring import is_constant
+
 
 def _project_out(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
     """Remove from ``values`` its component in the span of ``basis``.
@@ -215,7 +217,7 @@ def alpha_stop(
     path :func:`forward_path` returns without a level.
     """
     numeric = _numeric_target(target, classification)
-    if float(np.var(numeric)) < 1e-12:  # pragma: no cover - defensive
+    if is_constant(numeric):  # pragma: no cover - defensive
         return stop
     rng = _chance_stream(random_state)
     for kept in range(1, stop):
@@ -246,7 +248,7 @@ def forward_path(
     """
     numeric = _numeric_target(target, classification)
     total_variance = float(np.var(numeric))
-    if total_variance < 1e-12:  # pragma: no cover - defensive
+    if is_constant(numeric):  # pragma: no cover - defensive
         return list(screened), [float("nan")] * len(screened), len(screened)
 
     rng = None if parsimony_alpha is None else _chance_stream(random_state)
