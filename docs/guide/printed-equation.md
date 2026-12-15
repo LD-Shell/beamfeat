@@ -93,7 +93,8 @@ backward choice can skip a term in the middle of the path.
 The scores in `equation_validation_` are for selection. The chosen
 positions index the forward order from zero. An optional independent
 re-test follows selection. The final model refits on all training rows.
-A smaller subset inherits the guarantee on the screened set. Check
+The guarantee still applies to the screened set. Selecting a smaller
+subset does not automatically control its false discovery rate. Check
 `fdr_scope_` to see whether the returned equation itself is covered.
 
 If a required partition would have fewer than ten rows, the ordinary
@@ -128,6 +129,20 @@ on 12 black-box datasets and from 22 to 16 on 13 first-principles
 datasets. Six black-box datasets and two first-principles datasets lost
 more than 0.005 in median test R². The 0.005 setting limits validation
 loss within a fit. It places no bound on test loss.
+
+The separate study in `benchmarks/complexity_ablation/` held the
+screen fixed when comparing prefix selection and backward elimination.
+On 432 splits from six new laws, deletion reduced the median size from
+35 to 31 nodes and lowered mean test R² by 0.00196. Both methods
+recovered the same 30 reference structures.
+
+If you want fewer terms without setting aside more rows, compare
+`node_penalty=0.0001, beam_penalty=0.002` with the default on training
+folds. On those six laws this combination reduced median size from 69
+to 46.5 nodes with a mean R² loss of 0.00081. It also lost accuracy
+on several real datasets. Check individual folds for large errors,
+especially when a denominator can approach zero. For a more compact
+display of the same fit, use the export below.
 
 ## Factoring the fitted equation
 
