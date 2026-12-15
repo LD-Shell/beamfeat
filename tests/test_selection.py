@@ -1108,3 +1108,9 @@ def test_all_permutations_tie_on_balanced_binary_feature(problem_type, n):
     result = PermutationSelector(problem_type=problem_type, random_state=0).select(x, y)
     np.testing.assert_array_equal(result.p_values, [1.0])
     np.testing.assert_array_equal(result.q_values, [1.0])
+
+
+def test_numerical_tie_tolerance_preserves_small_statistics():
+    x = np.linspace(-1.0, 1.0, 100)
+    result = PermutationSelector(random_state=0).select((x * 1e-14)[:, None], x)
+    assert result.p_values[0] < 0.01

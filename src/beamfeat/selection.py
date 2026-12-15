@@ -539,9 +539,9 @@ class PermutationSelector(Selector):
 
         standardised = _standardise(features)
 
-        # Both statistics lie in [0, 1]. Different summation orders in
-        # matrix-vector and matrix-matrix products can break exact ties.
-        tie_atol = 1e-12
+        # Matrix-vector and matrix-matrix products can round ties differently.
+        # A relative tolerance also preserves small nonzero statistics.
+        tie_factor = 1.0 - 1e-12
         if self.problem_type == "classification":
             classes, codes = np.unique(target, return_inverse=True)
             n_classes = len(classes)
@@ -550,7 +550,7 @@ class PermutationSelector(Selector):
             null_counts = np.zeros(n_features)
             for _ in range(n_permutations):
                 permuted = rng.permutation(codes)
-                null_counts += self._classification_stat(standardised, permuted, n_classes) >= observed - tie_atol
+                null_counts += self._classification_stat(standardised, permuted, n_classes) >= observed * tie_factor
         else:
             numeric = target.astype(np.float64)
             observed = self._regression_stat(standardised, numeric)
@@ -572,7 +572,7 @@ class PermutationSelector(Selector):
                     for column in range(current):
                         permuted[:, column] = rng.permutation(unit)
                     null_stats = np.abs(standardised.T @ permuted) / n_samples
-                    null_counts += np.sum(null_stats >= observed[:, None] - tie_atol, axis=1)
+                    null_counts += np.sum(null_stats >= observed[:, None] * tie_factor, axis=1)
                     remaining -= current
 
         # Add-one estimator: valid in finite samples, and p-values can never be zero.
