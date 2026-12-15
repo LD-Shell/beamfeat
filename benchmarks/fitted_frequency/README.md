@@ -33,15 +33,30 @@ The signal combines a sine of a product, a centered quadratic and two
 linear terms. Each of 20 seeds gives 600 training and 200 test rows,
 ten uniform inputs and independent Gaussian noise of standard deviation 1.
 
-| Setting | Median test R² | Mean test R² | Median terms |
-| --- | ---: | ---: | ---: |
-| Default | 0.796 | 0.796 | 11 |
-| Fitted | 0.911 | 0.902 | 15 |
+| Setting | Median test R² | Mean test R² | Median terms | Fits containing sin(a x₀ x₁) | Median fit CPU seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default | 0.796 | 0.796 | 11 | 0/20 | 0.476 |
+| Fitted | 0.911 | 0.902 | 15 | 2/20 | 0.564 |
+| Restricted | 0.912 | 0.892 | 15 | 3/20 | 0.595 |
 
-Test R² increased on 20 of 20 paired splits. The median paired increase
-was 0.105, with a range of 0.020 to 0.195. The fitted equations often
-used several trigonometric terms. Prediction accuracy alone cannot
-establish recovery of the generating formula.
+Both frequency searches improved on the default in all 20 pairs. For the
+fitted operators the median paired gain was 0.105, ranging from 0.020 to
+0.195. The fitted equations contained sin(a x₀ x₁) twice, both times with
+a = 3. This count includes the term inside a larger expression. The true
+frequency is π. Prediction accuracy alone cannot establish recovery of
+the generating formula.
+
+The [restricted search](residual.py) tries frequencies only on raw inputs
+and products of two inputs among the current parents. It first fits a
+linear and quadratic trend per input jointly on the search rows. For
+each operand it subtracts the contributions of the other inputs from
+the target before fitting a frequency. It found the sine of the right
+product with a = 3.155, 3.17 and 3.14. It beat the unrestricted search
+on 7 of 20 splits and remains experimental.
+
+Each setting ran once on a separate warm-up seed. Fit order rotated
+across measured seeds. Timings measure process CPU time for `fit` on
+an Intel Core Ultra 7 155H with one BLAS thread and exclude prediction.
 
 ## Reproduce
 
@@ -50,8 +65,9 @@ scikit-learn 1.10.0 and SymPy 1.14.0, run
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-PYTHONPATH=src python benchmarks/fitted_frequency/study.py > results.csv
-PYTHONPATH=src python benchmarks/fitted_frequency/friedman.py > friedman.csv
+d=benchmarks/fitted_frequency
+PYTHONPATH=src python "$d/study.py" > "$d/results.csv"
+PYTHONPATH=src python "$d/friedman.py" > "$d/friedman.csv"
 ```
 
 [Product records](results.csv) and [Friedman records](friedman.csv)
