@@ -7,6 +7,9 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- `sympy_equation()` exports the entire fitted regression equation.
+  With `simplify=True`, factoring shortened 987 of 3,030 equations
+  without changing predictions (`benchmarks/symbolic_simplification/`).
 - Regressors can compare smaller equations on validation rows and
   refit after dropping individual terms. Optional node costs affect
   forward selection or beam admission. Backward elimination reduced

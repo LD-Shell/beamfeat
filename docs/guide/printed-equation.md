@@ -129,6 +129,35 @@ datasets. Six black-box datasets and two first-principles datasets lost
 more than 0.005 in median test R². The 0.005 setting limits validation
 loss within a fit. It places no bound on test loss.
 
+## Factoring the fitted equation
+
+To shorten a formula without choosing a different model, install
+`beamfeat[display]` and export the whole right-hand side with SymPy.
+
+```python
+import sympy as sp
+
+raw = model.sympy_equation()
+short = model.sympy_equation(simplify=True)
+print(short)
+print(sp.latex(short))
+print([sum(1 for _ in sp.preorder_traversal(e)) for e in (raw, short)])
+```
+
+Both expressions include the intercept and unrounded coefficients on the
+original scale. The optional rewrite collects shared factors only when
+the total number of nodes decreases. For example, it can write
+`a/x + b/x` as `(a + b)/x`. The denominator remains, including when the
+numerator is zero. Roots, logs and shifted functions stay intact.
+The separate `to_sympy()` method returns a list of features.
+
+Factoring changes neither the fitted features nor the set covered by the
+screening guarantee. The grouped summands have no new p-values. Use
+`predict` for numerical work. SymPy can subsequently cancel factors or
+evaluate outside the original real domain, and rearranging floating-point
+arithmetic can change the last digits. `equation_nodes_` continues to
+describe the original arithmetic tree used in selection.
+
 ## Every column tested (`input_test`)
 
 The screen tests each term as a whole, so a term that attaches a junk column
