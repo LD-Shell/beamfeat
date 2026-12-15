@@ -88,7 +88,7 @@ def load_stage(stage, pack):
         rows = []
         for job in tasks:
             row = json.loads((HERE / "raw" / (key(job) + ".json")).read_text())
-            if stage != "control" and profile_cell(job):
+            if profile_cell(job):
                 row["profile"] = {}
                 for arm in ARMS:
                     profile = json.loads((HERE / "profile" / (key(job) + arm + ".json")).read_text())[arm]

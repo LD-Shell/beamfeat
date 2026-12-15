@@ -143,6 +143,8 @@ def one(task):
 
 
 def profile_cell(job):
+    if job["stage"] == "control":
+        return job["rep"] == 0
     index = FAMILIES[job["stage"]].index(job["family"]) + SIZES.index(job["n"])
     return job["split"] == job["rep"] == 0 and job["noise"] == NOISE[index % 3]
 

@@ -35,8 +35,8 @@ def test_stages_and_pairing():
     for stage, count in (("development", 432), ("validation", 216), ("control", 144), ("final", 432)):
         tasks = list(jobs(stage))
         assert len(tasks) == len(set(map(key, tasks))) == count
+        assert sum(map(profile_cell, tasks)) == len(FAMILIES[stage]) * 6
         if stage != "control":
-            assert sum(map(profile_cell, tasks)) == len(FAMILIES[stage]) * 6
             assert len(set(Counter(j["strength"] for j in tasks).values())) == 1
     r, s = list(jobs("development"))[:2]
     X, y, Xt, yt, seed, _, _ = data(r)
