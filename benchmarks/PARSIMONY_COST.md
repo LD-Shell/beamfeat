@@ -33,6 +33,27 @@ were made, the suites' row reads −0.0018, −0.0251 (on `threshold_step`), +0.
 and 26.4×; of the other rows only two term ratios moved, to 24.9× and 30.4×
 ([`rerun_0.8.3/`](rerun_0.8.3/REPORT.md)).
 
+## At the current defaults
+
+The fits above were made on 0.4.0, before fitted constants and magnitude
+slots. On 0.9.0, with every option at its default, the same four studies
+give (`python benchmarks/parsimony_cost.py --only <study> --out
+benchmarks/parsimony_cost_defaults/<study>`, one process per study; records
+in `parsimony_cost_defaults/`):
+
+| study | fits | mean ΔR² | worst ΔR² | best ΔR² | terms, None ÷ default | `fdr_controlled_` disagreements |
+|---|---|---|---|---|---|---|
+| end-to-end calibration | 260 | −0.0001 | −0.0003 | +0.0000 | 25.0× | 0 |
+| known-formula + stress suites | 18 | +0.0006 | −0.0066 | +0.0115 | 26.1× | 0 |
+| Feynman physics panel | 24 | −0.0008 | −0.0058 | +0.0000 | 32.4× | 0 |
+| Friedman #1 decomposition | 6 | −0.0113 | −0.0265 | +0.0034 | 4.0× | 0 |
+
+The conclusion is the same: under a thousandth of R² on average where the
+target is a few strong terms, and no disagreement in `fdr_controlled_`.
+Friedman #1 costs a little more than on 0.4.0, 0.011 on average and 0.026 at
+worst against 0.010 and 0.019, and the end-to-end calibration again gives
+the same figures at both settings. `docs/guarantees.md` quotes this table.
+
 Two results worth naming separately.
 
 **The end-to-end calibration figures are identical at both settings**, to every

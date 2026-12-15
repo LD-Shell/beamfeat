@@ -1,0 +1,73 @@
+{
+  "friedman": {
+    "complete": true,
+    "n_cases": 6,
+    "mean_score_delta_forward_minus_none": -0.011302882339601398,
+    "worst_score_delta": -0.026470119019133875,
+    "best_score_delta": 0.0034195149623643672,
+    "mean_term_ratio_none_over_forward": 4.046296296296297,
+    "fdr_flag_disagreements": 0,
+    "cases": [
+      {
+        "case": "draw0",
+        "score_none": 0.8083428688539187,
+        "score_forward": 0.7879724732656718,
+        "score_delta": -0.020370395588246937,
+        "terms_none": 40,
+        "terms_forward": 8,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw1",
+        "score_none": 0.8196513795304202,
+        "score_forward": 0.8012062829131713,
+        "score_delta": -0.018445096617248913,
+        "terms_none": 40,
+        "terms_forward": 12,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw2",
+        "score_none": 0.802102957883867,
+        "score_forward": 0.7944847312949659,
+        "score_delta": -0.0076182265889011,
+        "terms_none": 40,
+        "terms_forward": 8,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw3",
+        "score_none": 0.8065058560463292,
+        "score_forward": 0.8099253710086936,
+        "score_delta": 0.0034195149623643672,
+        "terms_none": 40,
+        "terms_forward": 16,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw4",
+        "score_none": 0.814097835030061,
+        "score_forward": 0.7876277160109271,
+        "score_delta": -0.026470119019133875,
+        "terms_none": 40,
+        "terms_forward": 10,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "draw5",
+        "score_none": 0.8025077790282854,
+        "score_forward": 0.8041748078418435,
+        "score_delta": 0.001667028813558069,
+        "terms_none": 40,
+        "terms_forward": 9,
+        "fdr_none": true,
+        "fdr_forward": true
+      }
+    ]
+  }
+}

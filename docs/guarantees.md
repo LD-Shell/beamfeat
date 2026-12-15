@@ -288,11 +288,25 @@ after reading it is not covered; the list says so in its last line.
 
 ### What the default costs
 
-Over 308 paired fits in four studies, the forward step cost about 0.001 of
-R² on average and 0.019 at worst, and printed equations about 25
-times shorter; `fdr_controlled_` never differed between the two settings
-(`benchmarks/parsimony_cost.py`, `benchmarks/PARSIMONY_COST.md`). These fits
-were made with fitted constants and magnitude slots off.
+Each study below was run at the default settings twice, with
+`parsimony="forward"` and with `parsimony=None`, on the same data and seeds.
+ΔR² is the default minus `parsimony=None`, so a negative number means the
+short equation fits worse:
+
+| study | fits | mean ΔR² | worst ΔR² | terms, `None` ÷ default |
+| :-- | --: | --: | --: | --: |
+| end-to-end calibration | 260 | −0.0001 | −0.0003 | 25.0× |
+| known-formula and stress suites | 18 | +0.0006 | −0.0066 | 26.1× |
+| Feynman physics panel | 24 | −0.0008 | −0.0058 | 32.4× |
+| Friedman #1 | 6 | −0.0113 | −0.0265 | 4.0× |
+
+The short equation costs under a thousandth of R² on average where the
+target is a few strong terms, and about a hundredth on Friedman #1, whose
+target is a sum of five effects of different sizes. `fdr_controlled_` never differed
+between the two settings, and the end-to-end calibration's figures are the
+same at both. R² is held out in every study but the calibration, which fits
+and scores on the same rows (`benchmarks/parsimony_cost.py`, records in
+`benchmarks/parsimony_cost_defaults/`).
 
 Pruning was never observed to inflate the realised false discovery
 proportion. That is an observation, not a theorem: |S|/|S'| is the only bound,

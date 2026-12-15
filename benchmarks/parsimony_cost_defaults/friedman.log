@@ -1,0 +1,53 @@
+Paired measurement of what the parsimony default costs.
+Determinations and justifications: benchmarks/PARSIMONY_COST.md
+
+study               per setting  both settings
+friedman                  0.2 m          0.4 m
+TOTAL                                    0.4 m
+
+Writing to benchmarks/parsimony_cost_defaults/friedman/<setting>/  (archived results are neither read nor written)
+
+=== friedman @ parsimony=None (0s elapsed) ===
+Friedman #1 decomposition over 6 independent draws
+   draw   oracle  ceiling  achieved  admitted by the marginal null
+      0    0.964    0.875     0.808  ab, (ab)^2, d, e
+      1    0.959    0.877     0.820  ab, (ab)^2, c^2, d, e
+      2    0.960    0.873     0.802  ab, (ab)^2, c^2, d, e
+      3    0.956    0.864     0.807  ab, (ab)^2, d, e
+      4    0.960    0.882     0.814  ab, (ab)^2, c^2, d, e
+      5    0.961    0.871     0.803  ab, (ab)^2, d, e
+
+   mean    0.960    0.874     0.809
+     sd    0.003    0.006     0.007
+
+  lost to marginal screening: 0.086
+  lost to the search:         0.065
+  admitted at least once: (ab)^2, ab, c^2, d, e
+  {'n_fits': 6, 'mean_score': 0.8088681127288136, 'median_score': 0.807424362450124, 'min_score': 0.802102957883867, 'mean_terms': 40.0, 'median_terms': 40.0, 'max_terms': 40, 'fdr_controlled_true': 6, 'fdr_controlled_total': 6}
+
+=== friedman @ parsimony='forward' (3s elapsed) ===
+Friedman #1 decomposition over 6 independent draws
+   draw   oracle  ceiling  achieved  admitted by the marginal null
+      0    0.964    0.875     0.788  ab, (ab)^2, d, e
+      1    0.959    0.877     0.801  ab, (ab)^2, c^2, d, e
+      2    0.960    0.873     0.794  ab, (ab)^2, c^2, d, e
+      3    0.956    0.864     0.810  ab, (ab)^2, d, e
+      4    0.960    0.882     0.788  ab, (ab)^2, c^2, d, e
+      5    0.961    0.871     0.804  ab, (ab)^2, d, e
+
+   mean    0.960    0.874     0.798
+     sd    0.003    0.006     0.009
+
+  lost to marginal screening: 0.086
+  lost to the search:         0.076
+  admitted at least once: (ab)^2, ab, c^2, d, e
+  {'n_fits': 6, 'mean_score': 0.7975652303892122, 'median_score': 0.7978455071040687, 'min_score': 0.7876277160109271, 'mean_terms': 10.5, 'median_terms': 9.5, 'max_terms': 16, 'fdr_controlled_true': 6, 'fdr_controlled_total': 6}
+
+==============================================================================
+WHAT COMPACTNESS COSTS  (default minus parsimony=None; negative = the
+default is worse; the terms column is how much shorter it is)
+==============================================================================
+study               fits  mean dscore     worst  terms None/fwd  flag diffs
+friedman               6      -0.0113   -0.0265            4.0x           0
+
+Per-case rows are in paired_summary.json.

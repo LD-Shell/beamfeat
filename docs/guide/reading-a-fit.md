@@ -60,10 +60,11 @@ y = 0.077*(x1 * (x0 * x1)) + 0.4333*(x0 * x1) - 0.0842*((x0 * x1) / (1/(x1 - 8.1
 held at their training mean, and their average contribution moves into the
 constant, which is why it differs from the full equation's.
 
-The short equation costs little: about a thousandth of R² over 308 paired
-fits, for an equation about twenty-five times shorter, and pruning never
-inflated the realised false discovery proportion
-(`benchmarks/PARSIMONY_COST.md`). For an equation both short and certified,
+The short equation costs little. Over 308 paired fits in four studies it
+lost under a thousandth of R² on average in three and about a hundredth on
+Friedman #1, for an equation 25 to 32 times shorter (4 times on Friedman #1),
+and pruning never inflated the realised false discovery proportion
+([guarantees](../guarantees.md#what-the-default-costs)). For an equation both short and certified,
 spend rows instead:
 [Re-testing the printed terms](printed-equation.md#re-testing-the-printed-terms-parsimony_holdout).
 

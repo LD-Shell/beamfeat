@@ -1,0 +1,27 @@
+Paired measurement of what the parsimony default costs.
+Determinations and justifications: benchmarks/PARSIMONY_COST.md
+
+study               per setting  both settings
+calibration               1.7 m          3.4 m
+TOTAL                                    3.4 m
+
+Writing to benchmarks/parsimony_cost_defaults/calibration/<setting>/  (archived results are neither read nor written)
+
+=== calibration @ parsimony=None (0s elapsed) ===
+SIGNAL (200 replicates, nominal 0.10): empirical FDR 0.0000 (95% upper bound 0.0149) | power 1.000 | fallbacks 0
+GLOBAL NULL (60 replicates): selections 0 in 0 trials (95% upper bound on the per-trial rate 0.0487)
+  {'n_fits': 260, 'mean_score': 0.7674010354186832, 'median_score': 0.9975490053919431, 'min_score': 0.0, 'mean_terms': 19.23076923076923, 'median_terms': 25.0, 'max_terms': 25, 'fdr_controlled_true': 200, 'fdr_controlled_total': 260}
+
+=== calibration @ parsimony='forward' (44s elapsed) ===
+SIGNAL (200 replicates, nominal 0.10): empirical FDR 0.0000 (95% upper bound 0.0149) | power 1.000 | fallbacks 0
+GLOBAL NULL (60 replicates): selections 0 in 0 trials (95% upper bound on the per-trial rate 0.0487)
+  {'n_fits': 260, 'mean_score': 0.7673146705311701, 'median_score': 0.9974326307567261, 'min_score': 0.0, 'mean_terms': 0.7692307692307693, 'median_terms': 1.0, 'max_terms': 1, 'fdr_controlled_true': 200, 'fdr_controlled_total': 260}
+
+==============================================================================
+WHAT COMPACTNESS COSTS  (default minus parsimony=None; negative = the
+default is worse; the terms column is how much shorter it is)
+==============================================================================
+study               fits  mean dscore     worst  terms None/fwd  flag diffs
+calibration          260      -0.0001   -0.0003           25.0x           0
+
+Per-case rows are in paired_summary.json.

@@ -1,0 +1,253 @@
+{
+  "feynman": {
+    "complete": true,
+    "n_cases": 24,
+    "mean_score_delta_forward_minus_none": -0.000752542335550809,
+    "worst_score_delta": -0.00577882449299616,
+    "best_score_delta": 1.1706687673584959e-05,
+    "mean_term_ratio_none_over_forward": 32.36309523809524,
+    "fdr_flag_disagreements": 0,
+    "cases": [
+      {
+        "case": "default operators/lorentz_qvB",
+        "score_none": 0.9999998604947883,
+        "score_forward": 0.9999999983432915,
+        "score_delta": 1.378485031677812e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/spring_energy",
+        "score_none": 0.9999999077169363,
+        "score_forward": 0.9999999974687109,
+        "score_delta": 8.97517746789589e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/coulomb",
+        "score_none": 0.9999998279719833,
+        "score_forward": 0.9999999986589541,
+        "score_delta": 1.7068697077959882e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/pendulum_period",
+        "score_none": 0.9999999423696813,
+        "score_forward": 0.9999999998603658,
+        "score_delta": 5.749068454630191e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/ohmic_power",
+        "score_none": 0.9999985721365213,
+        "score_forward": 0.9999999918076383,
+        "score_delta": 1.4196711169978116e-06,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/uniform_accel",
+        "score_none": 0.9999998648499747,
+        "score_forward": 0.9999999977710206,
+        "score_delta": 1.3292104583673137e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/ideal_gas_T",
+        "score_none": 0.9999998542702907,
+        "score_forward": 0.9999999873601743,
+        "score_delta": 1.3308988355831275e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/weighted_mean",
+        "score_none": 0.9990965670709572,
+        "score_forward": 0.9933496127001208,
+        "score_delta": -0.005746954370836388,
+        "terms_none": 40,
+        "terms_forward": 5,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/gravitational_pe",
+        "score_none": 0.9999999419362342,
+        "score_forward": 0.9999999998555154,
+        "score_delta": 5.791928114895484e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/gaussian",
+        "score_none": 0.9999999775780748,
+        "score_forward": 0.9999999893687909,
+        "score_delta": 1.1790716070159135e-08,
+        "terms_none": 15,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/relativistic_velocity",
+        "score_none": 0.9999998966868431,
+        "score_forward": 0.9999999913361785,
+        "score_delta": 9.46493353692901e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "default operators/distance_2d",
+        "score_none": 0.9759632525736911,
+        "score_forward": 0.9717397804126264,
+        "score_delta": -0.0042234721610646675,
+        "terms_none": 40,
+        "terms_forward": 5,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/lorentz_qvB",
+        "score_none": 0.9999998255620784,
+        "score_forward": 0.9999999983432915,
+        "score_delta": 1.72781213003681e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/spring_energy",
+        "score_none": 0.9999998540465304,
+        "score_forward": 0.9999999974687109,
+        "score_delta": 1.434221805762803e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/coulomb",
+        "score_none": 0.9999998110758598,
+        "score_forward": 0.9999999986589541,
+        "score_delta": 1.8758309427990838e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/pendulum_period",
+        "score_none": 0.9999999380001193,
+        "score_forward": 0.9999999998603658,
+        "score_delta": 6.18602464808049e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/ohmic_power",
+        "score_none": 0.9999882851199647,
+        "score_forward": 0.9999999918076383,
+        "score_delta": 1.1706687673584959e-05,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/uniform_accel",
+        "score_none": 0.9999998910446427,
+        "score_forward": 0.9999999977710206,
+        "score_delta": 1.0672637784647776e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/ideal_gas_T",
+        "score_none": 0.9999998722580699,
+        "score_forward": 0.9999999873601743,
+        "score_delta": 1.1510210440324187e-07,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/weighted_mean",
+        "score_none": 0.9979821505737636,
+        "score_forward": 0.9922033260807674,
+        "score_delta": -0.00577882449299616,
+        "terms_none": 40,
+        "terms_forward": 7,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/gravitational_pe",
+        "score_none": 0.9999999002111544,
+        "score_forward": 0.9999999998555154,
+        "score_delta": 9.964436098464091e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/gaussian",
+        "score_none": 0.9999999770635282,
+        "score_forward": 0.9999999893687909,
+        "score_delta": 1.230526269768717e-08,
+        "terms_none": 12,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/relativistic_velocity",
+        "score_none": 0.9999999109809234,
+        "score_forward": 0.9999999913361785,
+        "score_delta": 8.035525500549312e-08,
+        "terms_none": 40,
+        "terms_forward": 1,
+        "fdr_none": true,
+        "fdr_forward": true
+      },
+      {
+        "case": "with exp enabled/distance_2d",
+        "score_none": 0.9760669150536223,
+        "score_forward": 0.9737401577382191,
+        "score_delta": -0.002326757315403216,
+        "terms_none": 40,
+        "terms_forward": 5,
+        "fdr_none": true,
+        "fdr_forward": true
+      }
+    ]
+  }
+}

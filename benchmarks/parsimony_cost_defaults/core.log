@@ -1,0 +1,167 @@
+Paired measurement of what the parsimony default costs.
+Determinations and justifications: benchmarks/PARSIMONY_COST.md
+
+study               per setting  both settings
+core                      0.4 m          0.8 m
+TOTAL                                    0.8 m
+
+Writing to benchmarks/parsimony_cost_defaults/core/<setting>/  (archived results are neither read nor written)
+
+=== core @ parsimony=None (0s elapsed) ===
+
+product  (500x4)
+  true formula: a*b
+    beamfeat: R2  0.9996     0.17s   40 feats  [recovered]
+
+ratio  (500x4)
+  true formula: a/b
+    beamfeat: R2  0.9996     0.18s   40 feats  [recovered]
+
+three_way  (500x4)
+  true formula: a*b/c
+    beamfeat: R2  0.9996     0.14s   40 feats  [recovered]
+
+log_linear  (500x4)
+  true formula: 5*log(a)+b
+    beamfeat: R2  0.9995     0.15s   40 feats  [recovered]
+
+sqrt_ratio  (500x4)
+  true formula: sqrt(a)/b
+    beamfeat: R2  0.9997     0.14s   40 feats  [recovered]
+
+quadratic  (500x4)
+  true formula: a^2+b
+    beamfeat: R2  0.9996     0.14s   40 feats  [recovered]
+
+inverse_square  (500x4)
+  true formula: a/b^2
+    beamfeat: R2  0.9996     0.14s   40 feats  [recovered]
+
+physics_kinetic  (500x4)
+  true formula: 0.5*m*v^2
+    beamfeat: R2  0.9995     0.14s   40 feats  [recovered]
+
+sparse_10col  (500x10)
+  true formula: a*b (10 cols)
+    beamfeat: R2  0.9994     0.27s   40 feats  [recovered]
+
+purely_linear  (500x4)
+  true formula: linear
+    beamfeat: R2  0.9996     0.14s   40 feats
+
+friedman1  (800x10)
+  true formula: 10sin(pi a b)+20(c-.5)^2+10d+5e
+    beamfeat: R2  0.7736     0.30s   40 feats
+
+heavy_tail_t2  (500x4)
+  true formula: a*b/c + t(2) noise
+    beamfeat: R2  0.9545     0.14s   40 feats  [recovered]
+
+distractors_noise05  (500x12)
+  true formula: a*b + 5% noise, 10 distractors
+    beamfeat: R2  0.9974     0.25s   40 feats  [recovered]
+
+distractors_noise25  (500x12)
+  true formula: a*b + 25% noise, 10 distractors
+    beamfeat: R2  0.9329     0.28s   40 feats  [recovered]
+
+distractors_noise50  (500x12)
+  true formula: a*b + 50% noise, 10 distractors
+    beamfeat: R2  0.7807     0.26s   40 feats  [recovered]
+
+threshold_step  (500x6)
+  true formula: 3b*1[a>1.5] (piecewise)
+    beamfeat: R2  0.8396     0.24s   40 feats
+
+small_n120  (120x6)
+  true formula: a*b, small sample
+    beamfeat: R2  0.9843     0.17s   38 feats  [recovered]
+
+small_n240  (240x6)
+  true formula: a*b, small sample
+    beamfeat: R2  0.9893     0.21s   40 feats  [recovered]
+  {'n_fits': 18, 'mean_score': 0.958215372971284, 'median_score': 0.9994638883210223, 'min_score': 0.7735807526346345, 'mean_terms': 39.888888888888886, 'median_terms': 40.0, 'max_terms': 40, 'fdr_controlled_true': 18, 'fdr_controlled_total': 18}
+
+=== core @ parsimony='forward' (4s elapsed) ===
+
+product  (500x4)
+  true formula: a*b
+    beamfeat: R2  0.9996     0.14s    1 feats  [recovered]
+
+ratio  (500x4)
+  true formula: a/b
+    beamfeat: R2  0.9997     0.14s    1 feats  [recovered]
+
+three_way  (500x4)
+  true formula: a*b/c
+    beamfeat: R2  0.9996     0.15s    1 feats  [recovered]
+
+log_linear  (500x4)
+  true formula: 5*log(a)+b
+    beamfeat: R2  0.9978     0.16s    3 feats  [recovered]
+
+sqrt_ratio  (500x4)
+  true formula: sqrt(a)/b
+    beamfeat: R2  0.9951     0.17s    3 feats  [recovered]
+
+quadratic  (500x4)
+  true formula: a^2+b
+    beamfeat: R2  0.9996     0.15s    1 feats  [recovered]
+
+inverse_square  (500x4)
+  true formula: a/b^2
+    beamfeat: R2  0.9996     0.15s    1 feats  [recovered]
+
+physics_kinetic  (500x4)
+  true formula: 0.5*m*v^2
+    beamfeat: R2  0.9996     0.14s    1 feats  [recovered]
+
+sparse_10col  (500x10)
+  true formula: a*b (10 cols)
+    beamfeat: R2  0.9995     0.23s    1 feats  [recovered]
+
+purely_linear  (500x4)
+  true formula: linear
+    beamfeat: R2  0.9995     0.16s    3 feats
+
+friedman1  (800x10)
+  true formula: 10sin(pi a b)+20(c-.5)^2+10d+5e
+    beamfeat: R2  0.7704     0.28s    9 feats
+
+heavy_tail_t2  (500x4)
+  true formula: a*b/c + t(2) noise
+    beamfeat: R2  0.9561     0.14s    1 feats  [recovered]
+
+distractors_noise05  (500x12)
+  true formula: a*b + 5% noise, 10 distractors
+    beamfeat: R2  0.9979     0.27s    1 feats  [recovered]
+
+distractors_noise25  (500x12)
+  true formula: a*b + 25% noise, 10 distractors
+    beamfeat: R2  0.9444     0.26s    2 feats  [recovered]
+
+distractors_noise50  (500x12)
+  true formula: a*b + 50% noise, 10 distractors
+    beamfeat: R2  0.7740     0.30s   14 feats  [recovered]
+
+threshold_step  (500x6)
+  true formula: 3b*1[a>1.5] (piecewise)
+    beamfeat: R2  0.8450     0.22s   11 feats
+
+small_n120  (120x6)
+  true formula: a*b, small sample
+    beamfeat: R2  0.9887     0.19s    2 feats  [recovered]
+
+small_n240  (240x6)
+  true formula: a*b, small sample
+    beamfeat: R2  0.9916     0.19s    2 feats  [recovered]
+  {'n_fits': 18, 'mean_score': 0.9587715774064746, 'median_score': 0.9978434579347158, 'min_score': 0.7704471045484333, 'mean_terms': 3.2222222222222223, 'median_terms': 1.5, 'max_terms': 14, 'fdr_controlled_true': 18, 'fdr_controlled_total': 18}
+
+==============================================================================
+WHAT COMPACTNESS COSTS  (default minus parsimony=None; negative = the
+default is worse; the terms column is how much shorter it is)
+==============================================================================
+study               fits  mean dscore     worst  terms None/fwd  flag diffs
+core                  18      +0.0006   -0.0066           26.1x           0
+
+Per-case rows are in paired_summary.json.

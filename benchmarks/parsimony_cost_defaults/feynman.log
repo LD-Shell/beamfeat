@@ -1,0 +1,79 @@
+Paired measurement of what the parsimony default costs.
+Determinations and justifications: benchmarks/PARSIMONY_COST.md
+
+study               per setting  both settings
+feynman                   0.5 m          1.0 m
+TOTAL                                    1.0 m
+
+Writing to benchmarks/parsimony_cost_defaults/feynman/<setting>/  (archived results are neither read nor written)
+
+=== feynman @ parsimony=None (0s elapsed) ===
+
+[default operators]  solved 11/12 (R^2>0.999)  exact-form 0  mean 0.5s/eq
+  SOLVED        lorentz_qvB            R2 1.0000   0.9s  (x1 * (x0 * x2))
+  SOLVED        spring_energy          R2 1.0000   0.4s  (x1 * (x0 * x1))
+  SOLVED        coulomb                R2 1.0000   0.5s  ((x0 / x2) * (x1 / x2))
+  SOLVED        pendulum_period        R2 1.0000   0.3s  sqrt((x0 / x1))
+  SOLVED        ohmic_power            R2 1.0000   0.4s  ((x0 / x1) * x0)
+  SOLVED        uniform_accel          R2 1.0000   0.5s  (x0 + (x1 * x2))
+  SOLVED        ideal_gas_T            R2 1.0000   0.4s  ((x0 / x2) * x1)
+  SOLVED        weighted_mean          R2 0.9991   0.6s  (((x1 / x2) + x3) + ((x1 + x3) - (x3 / x2)))
+  SOLVED        gravitational_pe       R2 1.0000   0.7s  ((x1 / x3) * (x0 * x2))
+  SOLVED        gaussian               R2 1.0000   0.1s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+    --          distance_2d            R2 0.9760   0.6s  (abs((x0 - x1)) + ((x2 / x3) + (x3 / x2)))
+
+[with exp enabled]  solved 10/12 (R^2>0.999)  exact-form 0  mean 0.5s/eq
+  SOLVED        lorentz_qvB            R2 1.0000   0.5s  (x1 * (x0 * x2))
+  SOLVED        spring_energy          R2 1.0000   0.5s  (x1 * (x0 * x1))
+  SOLVED        coulomb                R2 1.0000   0.5s  ((x0 / x2) * (x1 / x2))
+  SOLVED        pendulum_period        R2 1.0000   0.5s  sqrt((x0 / x1))
+  SOLVED        ohmic_power            R2 1.0000   0.4s  ((x0 / x1) * x0)
+  SOLVED        uniform_accel          R2 1.0000   0.5s  (x0 + (x1 * x2))
+  SOLVED        ideal_gas_T            R2 1.0000   0.5s  ((x0 / x2) * x1)
+    --          weighted_mean          R2 0.9980   0.6s  (((x1 / x2) + x3) + ((x1 + x3) - (x3 / x2)))
+  SOLVED        gravitational_pe       R2 1.0000   0.6s  ((x1 / x3) * (x0 * x2))
+  SOLVED        gaussian               R2 1.0000   0.1s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+    --          distance_2d            R2 0.9761   0.6s  (abs((x0 - x1)) + ((x2 / x3) + (x3 / x2)))
+  {'n_fits': 24, 'mean_score': 0.9978789081935929, 'median_score': 0.9999998626723815, 'min_score': 0.9759632525736911, 'mean_terms': 37.791666666666664, 'median_terms': 40.0, 'max_terms': 40, 'fdr_controlled_true': 24, 'fdr_controlled_total': 24}
+
+=== feynman @ parsimony='forward' (23s elapsed) ===
+
+[default operators]  solved 10/12 (R^2>0.999)  exact-form 8  mean 0.5s/eq
+  SOLVED exact  lorentz_qvB            R2 1.0000   0.5s  (x1 * (x0 * x2))
+  SOLVED exact  spring_energy          R2 1.0000   0.5s  (x1 * (x0 * x1))
+  SOLVED exact  coulomb                R2 1.0000   0.5s  ((x0 / x2) * (x1 / x2))
+  SOLVED exact  pendulum_period        R2 1.0000   0.4s  sqrt((x0 / x1))
+  SOLVED exact  ohmic_power            R2 1.0000   0.4s  ((x0 / x1) * x0)
+  SOLVED exact  uniform_accel          R2 1.0000   0.5s  (x0 + (x1 * x2))
+  SOLVED exact  ideal_gas_T            R2 1.0000   0.5s  ((x0 / x2) * x1)
+    --          weighted_mean          R2 0.9933   0.7s  (((x1 / x2) + x3) + ((x1 + x3) - (x3 / x2)))
+  SOLVED exact  gravitational_pe       R2 1.0000   0.6s  ((x1 / x3) * (x0 * x2))
+  SOLVED        gaussian               R2 1.0000   0.1s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+    --          distance_2d            R2 0.9717   0.6s  (abs((x0 - x1)) + ((x2 / x3) + (x3 / x2)))
+
+[with exp enabled]  solved 10/12 (R^2>0.999)  exact-form 8  mean 0.5s/eq
+  SOLVED exact  lorentz_qvB            R2 1.0000   0.5s  (x1 * (x0 * x2))
+  SOLVED exact  spring_energy          R2 1.0000   0.5s  (x1 * (x0 * x1))
+  SOLVED exact  coulomb                R2 1.0000   0.5s  ((x0 / x2) * (x1 / x2))
+  SOLVED exact  pendulum_period        R2 1.0000   0.4s  sqrt((x0 / x1))
+  SOLVED exact  ohmic_power            R2 1.0000   0.5s  ((x0 / x1) * x0)
+  SOLVED exact  uniform_accel          R2 1.0000   0.5s  (x0 + (x1 * x2))
+  SOLVED exact  ideal_gas_T            R2 1.0000   0.5s  ((x0 / x2) * x1)
+    --          weighted_mean          R2 0.9922   0.7s  (((x1 / x2) + x3) + ((x1 + x3) - (x3 / x2)))
+  SOLVED exact  gravitational_pe       R2 1.0000   0.6s  ((x1 / x3) * (x0 * x2))
+  SOLVED        gaussian               R2 1.0000   0.1s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+    --          distance_2d            R2 0.9737   0.6s  (abs((x0 - x1)) + ((x2 / x3) + (x3 / x2)))
+  {'n_fits': 24, 'mean_score': 0.9971263658580423, 'median_score': 0.9999999946381746, 'min_score': 0.9717397804126264, 'mean_terms': 1.75, 'median_terms': 1.0, 'max_terms': 7, 'fdr_controlled_true': 24, 'fdr_controlled_total': 24}
+
+==============================================================================
+WHAT COMPACTNESS COSTS  (default minus parsimony=None; negative = the
+default is worse; the terms column is how much shorter it is)
+==============================================================================
+study               fits  mean dscore     worst  terms None/fwd  flag diffs
+feynman               24      -0.0008   -0.0058           32.4x           0
+
+Per-case rows are in paired_summary.json.
