@@ -289,6 +289,14 @@ guarantee covers only the last, which is the screened set, and, under
 `parsimony_holdout`, the re-tested equation. An equation picked from the list
 after reading it is not covered; the list says so in its last line.
 
+For regression, [validation and backward elimination](guide/printed-equation.md#choosing-a-smaller-equation-on-validation-rows)
+choose a subset after screening. The rows used for validation are set
+aside before search. Neither the prefix scores nor the backward trials
+use the rows reserved for an independent re-test. A size penalty in
+search changes which candidates reach the screen. A forward penalty
+changes the subset chosen afterward. Neither gives the subset a new
+FDR guarantee. The ordinary scope rules still apply.
+
 ### What the default costs
 
 Each study below was run at the default settings twice, with

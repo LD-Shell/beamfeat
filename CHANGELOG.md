@@ -7,6 +7,11 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- Regressors can compare smaller equations on validation rows and
+  refit after dropping individual terms. Optional node costs affect
+  forward selection or beam admission. Backward elimination reduced
+  median equation size from 116 to 52 nodes on 12 black-box datasets.
+  Six lost more than 0.005 in median R² (`benchmarks/equation_complexity/`).
 - `sin_scaled` and `cos_scaled` fit a frequency inside an expression.
   They are optional. On 20 Friedman #1 splits median test R² rose from
   0.796 to 0.911, with 15 terms instead of 11 at the median

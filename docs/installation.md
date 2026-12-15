@@ -44,7 +44,7 @@ pip install -e ".[all]"
 pytest
 ```
 
-The 1,188 tests include scikit-learn's `check_estimator` conformance
+The 1,221 tests include scikit-learn's `check_estimator` conformance
 suite. Run `pytest --cov=beamfeat` to measure statement coverage.
 
 The `units` extra matters here: without `pint`, every unit-aware test skips
