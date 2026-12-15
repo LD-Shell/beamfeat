@@ -55,7 +55,7 @@ def _format_coefficient(value: float, precision: int, style: str) -> str:
 
 
 def _linear_terms(
-    coefficients: np.ndarray, intercept: float, scaler, max_terms: int | None
+    coefficients: np.ndarray, intercept: float, scaler, max_terms: int | None, *, include_zeros: bool = False
 ) -> tuple[list[tuple[int, float]], float]:
     """The terms of a fitted standardised linear model, on raw features.
 
@@ -64,7 +64,8 @@ def _linear_terms(
     scale-free measure of importance -- since raw magnitude reflects the
     feature's units: a raw coefficient of 3e-07 on a large-valued feature
     can carry the whole model. For the same reason only exactly-zero terms
-    are omitted. Shared by the text and LaTeX renderings of the regressor
+    are omitted. The symbolic export keeps even those terms to preserve
+    their input domains. Shared by the text and LaTeX renderings of the regressor
     and the classifier so they cannot drift in the de-standardisation
     arithmetic.
 
@@ -86,7 +87,7 @@ def _linear_terms(
     terms = [
         (int(index), float(raw_coefficients[index]))
         for index in order
-        if raw_coefficients[index] != 0.0
+        if include_zeros or raw_coefficients[index] != 0.0
     ]
     return terms, offset
 

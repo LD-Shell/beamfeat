@@ -895,6 +895,30 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             self.feature_formulas_, precision, max_terms, style,
         ) + self._parsimony_note()
 
+    def sympy_equation(self, *, simplify: bool = False) -> Any:
+        """Return the whole right-hand side as a SymPy expression.
+
+        Uses the fitted intercept and coefficients on the original scale,
+        at full precision. Requires the optional ``display`` extra. The
+        symbols follow :meth:`to_sympy`, which returns individual features.
+
+        Args:
+            simplify: Factor common products when that saves tree nodes.
+                The rewrite never divides by a shared factor or cancels a
+                denominator. It keeps functions and roots intact.
+
+        This is a display operation. The selected features, screening
+        guarantee and predictions stay unchanged. Use :meth:`predict` for
+        numerical evaluation and domain checks. Further transformations
+        by SymPy can cancel poles or extend the real domain.
+        """
+        from beamfeat._symbolic import regression_expression
+
+        check_is_fitted(self, ["model_"])
+        if not isinstance(simplify, bool):
+            raise TypeError("simplify must be a bool")
+        return regression_expression(self, simplify=simplify)
+
     def latex(
         self,
         precision: int = 4,
