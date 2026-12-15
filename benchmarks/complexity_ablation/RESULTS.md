@@ -224,26 +224,26 @@ The second table uses paired means and the ratio of total nodes. Here n counts t
 
 Each global-null pool contributes one indicator of any rejection. The interval uses the 120 independent pools. Near-constant results use 24 additional pools.
 
-| Method | Any rejection | 95% interval | Near-constant R² | Near-constant RMSE |
+| Method | Any rejection | 95% interval | Near-constant 1 − R² | Near-constant RMSE |
 | --- | ---: | ---: | ---: | ---: |
-| A · Default | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| B · Reserve only | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| C · Prefix | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| D · Backward | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| E · Light node cost | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| F · Strong node cost | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| G · Beam cost | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| H · All three | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| R · Reassign | 2/120 | [0.005, 0.059] | 1.0000 | 1.37e-16 |
-| S · Less search data | 2/120 | [0.005, 0.059] | 1.0000 | 1.37e-16 |
-| T · Less screening data | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| J · Light + beam | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| K · Light + backward | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| L · Beam + backward | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| AD · Adaptive reserve | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| SE · One standard error | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| PF · Pareto | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| NP · Adaptive cost | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
-| XF · Cross-fitted cap | 3/120 | [0.009, 0.071] | 1.0000 | 1.37e-16 |
+| A · Default | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| B · Reserve only | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| C · Prefix | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| D · Backward | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| E · Light node cost | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| F · Strong node cost | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| G · Beam cost | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| H · All three | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| R · Reassign | 2/120 | [0.005, 0.059] | 3.38e-12 | 1.37e-16 |
+| S · Less search data | 2/120 | [0.005, 0.059] | 3.38e-12 | 1.37e-16 |
+| T · Less screening data | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| J · Light + beam | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| K · Light + backward | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| L · Beam + backward | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| AD · Adaptive reserve | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| SE · One standard error | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| PF · Pareto | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| NP · Adaptive cost | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
+| XF · Cross-fitted cap | 3/120 | [0.009, 0.071] | 3.38e-12 | 1.37e-16 |
 
 [All controls](control_groups.csv) · [Contrasts](control_contrasts.csv)

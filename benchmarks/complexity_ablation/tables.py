@@ -187,7 +187,7 @@ def controls():
         "Each global-null pool contributes one indicator of any rejection. "
         "The interval uses the 120 independent pools. Near-constant results use 24 additional pools.",
         "",
-        *table(["Method", "Any rejection", "95% interval", "Near-constant R²", "Near-constant RMSE"]),
+        *table(["Method", "Any rejection", "95% interval", "Near-constant 1 − R²", "Near-constant RMSE"]),
     ]
     for code, name in ARMS.items():
         r = {x["level"]: x for x in rows if x["arm"] == code}
@@ -195,7 +195,7 @@ def controls():
         lines.append(
             f"| {code} · {name} | {round(120 * float(null['any_rejection']))}/120 | "
             f"[{float(null['null_low']):.3f}, {float(null['null_high']):.3f}] | "
-            f"{float(tiny['r2']):.4f} | {float(tiny['rmse']):.3g} |"
+            f"{1 - float(tiny['r2']):.3g} | {float(tiny['rmse']):.3g} |"
         )
     return lines + ["", "[All controls](control_groups.csv) · [Contrasts](control_contrasts.csv)"]
 
