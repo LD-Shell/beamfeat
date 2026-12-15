@@ -42,8 +42,10 @@ from beamfeat._base import (
     NoDiscoveriesError,
     NoDiscoveriesWarning,
     _BeamFeatBase,
+    _Rows,
 )
 from beamfeat._compat import logistic_regression
+from beamfeat._complexity import term_cost
 from beamfeat._rendering import (
     _check_equation_format,
     _format_coefficient,
@@ -596,6 +598,19 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             cross-validation over a logarithmic grid, which stays stable when
             many correlated features are selected from few rows. A fixed
             strength must be finite and non-negative.
+        equation_selection: Optional validation on training rows held out
+            before search. ``"path"`` compares the nonempty prefixes through
+            the usual forward stop. ``"backward"`` also considers deleting
+            individual terms with a fresh coefficient fit after each deletion.
+        validation_fraction: Fraction reserved for equation selection. If
+            fewer than ten rows would remain in a required split, use the
+            ordinary pipeline on all training rows.
+        equation_tolerance: Maximum validation R² loss from the best trial
+            when choosing the smallest equation.
+        node_penalty: Cost in R² per node added in the forward step,
+            including each coefficient, multiplication and addition.
+        beam_penalty: Association score cost per expression node during
+            beam admission. Both penalties default to zero.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -611,6 +626,13 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             features.
         intercept_: Intercept of the downstream model; the training mean of
             the target when no feature was kept.
+        equation_nodes_: Nodes in the full unsimplified arithmetic tree,
+            counting the intercept, weighted terms and binary additions.
+        validation_indices_: Positions reserved for equation selection.
+            Empty when disabled or the training sample was too small.
+        equation_validation_: Trial scores, equation node counts and
+            zero-based positions in the forward order, or ``None`` when
+            validation did not run. Re-testing can change the final subset.
         alpha_: The ridge penalty used, chosen by cross-validation when
             ``alpha="auto"``; ``None`` when no feature was kept.
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about;
@@ -659,6 +681,11 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
         categorical_columns: Sequence[int | str] | None = None,
+        equation_selection: str | None = None,
+        validation_fraction: float = 0.2,
+        equation_tolerance: float = 0.005,
+        node_penalty: float = 0.0,
+        beam_penalty: float = 0.0,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -693,17 +720,69 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             categorical_columns=categorical_columns,
         )
         self.alpha = alpha
+        self.equation_selection = equation_selection
+        self.validation_fraction = validation_fraction
+        self.equation_tolerance = equation_tolerance
+        self.node_penalty = node_penalty
+        self.beam_penalty = beam_penalty
+
+    def _validate_complexity(self):
+        if self.equation_selection not in (None, "path", "backward"):
+            raise ValueError("equation_selection must be None, 'path' or 'backward'")
+        for name in ("equation_tolerance", "node_penalty", "beam_penalty"):
+            value = getattr(self, name)
+            if not _finite_strength(value) or value < 0:
+                raise ValueError(f"{name} must be finite and non-negative")
+        if not _finite_strength(self.validation_fraction) or not 0 < self.validation_fraction < 1:
+            raise ValueError("validation_fraction must be strictly between 0 and 1")
+        if self.equation_selection or self.node_penalty:
+            if self.selector is None or self.parsimony != "forward":
+                raise ValueError("equation selection and node_penalty require a selector and forward parsimony")
+        if self.equation_selection and self.selection_holdout is None:
+            raise ValueError("equation_selection requires selection_holdout")
+
+    def _split_rows(self, n_samples: int) -> _Rows:
+        self.equation_validation_ = None
+        self.validation_indices_ = np.empty(0, dtype=int)
+        if self.equation_selection is None:
+            return super()._split_rows(n_samples)
+        count = round(n_samples * self.validation_fraction)
+        n_fit = n_samples - count
+        n_screen = round(n_fit * self.selection_holdout)
+        # Do not weaken or displace a requested independent screen or re-test.
+        feasible = min(count, n_fit - n_screen, n_screen) >= 10
+        if self.parsimony_holdout is not None:
+            n_certify = round(n_screen * self.parsimony_holdout)
+            feasible = feasible and min(n_certify, n_screen - n_certify) >= 10
+        if not feasible:
+            return super()._split_rows(n_samples)
+        seed = np.random.SeedSequence(self.random_state).spawn(3)[2]
+        order = np.random.default_rng(seed).permutation(n_samples)
+        self.validation_indices_ = np.sort(order[:count])
+        train = np.sort(order[count:])
+        rows = super()._split_rows(n_fit)
+        self._holdout_rows_ = train[rows.selection]
+        self._certify_rows_ = train[rows.certify] if rows.use_certify else None
+        return rows._replace(
+            search=train[rows.search],
+            selection=self._holdout_rows_,
+            certify=train[rows.certify],
+            validation=self.validation_indices_,
+        )
 
     @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream model."""
         from sklearn.linear_model import Ridge, RidgeCV
         from sklearn.preprocessing import StandardScaler
+        self._validate_complexity()
         auto = isinstance(self.alpha, str) and self.alpha == "auto"
         if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
             raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=True)
         matrix = self._run_pipeline(X, np.asarray(y, dtype=np.float64), self._input_names(X, X.shape[1]))
+
+        self.equation_nodes_ = 1 + sum(term_cost(node) for node in self.features_)
 
         if matrix.shape[1] == 0:
             # Empty outcome of on_no_discoveries="empty": the honest model is

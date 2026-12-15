@@ -18,6 +18,7 @@ import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_is_fitted
 
+from beamfeat._complexity import term_cost, validate_path
 from beamfeat._forward import alpha_stop, forward_path
 from beamfeat._prediction import _evaluate_by_row
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
@@ -117,6 +118,7 @@ class _Rows(NamedTuple):
     use_holdout: bool
     use_certify: bool
     fell_back_to_screened: bool
+    validation: np.ndarray | None = None
 
 
 def _check_angle_entries(angle_columns: Any, setting: str = "angle_columns") -> None:
@@ -259,7 +261,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         return sorted(order[:stop])
 
     def _forward_path(
-        self, matrix: np.ndarray, target: np.ndarray, screened: list[int]
+        self, matrix: np.ndarray, target: np.ndarray, screened: list[int], penalties=None
     ) -> tuple[list[int], list[float], int]:
         """The greedy forward path through the whole screened set.
 
@@ -280,6 +282,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             parsimony_tol=self.parsimony_tol,
             parsimony_alpha=self.parsimony_alpha,
             random_state=self.random_state,
+            penalties=penalties,
         )
 
     def _validate_params(self) -> None:
@@ -651,7 +654,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if not self.fdr_controlled_:
             self.fdr_scope_ = None
             return
-        if self.certification_result_ is not None and self.certification_result_.n_selected:
+        # A term can still drop out on final evaluation, for example if
+        # it has no value on the separate validation sample.
+        if (
+            self.certification_result_ is not None
+            and self.certification_result_.n_selected
+            and self.certification_result_.n_selected == self.n_features_out_
+        ):
             self.fdr_scope_ = "printed equation"
             return
         screened = (
@@ -969,6 +978,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             fitted_ops=self.fitted_ops,
             magnitude_slots=self._magnitude_slots(),
             residual_slots=self.residual_slots,
+            beam_penalty=getattr(self, "beam_penalty", 0.0),
             angle_columns=self._angle_names(feature_names),
             categorical_columns=self._angle_names(feature_names, "categorical_columns"),
         )
@@ -1152,11 +1162,27 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
-        forward_path = self._forward_path(matrix, selection_target, eligible)
+        penalty = getattr(self, "node_penalty", 0.0)
+        penalties = penalty * np.array([term_cost(n) for n in candidate_nodes]) if penalty else None
+        forward_path = self._forward_path(matrix, selection_target, eligible, penalties)
         keep_order = self._parsimonious_subset(
             matrix, selection_target, eligible, forward_path
         )
-        if self.parsimony is not None and self.parsimony_alpha is None and not rows.use_certify:
+        if rows.validation is not None:
+            order = forward_path[0][:forward_path[2]]
+            self.equation_validation_ = validate_path(
+                X, y, rows, feature_names, units, candidate_nodes, order,
+                selection=self.equation_selection, alpha=self.alpha, tolerance=self.equation_tolerance,
+            )
+            if self.equation_validation_ is not None:
+                keep_order = sorted(order[i] for i in self.equation_validation_["choice"]["positions"])
+        if (
+            self.parsimony is not None
+            and self.parsimony_alpha is None
+            and not rows.use_certify
+            and rows.validation is None
+            and not penalty
+        ):
             self._alpha_stop_ = alpha_stop(
                 matrix, selection_target, forward_path[0], forward_path[2],
                 classification=self._problem_type == "classification",
@@ -1283,6 +1309,10 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if forward_path is not None:
             self.equations_ = _equation_list(candidate_nodes, forward_path, kept_nodes)
             self._forward_stop_ = forward_path[2]
+            validation = getattr(self, "equation_validation_", None)
+            if validation is not None:
+                for record, trial in zip(self.equations_, validation["prefixes"]):
+                    record["validation_r2"] = trial["r2"]
         # |S|/|S'| for the set actually returned, so it is measured after the
         # parsimony re-test or its fallback rather than on the forward subset.
         # A set the re-test certified is its own S.
@@ -1290,7 +1320,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             certified = self.certification_result_
             base = (
                 certified.n_selected
-                if certified is not None and certified.n_selected
+                if certified is not None and certified.n_selected == len(kept_nodes)
                 else self.selection_result_.n_selected
             )
             self.fdp_inflation_ = float(base) / len(kept_nodes)

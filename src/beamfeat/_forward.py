@@ -235,6 +235,7 @@ def forward_path(
     parsimony_tol: float,
     parsimony_alpha: float | None,
     random_state: int | None,
+    penalties: np.ndarray | None = None,
 ) -> tuple[list[int], list[float], int]:
     """The greedy forward path through the whole screened set.
 
@@ -264,9 +265,10 @@ def forward_path(
             coefficients, *_ = np.linalg.lstsq(design, numeric, rcond=None)
             residual = numeric - design @ coefficients
             scores.append(1.0 - float(np.var(residual)) / total_variance)
-        best_position = int(np.argmax(scores))
+        ranked = scores if penalties is None else np.asarray(scores) - penalties[remaining]
+        best_position = int(np.argmax(ranked))
         if chosen and (
-            scores[best_position] - best_r2 < parsimony_tol
+            ranked[best_position] - best_r2 < parsimony_tol
             or (
                 rng is not None
                 and _chance_p_value(matrix, numeric, chosen, remaining, rng) > parsimony_alpha

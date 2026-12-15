@@ -251,6 +251,9 @@ def _equation_list(
         records.append({
             "n_terms": size,
             "complexity": complexity,
+            # The path's historical size includes coefficients. Add the
+            # intercept and one multiplication and addition per term.
+            "equation_nodes": 1 + complexity + 2 * size,
             "r2": float(score),
             "formulas": names[:size],
             "features": tuple(terms[:size]),
@@ -322,6 +325,8 @@ class _EquationsMixin:
         remedy = (
             f"; parsimony=None prints all {screened - dropped}" if self.parsimony is not None else ""
         )
+        if getattr(self, "equation_selection", None) or getattr(self, "node_penalty", 0.0):
+            remedy = f"; equations() lists all {screened - dropped}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
         hint = self._alpha_hint(of_these=False)
@@ -443,6 +448,8 @@ class _EquationsMixin:
         returned = "fitted model" if hasattr(self, "equation") else "returned features"
         marked = [record["n_terms"] for record in self.equations_ if record["model"]]
         retested = self.certification_result_ is not None
+        if not marked and not retested and getattr(self, "equation_validation_", None):
+            return f"The {returned} is a subset chosen by backward elimination on validation rows."
         if not marked:
             reason = (
                 "its terms were re-tested on held-back rows (parsimony_holdout)"
@@ -456,6 +463,10 @@ class _EquationsMixin:
             how = "the forward subset, as re-tested on held-back rows"
         elif retested:
             how = "the re-test on held-back rows rejected no null, so the screened set is kept"
+        elif getattr(self, "equation_validation_", None):
+            how = "chosen on validation rows"
+        elif getattr(self, "node_penalty", 0.0):
+            how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):
             how = "the forward step keeps every screened term"
         elif marked[0] == self._forward_stop_:
@@ -480,7 +491,11 @@ class _EquationsMixin:
                 "selection did not run on rows held out of the search."
             )
         last = f"the screened set of {screened} term{'' if screened == 1 else 's'} (line {screened})"
-        if self.certification_result_ is not None and self.certification_result_.n_selected:
+        if (
+            self.fdr_scope_ == "printed equation"
+            and self.certification_result_ is not None
+            and self.certification_result_.n_selected
+        ):
             return (
                 f"The FDR guarantee covers {last} and, after its re-test, the "
                 f"{'fitted model' if hasattr(self, 'equation') else 'returned features'}; "

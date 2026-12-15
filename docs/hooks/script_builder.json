@@ -425,6 +425,11 @@
     "problem_type": "target_kind"
   },
   "left_out": {
+    "equation_selection": "Experimental regression setting that reserves additional training rows for choosing the printed equation.",
+    "equation_tolerance": "Controls the acceptable loss for equation_selection.",
+    "validation_fraction": "Controls the number of rows reserved for equation_selection.",
+    "node_penalty": "Experimental forward selection cost per node. The script uses the standard stopping rule.",
+    "beam_penalty": "Experimental search cost per node. The script keeps the default beam ranking.",
     "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
     "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
     "categorical_columns": "Names columns of whole-number category codes, which the search also tries as indicators [x = c]. The script instead encodes text category columns as one column per category before the fit (Your data has: Text or category columns).",
