@@ -7,7 +7,7 @@
 
 <!-- --8<-- [start:docs] -->
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1409%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
+[![Tests](https://img.shields.io/badge/tests-1352%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/beamfeat)](https://anaconda.org/conda-forge/beamfeat)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
@@ -118,25 +118,19 @@ are defined and how close the data come to a pole. With the `display`
 extra, supply [prediction bounds](https://ld-shell.github.io/beamfeat/guide/data/#checking-the-domain-of-a-regression-equation)
 to check continuous intervals.
 
-## Regression presets
+## Shorter equations
 
-```python
-BeamFeatRegressor()                       # same as preset="default"
-BeamFeatRegressor(preset="compact")       # try a shorter equation
-BeamFeatRegressor(preset="minimal")       # put more weight on simplicity
-```
-
-Start with the default for prediction. The two shorter presets are
-experimental. They can lose accuracy and do not impose a term limit.
-Compare them on training folds before scoring your test set. Explicit
-settings such as `beam_width=100` override the preset. Each fit runs
-once, with no search over presets.
-
-For a shorter display of an existing fit, use
+Start with `BeamFeatRegressor()` for prediction. For a shorter display
+of an existing fit without changing predictions, use
 `model.sympy_equation(simplify=True)` with the `display` extra.
-This leaves predictions unchanged.
 
-### Other ways to choose terms
+To prefer fewer nodes without holding back another data split, set
+`node_penalty` and `beam_penalty` (for example
+`BeamFeatRegressor(node_penalty=0.0001, beam_penalty=0.002)` or
+`BeamFeatRegressor(node_penalty=0.0003, beam_penalty=0.005)`) and compare
+against the default on training folds before scoring your test set.
+
+### Stopping rules and column tests
 
 Use `parsimony_alpha=0.05` to test the gain at each forward step,
 or `input_test=True` to test each column in a formula.

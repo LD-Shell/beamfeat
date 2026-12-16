@@ -7,51 +7,47 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
-- Regression domain reports now include signed exponent ranges, weighted
-  term enclosures and sampled sensitivities. `extrapolation_report(X)`
-  identifies flagged rows and reports the number and fraction clipped.
-  Regressors can raise, mask, or clip to explicit physical output limits.
-  The text and LaTeX equations show the active clipping bounds.
-  All 608 unpenalized comparison fits reproduced
-  the previous predictions. Experimental growth costs reduced median size
-  from 29 to 23 nodes but reduced shifted synthetic median R² from 0.412 to
-  0.382 when combined. They are disabled by default
-  (`benchmarks/operating_bounds/`).
-- Exact overflow retries reuse the stored coefficients within a batch.
-  Median CPU time for 4,096 distinct overflowing inputs fell from 90.9
-  to 45.2 ms with identical outputs (`benchmarks/operating_bounds/`).
-
-- A finite feature that overflows during standardization or the final
-  regression calculation no longer breaks the prediction batch. Only
-  affected rows are retried. An unrepresentable result gives NaN and a
-  warning on that row (`benchmarks/composite_growth/`).
-- `BeamFeatRegressor.domain_report()` lists where the fitted terms
-  are defined. With reference rows it measures the distance to each
-  boundary in operand units and standard deviations. Optional bounds
-  check the whole interval. For `1/cos(0.72*x)` the two nearest poles
-  lie 0.18166 beyond [−2, 2] (`benchmarks/domain_stability/`).
-- `BeamFeatRegressor` adds experimental `compact` and `minimal` presets.
-  Its `beam_width` parameter now defaults to `"auto"` (resolving to `50`
-  under `preset="default"`, recorded on `beam_width_`); the default fit
-  is unchanged. On 576 synthetic splits, `minimal` reduced median size
-  from 82 to 34 nodes at a mean R² loss of 0.0036. On 40 real splits
-  the loss was 0.033 (`benchmarks/presets/`).
-- `sympy_equation()` exports the entire fitted regression equation.
-  With `simplify=True`, factoring shortened 987 of 3,030 equations
-  without changing predictions (`benchmarks/symbolic_simplification/`).
-- Regressors can compare smaller equations on validation rows and
-  refit after dropping individual terms. Optional node costs affect
-  forward selection or beam admission. Backward elimination reduced
-  median equation size from 116 to 52 nodes on 12 black-box datasets.
-  Six lost more than 0.005 in median R² (`benchmarks/equation_complexity/`).
+- `BeamFeatRegressor.domain_report()` lists where fitted terms are defined,
+  measures distances to boundaries in operand units and standard deviations,
+  and checks continuous input boxes for signed exponent ranges, weighted
+  term enclosures and sampled sensitivities. For `1/cos(0.72*x)` the two
+  nearest poles lie 0.18166 beyond [−2, 2] (`benchmarks/domain_stability/`,
+  `benchmarks/operating_bounds/`).
+- `BeamFeatRegressor` adds `extrapolation` policies (`"warn"`, `"raise"`,
+  `"mask"` and `ExtrapolationPolicy`, including physical output clipping)
+  and `extrapolation_report(X)` with per-row flags and clipped counts.
+  Text and LaTeX equations note active prediction policies. On four
+  bounded families, clipping to known physical limits cut severe shifted
+  errors from 2,185 to 0 and raised median shifted R² from 0.4155 to
+  0.8481 (`benchmarks/operating_bounds/`).
+- Standardization and linear-model overflow are isolated per row for both
+  `BeamFeatRegressor` and `BeamFeatClassifier`, with exact/extended-precision
+  retries for finite regression outputs and cached slopes within a batch.
+  Median CPU time for 4,096 distinct overflowing inputs fell from 90.9 to
+  45.2 ms with identical outputs (`benchmarks/composite_growth/`,
+  `benchmarks/operating_bounds/`). `equation()`, `latex()` and
+  `sympy_equation()` stay finite when raw de-standardized coefficients
+  overflow float64.
+- `sympy_equation()` exports the full fitted regression equation. With
+  `simplify=True`, factoring shortened 987 of 3,030 equations without
+  changing predictions (`benchmarks/symbolic_simplification/`).
+- `BeamFeatRegressor` adds optional `node_penalty` and `beam_penalty`
+  costs (both `0.0` by default) and records full arithmetic tree size on
+  `equation_nodes_`, with no extra data split. On six new laws,
+  `node_penalty=0.0001, beam_penalty=0.002` cut total nodes by 32.1% at
+  a mean R² change of −0.00081 (`benchmarks/complexity_ablation/`);
+  `0.0003` and `0.005` cut median nodes from 82 to 34 on 576 synthetic
+  splits at a mean R² loss of 0.0036 and from 76 to 35 on 40 real splits
+  at a mean loss of 0.033 (`benchmarks/presets/`).
 - `sin_scaled` and `cos_scaled` fit a frequency inside an expression.
   They are optional. On 20 Friedman #1 splits median test R² rose from
   0.796 to 0.911, with 15 terms instead of 11 at the median
   (`benchmarks/fitted_frequency/`).
-- Permutation tests count numerical ties. The permutation screen and
-  forward step use relative variation so small units retain their signal.
-- Estimators validate regularisation before search and restore the previous
-  fitted state if a refit fails.
+- Permutation tests count numerical ties. Scoring, screening and forward
+  selection use prescaled relative variation so extreme target or feature
+  units retain their signal.
+- Estimators validate parameters and regularisation before search and
+  restore the previous fitted state if a refit fails.
 - `get_feature_names_out` validates fitted column names and labels array
   inputs by position.
 

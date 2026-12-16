@@ -158,7 +158,9 @@ long (0.2 s to 1.1 s per equation). Fitted expressions also take beam
 places, so they can change what else a depth keeps: a constant-free
 candidate can be out-ranked by a fitted one, though never dropped as its
 near-duplicate. And constants are fitted one at a time, greedily, so a law
-needs its constant-free parts among a depth's best candidates first.
+needs its constant-free parts among a depth's best candidates first. Laws
+that require joint multi-parameter nonlinear optimisation inside one term
+(such as coupled phase, frequency and offset) lie outside this search.
 
 ## Laws whose parts the score cannot see
 

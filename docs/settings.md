@@ -1,67 +1,48 @@
 ---
-description: "Choose a regression preset and learn when to use forward stopping rules, column tests and advanced search settings."
+description: "Choose regression size costs, forward stopping rules, column tests and advanced search settings."
 ---
 
 # Choosing a setting
 
-## Regression presets
+## Shorter equations with size costs
 
-Start with `BeamFeatRegressor()` for prediction. If you need a shorter
-equation, compare the presets on the same training folds. Score the
-chosen setting once on separate test rows.
+Start with `BeamFeatRegressor()` for prediction. To shorten the display
+of an existing fit without changing predictions, use
+`model.sympy_equation(simplify=True)` with the `display` extra.
 
-| Preset | Beam width | Forward cost per node | Beam cost per node |
-| :-- | --: | --: | --: |
-| `"default"` | 50 | 0 | 0 |
-| `"compact"` | 25 | 0 | 0 |
-| `"minimal"` | 50 | 0.0003 | 0.005 |
+When fewer fitted terms matter without reserving extra rows for another
+split, set `node_penalty` (R² cost per equation node in forward selection)
+and `beam_penalty` (score cost per expression node during beam admission).
+Both default to `0.0`. Compare them against the default on training folds
+and score the chosen setting once on a separate test set.
 
-`compact` considers fewer candidates at each depth. Unless you set
-`max_features`, it also lowers the cap on candidates ranked by score
-before screening from 50 to 25. Additional residual slots still apply.
-`minimal` charges for expression size during search and for
-the extra equation nodes in a forward step. Both are experimental.
-Neither reserves extra rows, runs a tuning loop or imposes a term limit.
-
-On 576 held-out synthetic splits, `minimal` reduced median size from
-82 to 34 nodes, with a mean R² loss of 0.0036. On 40 splits of eight
-real datasets it reduced median size from 76 to 35 nodes, with a mean
-loss of 0.033. On one topography split, R² fell by 1.94. Omitting
-that split reverses the sign of the mean change.
-`compact` used less CPU time, but produced larger equations than the
-default on 11 of the 40 real splits. See `benchmarks/presets/` for
-the individual comparisons.
+| Setting | `node_penalty` | `beam_penalty` | Measured size reduction | Measured mean ΔR² |
+| :-- | --: | --: | :-- | :-- |
+| Default | 0 | 0 | — | — |
+| Light (`benchmarks/complexity_ablation/`) | 0.0001 | 0.002 | 69 → 46.5 median nodes (−32.1% total, 6 laws) | −0.00081 (6 laws) |
+| Stronger (`benchmarks/presets/`) | 0.0003 | 0.005 | 82 → 34 nodes (8 laws), 76 → 35 (8 real) | −0.0036 (laws), −0.033 (real) |
 
 ```python
 from beamfeat import BeamFeatRegressor
 
-model = BeamFeatRegressor(preset="minimal", beam_width=100)
+model = BeamFeatRegressor(node_penalty=0.0001, beam_penalty=0.002)
 model.fit(X_train, y_train)
-print(model.beam_width_, model.node_penalty_, model.beam_penalty_)
-print(model.equation())
+print(model.equation_nodes_, model.equation())
 ```
 
-The first line of output is `100 0.0003 0.005`. The constructor stores
-`"auto"` for each of these three parameters you leave unspecified.
-The attributes ending in `_` show the values used by the last fit.
-An explicit number, including a zero penalty, takes precedence. This
-also works with `set_params` and scikit-learn grid searches. Set an
-override back to `"auto"` to follow the preset again. Specifying the
-width on `compact` replaces its only change.
+On the eight real datasets in `benchmarks/presets/`, one topography split
+lost 1.94 R² under the stronger costs; omitting that split reverses the
+sign of the mean real change, while median paired ΔR² was −0.0039.
 
-The forward penalty needs `parsimony="forward"` and a selector.
-Set `node_penalty=0` to use just the beam cost with `minimal`.
-All three presets use the same screening procedure. Different search
-results can change which hypotheses it tests. The [FDR guarantee](guarantees.md)
-applies to the screened set under its assumptions. Check `fdr_scope_`
-before interpreting the terms in a shorter equation.
-
-To shorten the display of a fitted equation without changing predictions,
-try `model.sympy_equation(simplify=True)` with the `display` extra.
+`node_penalty > 0` requires a selector and `parsimony="forward"`.
+`beam_penalty` changes which candidates reach the screen; `node_penalty`
+changes forward ranking and stopping afterward. The
+[FDR guarantee](guarantees.md) still applies to the screened set under its
+assumptions. Check `fdr_scope_` before interpreting a shorter equation.
 
 ## Stopping rules and column tests
 
-These options work with the default search or a regression preset.
+These options work with the default search or with size costs.
 
 | you want | write | the printed equation | the cost |
 | :-- | :-- | :-- | :-- |
@@ -72,7 +53,8 @@ These options work with the default search or a regression preset.
 
 The stopping rules and column tests also work on `BeamFeatClassifier`
 and `BeamFeatTransformer`, except for `input_test="equation"`.
-Only `BeamFeatRegressor` takes `preset`.
+Only `BeamFeatRegressor` takes `node_penalty`, `beam_penalty` and
+`extrapolation`.
 
 ## The three on one dataset
 

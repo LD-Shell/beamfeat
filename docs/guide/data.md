@@ -346,35 +346,6 @@ LaTeX displays describe the prediction policy alongside the raw equation.
 `equation(note=False)` and `latex(note=False)` omit the notes.
 `sympy_equation()` always exports the raw expression.
 
-### Experimental forward costs
-
-```python
-from beamfeat import BeamFeatRegressor, GrowthPenalty
-
-model = BeamFeatRegressor(
-    growth_penalty=GrowthPenalty(composition=0.002, interval=0.002, bounds=box)
-)
-```
-
-The values illustrate the experiment. The default is no cost.
-`composition` charges a term once for a nested exponential of a
-ratio, inverse power or trigonometric expression, or for a trigonometric
-divisor. The sign of the exponent can make such a term harmless.
-The interval cost requires the display extra and operating bounds for
-every input fixed before training. Use the feature's range on the
-selection rows as the reference. For width `w` and maximum excursion
-`g` outside that range, the cost is `interval * g / (w + g)` if
-`g > 0`. A proven domain violation costs the full amount. An unresolved
-enclosure has no interval cost and its fraction is `None`.
-
-These costs enter forward ranking and stopping after screening.
-They leave the search, screening tests and any independent re-test
-in place. Inspect `growth_penalties_` and `fdr_scope_` on the fitted
-regressor. Neither cost prevents an invalid or inaccurate extrapolation.
-Across the operating bounds study the combined rule shortened equations
-but also harmed shifted accuracy. Keep both costs off unless a separate
-validation on the intended operating range supports their use.
-
 ## Predicting with the original columns as well
 
 The regressor predicts from the certified features alone, so the fitted model

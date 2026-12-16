@@ -135,11 +135,13 @@ modified FDR and realised 0.260. When knockoff+ selects nothing but
 ## Selective inference: why the estimators split their data
 
 The search keeps candidates *because* they correlate with the target on its
-rows, so p-values computed on those rows are too small. By default the
-estimators search on half of the training rows and screen on the other half
-(`selection_holdout=0.5`), so the screen tests a fixed set of formulas, as
-its guarantee requires. With the holdout disabled, `fdr_controlled_` is
-`False`.
+rows, so p-values computed on those rows are too small. By default the estimators search on half of the training rows and screen on
+the other half (`selection_holdout=0.5`), so the screen tests a fixed set of
+formulas, as its guarantee requires. On small tables (roughly fewer than 100
+rows) splitting reduces discovery power; below 20 rows the estimator falls
+back to shared rows automatically, and callers who prefer full-sample search
+over the guarantee can set `selection_holdout=None`. With the holdout
+disabled, `fdr_controlled_` is `False`.
 
 Measured end to end (`benchmarks/calibration_study.py`, 200 replicates at
 nominal 0.10, 500 rows, a law in two of six columns): no false discovery,
@@ -289,13 +291,10 @@ guarantee covers only the last, which is the screened set, and, under
 `parsimony_holdout`, the re-tested equation. An equation picked from the list
 after reading it is not covered; the list says so in its last line.
 
-For regression, [validation and backward elimination](guide/printed-equation.md#choosing-a-smaller-equation-on-validation-rows)
-choose a subset after screening. The rows used for validation are set
-aside before search. Neither the prefix scores nor the backward trials
-use the rows reserved for an independent re-test. A size penalty in
-search changes which candidates reach the screen. A forward penalty
-changes the subset chosen afterward. Neither gives the subset a new
-FDR guarantee. The ordinary scope rules still apply.
+For regression, [size costs](guide/printed-equation.md#charging-for-equation-size)
+adjust candidate ranking during search (`beam_penalty`) or the subset chosen
+by forward selection afterward (`node_penalty`). Neither gives the subset a
+new FDR guarantee; the ordinary scope rules still apply.
 
 ### What the default costs
 

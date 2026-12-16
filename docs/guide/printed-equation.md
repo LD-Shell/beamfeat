@@ -8,9 +8,9 @@ The screen certifies a set of formulas, and the equation is chosen from that
 set. By default a forward step adds the certified formula that improves the
 fit most, one at a time, and stops when the next would add less than
 `parsimony_tol` (0.001) to R². The options on this page change that choice.
-The experimental validation split reduces the rows available to the
-search and the screen. The beam penalty changes candidate ranking.
-[Choosing a setting](../settings.md)
+`beam_penalty` adjusts candidate ranking during search, and `node_penalty`
+penalizes equation size during forward selection without reserving extra
+rows. [Choosing a setting](../settings.md)
 compares the default with the two options most fits need, `parsimony_alpha`
 and `input_test`.
 
@@ -55,92 +55,31 @@ marked line moves.
 [guarantees page](../guarantees.md#parsimony-within-the-screened-set) have
 the figures.
 
-## Choosing a smaller equation on validation rows
-
-These experimental regression options are off by default. Use them when
-you can spare training rows for equation selection. Keep a separate test
-set for reporting the final score.
-
-```python
-from beamfeat import BeamFeatRegressor
-
-model = BeamFeatRegressor(
-    equation_selection="backward",
-    validation_fraction=0.2,
-    equation_tolerance=0.005,
-    random_state=0,
-).fit(X_train, y_train)
-print(model.equation())
-print(model.equation_nodes_, model.fdr_scope_)
-print(model.equation_validation_)
-```
-
-With `equation_selection="path"`, the regressor holds back a fifth of the
-training rows before search. It scores every nonempty prefix in
-`equations_` through the usual forward stop. A prefix that is undefined
-on any validation row ends the comparison. The shortest equation within
-0.005 validation R² of the best score wins. Ties go to the higher score,
-then the earlier positions in the forward order.
-
-`"backward"` also starts at the highest-scoring prefix and tries removing
-each term in turn. It takes the smallest acceptable deletion and repeats.
-Each trial refits the coefficients on search and screening rows. The
-scaler and ridge penalty stay fixed across trials. With `alpha="auto"`
-the penalty comes from the longest valid prefix on those same fitting
-rows. The loss allowance always uses the best score seen so far. A
-backward choice can skip a term in the middle of the path.
-
-The scores in `equation_validation_` are for selection. The chosen
-positions index the forward order from zero. An optional independent
-re-test follows selection. The final model refits on all training rows.
-The guarantee still applies to the screened set. Selecting a smaller
-subset does not automatically control its false discovery rate. Check
-`fdr_scope_` to see whether the returned equation itself is covered.
-
-If a required partition would have fewer than ten rows, the ordinary
-pipeline runs without reserving validation rows. Check
-`validation_indices_` for the positions held back. A constant validation
-target, an empty screen or no valid prefix also leaves
-`equation_validation_` at `None`.
-
-### Charging for equation size
+## Charging for equation size
 
 `equation_nodes_` counts the intercept plus the expression tree of
 each feature, its coefficient, multiplication and addition. Shared
 subexpressions count at each occurrence. This is the full arithmetic
 tree before symbolic rewriting. The older `complexity` column of
 `equations()` counts feature trees and coefficients. All prefix records
-include `equation_nodes`. Compared prefixes also record `validation_r2`
-in `equations_`.
+in `equations_` include `equation_nodes`.
 
-- `node_penalty=0.0005` subtracts 0.005 from the gain in R² for a term
+- `node_penalty=0.0001` subtracts 0.001 from the gain in R² for a term
   adding ten nodes. It changes both forward order and stopping. The
   first term is still kept when the screen has discoveries.
 - `beam_penalty=0.002` subtracts 0.002 per expression node at beam
   admission. Reported association scores retain their original values.
 
-Both penalties default to zero. The forward cost and validation options
-require a selector and forward parsimony. Validation also requires
-`selection_holdout`.
+Both penalties default to `0.0` and reserve no additional training rows.
+`node_penalty > 0` requires a selector and forward parsimony.
 
-In the paired study under `benchmarks/equation_complexity/`, backward
-elimination reduced median exported equation size from 116 to 52 nodes
-on 12 black-box datasets and from 22 to 16 on 13 first-principles
-datasets. Six black-box datasets and two first-principles datasets lost
-more than 0.005 in median test R². The 0.005 setting limits validation
-loss within a fit. It places no bound on test loss.
-
-The separate study in `benchmarks/complexity_ablation/` held the
-screen fixed when comparing prefix selection and backward elimination.
-On 432 splits from six new laws, deletion reduced the median size from
-35 to 31 nodes and lowered mean test R² by 0.00196. Both methods
-recovered the same 30 reference structures.
-
-If you want fewer terms without setting aside more rows, compare
-`node_penalty=0.0001, beam_penalty=0.002` with the default on training
-folds. On those six laws this combination reduced median size from 69
-to 46.5 nodes with a mean R² loss of 0.00081. It also lost accuracy
-on several real datasets. Check individual folds for large errors,
+Compare `node_penalty=0.0001, beam_penalty=0.002` (or `0.0003` and
+`0.005` for stronger pruning) with the default on training folds. On six
+new laws (`benchmarks/complexity_ablation/`), the lighter pair reduced
+median size from 69 to 46.5 nodes with a mean R² loss of 0.00081. On
+eight new laws (`benchmarks/presets/`), the stronger pair reduced median
+size from 82 to 34 nodes with a mean loss of 0.0036. Both can lose
+accuracy on real datasets; check individual folds for large errors,
 especially when a denominator can approach zero. For a more compact
 display of the same fit, use the export below.
 
