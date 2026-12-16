@@ -7,6 +7,18 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- Regression domain reports now include signed exponent ranges, weighted
+  term enclosures and sampled sensitivities. `extrapolation_report(X)`
+  identifies flagged rows. Regressors can raise, mask, or clip to explicit
+  physical output limits. All 608 unpenalized comparison fits reproduced
+  the previous predictions. Experimental growth costs reduced median size
+  from 29 to 23 nodes but reduced shifted synthetic median R² from 0.412 to
+  0.382 when combined. They are disabled by default
+  (`benchmarks/operating_bounds/`).
+- Exact overflow retries reuse the stored coefficients within a batch.
+  Median CPU time for 4,096 distinct overflowing inputs fell from 90.9
+  to 45.2 ms with identical outputs (`benchmarks/operating_bounds/`).
+
 - A finite feature that overflows during standardization or the final
   regression calculation no longer breaks the prediction batch. Only
   affected rows are retried. An unrepresentable result gives NaN and a

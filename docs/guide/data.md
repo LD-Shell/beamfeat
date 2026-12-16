@@ -210,6 +210,134 @@ integer power allows negative bases. A fitted exponent of one third
 uses NumPy's real power operation, which returns NaN for a negative
 base.
 
+### How large can a defined expression become?
+
+A positive denominator can make an exponential very large without
+ever reaching zero. For example, if `x0` ranges from 0.5 to 1.5 and
+`x1` from 0.014 to 1.5, the argument of `exp(0.5*x0/x1)` can reach
+53.57. With the opposite sign the exponential stays below one.
+
+Pass the reference rows and a continuous operating range to the
+regressor. The earlier ratio example also works with the following
+smaller positive lower limit.
+
+```python
+box = {"x0": (1, 4), "x1": (0.05, 6)}
+growth = ratio.domain_report(X_train, bounds=box).growth
+print(growth.prediction_bounds)
+for term in growth.terms:
+    print(term.feature, term.patterns, term.excursion_sd)
+    for arg in term.exponents:
+        print(arg.training_max, arg.reference_box, arg.bounds)
+        print(arg.upper_by_input, arg.largest_extension)
+for slope in growth.sensitivities:
+    print(slope.variable, slope.observed_sd, slope.boundary_sd)
+```
+
+- `training_max` is the largest signed argument of that exponential
+  on actual fitting rows. The estimator keeps one number per exponential.
+  `observed_max` refers to the rows supplied to the report.
+- `reference_box` encloses the independent combinations of the reference
+  ranges. `bounds` encloses the proposed operating box. `increase`
+  subtracts the training maximum from the proposed upper limit. When
+  supplied together, the boxes also allow changing one input range at
+  a time. `largest_extension` identifies a unique largest increase
+  in the upper enclosure where available. Several inputs can act jointly.
+- Each term's ranges include its fitted weight, center and scale.
+  `excursion_sd` measures the largest extension past the observed
+  contribution range in training response standard deviations.
+  `prediction_bounds` sums the enclosures with the intercept.
+  These are bounds on the raw equation. Dependencies and cancellation
+  can make the enclosure much wider than the attained range.
+- The local sensitivities differentiate the original expression trees.
+  The full equation adds the signed derivatives before taking absolute
+  values. The SD figures multiply each absolute slope by the reference
+  input SD and divide by the training response SD. A zero or missing
+  scale leaves that figure unavailable.
+
+The report checks reference observations and samples the corners of
+each box through five active inputs. With more inputs it samples one
+axis at a time at the midpoint of the other ranges. The reported
+derivative maxima cover these finite samples only. They can miss
+interior peaks. Counts give the number of usable slopes. Derivatives
+at unsupported operators or kinks may be unavailable.
+
+The interval check bisects unresolved pieces, up to 31 splits per
+check. An enclosure that merely contains zero is insufficient evidence
+of a pole. Missing bounds, unsupported operations and numerical limits
+can leave a range unavailable. In particular, the interval evaluator
+can still report an exponent's argument when the resulting exponential
+is too large to enclose. Never treat `None` as a finite guarantee.
+
+## Choosing how to handle extrapolation
+
+`extrapolation="warn"` preserves the equation. To inspect the same
+predictions without applying a policy, use `extrapolation_report(X)`.
+It returns one entry per input row in each of its arrays.
+
+```python
+from beamfeat import ExtrapolationPolicy
+
+future = np.array([[2.0, 1.5], [2.0, 0.02]])
+ratio.set_params(extrapolation=ExtrapolationPolicy("mask", input_bounds=box))
+audit = ratio.extrapolation_report(future)
+print(audit.raw, audit.outside_input, audit.flagged)
+print(ratio.predict(future))  # the second entry is NaN
+ratio.set_params(extrapolation="warn")
+```
+
+| Setting | Result |
+| :-- | :-- |
+| `"warn"` | Warn for an extrapolating feature and retain large finite values |
+| `"raise"` | Raise `ValueError` if any row is flagged |
+| `"mask"` | Return NaN on the flagged rows |
+| `ExtrapolationPolicy("clip", output_bounds=(0, 1))` | Restrict finite predictions to a known physical interval |
+
+With no explicit limits the trigger is the existing feature warning.
+For warn, raise or mask, supplying limits replaces that trigger. A row
+is flagged if it exceeds **any** supplied limit. The report still shows
+`feature_warning` independently. Input and output endpoints are inclusive.
+For example, `ExtrapolationPolicy("raise", max_exponent_shift=5)`
+rejects a batch if any signed argument exceeds its own training maximum
+by more than five. That corresponds to a factor of about 148 in that
+exponential alone. Such growth can be correct. Choose a limit from
+the application. Older saved fits require refitting for this check.
+
+Clipping accepts only explicit output bounds. It never infers physical
+limits from training extrema. An undefined expression remains flagged
+and gives NaN unless raise mode rejects the batch. `score` uses the
+configured predictions and raises if any are missing. The printed and
+symbolic equations describe the raw model before clipping or masking.
+
+### Experimental forward costs
+
+```python
+from beamfeat import BeamFeatRegressor, GrowthPenalty
+
+model = BeamFeatRegressor(
+    growth_penalty=GrowthPenalty(composition=0.002, interval=0.002, bounds=box)
+)
+```
+
+The values illustrate the experiment. The default is no cost.
+`composition` charges a term once for a nested exponential of a
+ratio, inverse power or trigonometric expression, or for a trigonometric
+divisor. The sign of the exponent can make such a term harmless.
+The interval cost requires the display extra and operating bounds for
+every input fixed before training. Use the feature's range on the
+selection rows as the reference. For width `w` and maximum excursion
+`g` outside that range, the cost is `interval * g / (w + g)` if
+`g > 0`. A proven domain violation costs the full amount. An unresolved
+enclosure has no interval cost and its fraction is `None`.
+
+These costs enter forward ranking and stopping after screening.
+They leave the search, screening tests and any independent re-test
+in place. Inspect `growth_penalties_` and `fdr_scope_` on the fitted
+regressor. Neither cost prevents an invalid or inaccurate extrapolation.
+Across the operating bounds study the combined rule shortened equations
+but also harmed shifted accuracy. Keep both costs off unless a separate
+validation on the intended operating range supports their use.
+
 ## Predicting with the original columns as well
 
 The regressor predicts from the certified features alone, so the fitted model
