@@ -15,21 +15,37 @@ import numpy as np
 from beamfeat.expression import OPERATORS, Evaluator, Node
 
 
-def _retry_affine(row, scaler, model):
-    """Round only the final affine sum when its float64 intermediates overflow."""
+def _retry_affine(matrix, scaler, model, indices, output):
+    """Recover affine sums from finite features, rounding the final result once."""
     from fractions import Fraction
+    from functools import lru_cache
 
-    # The features themselves must already be defined. Use the actual stored
-    # floats, including centering, even when long double has no extra range.
+    # This algebraic rearrangement is exact in rational arithmetic. Share
+    # the scale divisions and intercept correction across affected rows.
     try:
-        total = Fraction(float(model.intercept_))
-        for x, center, scale, weight in zip(row, scaler.mean_, scaler.scale_, model.coef_, strict=True):
-            if weight:
-                centered = Fraction(float(x)) - Fraction(float(center))
-                total += Fraction(float(weight)) * centered / Fraction(float(scale))
-        return float(total)
+        offset = Fraction(float(model.intercept_))
+        slopes = []
+        for center, scale, weight in zip(scaler.mean_, scaler.scale_, model.coef_, strict=True):
+            slope = Fraction(float(weight)) / Fraction(float(scale))
+            offset -= slope * Fraction(float(center))
+            slopes.append(slope)
     except (ArithmeticError, ValueError):
-        return np.nan
+        output[indices] = np.nan
+        return
+
+    @lru_cache(maxsize=128)
+    def evaluate(row):
+        try:
+            total = offset
+            for value, slope in zip(row, slopes, strict=True):
+                if slope:
+                    total += Fraction(float(value)) * slope
+            return float(total)
+        except (ArithmeticError, ValueError):
+            return np.nan
+
+    for i in indices:
+        output[i] = evaluate(tuple(matrix[i]))
 
 
 def _regression_output(matrix, scaler, model):
@@ -42,8 +58,8 @@ def _regression_output(matrix, scaler, model):
             scaled[retry] = 0.0
         output = model.predict(scaled)
     retry |= ~np.isfinite(output)
-    for i in np.flatnonzero(retry):
-        output[i] = _retry_affine(matrix[i], scaler, model)
+    if retry.any():
+        _retry_affine(matrix, scaler, model, np.flatnonzero(retry), output)
     return output
 
 

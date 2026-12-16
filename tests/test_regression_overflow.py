@@ -68,6 +68,30 @@ def test_opposing_products_cancel_without_overflow():
     np.testing.assert_array_equal(pred, [9.0, 5.0, np.nan])
 
 
+def test_exact_retry_shares_only_identical_rows_and_never_other_batches():
+    from fractions import Fraction
+
+    scaler = StandardScaler().fit([[0, 2, 1], [0.002, 4, 1]])
+    model = Ridge()
+    model.coef_, model.intercept_ = np.array([0.0003, -0.17, 0]), 7.0
+    x = np.linspace(1e307, 1.5e308, 190)
+    matrix = np.column_stack([x, x / 3, x])
+    matrix = np.vstack([matrix, matrix, matrix[-1]])
+    expected = [
+        float(
+            Fraction(float(model.intercept_))
+            + sum(
+                (Fraction(float(v)) - Fraction(float(m))) * Fraction(float(w)) / Fraction(float(s))
+                for v, m, s, w in zip(row, scaler.mean_, scaler.scale_, model.coef_, strict=True)
+            )
+        )
+        for row in matrix
+    ]
+    np.testing.assert_array_equal(_regression_output(matrix, scaler, model), expected)
+    model.coef_ *= -1
+    np.testing.assert_array_equal(_regression_output(matrix, scaler, model), -np.asarray(expected))
+
+
 def test_large_finite_exponential_of_ratio_keeps_the_equation():
     x = np.linspace(0.5, 2.0, 90)
     X = np.column_stack((x, 1.0 + 0.1 * x))
