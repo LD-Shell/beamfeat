@@ -44,7 +44,7 @@ pip install -e ".[all]"
 pytest
 ```
 
-The 1,352 tests include scikit-learn's `check_estimator` conformance
+The 1,356 tests include scikit-learn's `check_estimator` conformance
 suite and one optional script test. Set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`
 to run the latter with Node installed. Run `pytest --cov=beamfeat`
 to measure statement coverage.
