@@ -1127,3 +1127,19 @@ def test_permutation_uses_relative_scale_for_each_column_and_target():
     np.testing.assert_array_equal(original.selected, changed.selected)
     np.testing.assert_array_equal(selector.select(x, np.full(300, 1e-13)).p_values, np.ones(3))
     np.testing.assert_array_equal(selector.select(x, 1e9 + y * 1e-7).p_values, np.ones(3))
+
+
+@pytest.mark.parametrize("scale", [1e-170, 1e200])
+def test_extreme_scales_preserve_signal_without_variance_underflow_or_overflow(scale):
+    from beamfeat import BeamFeatRegressor
+    from beamfeat.scoring import is_constant
+
+    rng = np.random.default_rng(805)
+    x = rng.uniform(1.0, 3.0, (120, 2))
+    y = scale * (x[:, 0] + 0.5 * x[:, 1])
+    assert not is_constant(y)
+    selector = PermutationSelector(random_state=8)
+    result = selector.select(x * scale, y)
+    assert set(result.selected.tolist()) == {0, 1}
+    model = BeamFeatRegressor(max_depth=1, random_state=0).fit(x, y)
+    assert len(model.features_) > 0

@@ -100,6 +100,7 @@ from joblib import Parallel, delayed, effective_n_jobs
 
 from beamfeat._compat import l1_logistic_coefficients, quiet
 from beamfeat.expression import OPERATORS, Node
+from beamfeat.scoring import _scaled_std
 from beamfeat.scoring import _standardise as _standardise_target
 
 __all__ = [
@@ -290,10 +291,25 @@ class Selector(ABC):
         return f"{type(self).__name__}(target_fdr={self.target_fdr}, problem_type={self.problem_type!r})"
 
 
+def _row_spreads(centred: np.ndarray) -> np.ndarray:
+    """Population SD of each row without intermediate underflow or overflow."""
+    spread = np.sqrt(np.mean(centred**2, axis=1))
+    bad = ~np.isfinite(spread) | (spread == 0.0)
+    if bad.any():
+        for i in np.flatnonzero(bad):
+            spread[i] = _scaled_std(centred[i])
+    return spread
+
+
 def _standardise(features: np.ndarray) -> np.ndarray:
     """Centre and scale each column; constant columns become zero."""
     centred = features - features.mean(axis=0, keepdims=True)
-    scale = np.sqrt(np.mean(centred**2, axis=0, keepdims=True))
+    with np.errstate(over="ignore", under="ignore"):
+        scale = np.sqrt(np.mean(centred**2, axis=0, keepdims=True))
+    bad = ~np.isfinite(scale[0]) | (scale[0] == 0.0)
+    if bad.any():
+        for j in np.flatnonzero(bad):
+            scale[0, j] = _scaled_std(centred[:, j])
     # Match scoring.is_constant independently in each column's units.
     live = scale > 1e-12 * np.mean(np.abs(features), axis=0, keepdims=True)
     return np.divide(centred, scale, out=np.zeros_like(centred), where=live)
@@ -936,7 +952,7 @@ class _InputPermutationTest(PermutationSelector):
                     # rather than a matrix product, which would start BLAS
                     # threads inside each of the n_jobs workers.
                     centred = values - values.mean(axis=1, keepdims=True)
-                    spread = np.sqrt(np.mean(centred**2, axis=1))
+                    spread = _row_spreads(centred)
                     norms = spread * np.sqrt(n_samples) * target_norm
                     inner = np.abs(np.einsum("ij,j->i", centred, centred_target))
                     live = spread > 1e-12 * np.mean(np.abs(values), axis=1)
@@ -1050,6 +1066,14 @@ def _equation_input_test(
         )
     if not np.all(np.isfinite(terms)):
         return None
+    with np.errstate(over="ignore", under="ignore"):
+        target_var = float(np.var(target))
+    if not (np.isfinite(target_var) and target_var > 0.0):
+        peak = float(max(np.max(np.abs(target)), np.max(np.abs(fit_target))))
+        if np.isfinite(peak) and peak > 0.0:
+            fit_target = fit_target / peak
+            target = target / peak
+            target_var = float(np.var(target))
     design = np.hstack([np.ones((len(fit_target), 1)), fit_matrix])
     coefficients = np.linalg.pinv(design) @ fit_target
     intercept, slopes = coefficients[0], coefficients[1:]
@@ -1060,7 +1084,7 @@ def _equation_input_test(
     observed = float(loss(terms))
     # Squared error has the units of the squared response. Keep the tie
     # margin in those same units, including for an exact fit.
-    tie_margin = 1e-12 * max(observed, float(np.var(target)))
+    tie_margin = 1e-12 * max(observed, target_var)
     columns = sorted(set().union(*(node.columns() for node in nodes)))
     n_tests = len(columns)
     scale = float(np.sum(1.0 / np.arange(1, n_tests + 1))) if correction == "by" else 1.0

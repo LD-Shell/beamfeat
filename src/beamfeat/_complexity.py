@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from beamfeat._rendering import _tree_size
@@ -34,31 +36,41 @@ def choose_equation(matrix, target, validation, response, costs, *, alpha, toler
     scaler = StandardScaler().fit(matrix)
     train = scaler.transform(matrix)
     valid = scaler.transform(validation)
-    offset = target.mean()
+    offset = float(target.mean())
     centered = target - offset
-    baseline = float(np.mean((response - response.mean()) ** 2))
+    resp_centered = response - response.mean()
+    with np.errstate(over="ignore", under="ignore"):
+        target_var = float(np.mean(centered**2))
+        baseline = float(np.mean(resp_centered**2))
+    y_scale = 1.0
+    if not (math.isfinite(target_var) and target_var > 0.0 and math.isfinite(baseline) and baseline > 0.0):
+        y_scale = float(max(np.max(np.abs(centered)), np.max(np.abs(resp_centered))))
+        if not math.isfinite(y_scale) or y_scale == 0.0:
+            return None
+        centered = centered / y_scale
+        baseline = float(np.mean((resp_centered / y_scale) ** 2))
     if alpha == "auto":
-        alpha = float(RidgeCV(alphas=np.logspace(-4, 4, 41)).fit(train, target).alpha_)
-    gram = train.T @ train
-    gram.flat[:: len(gram) + 1] += alpha
-    rhs = train.T @ centered
+        ridge_target = target if y_scale == 1.0 else centered
+        alpha = float(RidgeCV(alphas=np.logspace(-4, 4, 41)).fit(train, ridge_target).alpha_)
     trials = {}
 
     def assess(indices):
         if indices not in trials:
             cols = list(indices)
+            u, s, vt = np.linalg.svd(train[:, cols], full_matrices=False)
             if alpha:
-                try:
-                    coefficients = np.linalg.solve(gram[np.ix_(cols, cols)], rhs[cols])
-                except np.linalg.LinAlgError:
-                    # A very small positive alpha can round out of the diagonal.
-                    design = np.vstack((train[:, cols], np.sqrt(alpha) * np.eye(len(cols))))
-                    augmented = np.concatenate((centered, np.zeros(len(cols))))
-                    coefficients = np.linalg.lstsq(design, augmented, rcond=None)[0]
+                factors = s / (s**2 + alpha)
             else:
-                coefficients = np.linalg.lstsq(train[:, cols], centered, rcond=None)[0]
-            residual = response - (offset + valid[:, cols] @ coefficients)
-            score = 1 - float(np.mean(residual**2)) / baseline
+                cutoff = max(train.shape[0], len(cols)) * np.finfo(float).eps * (s[0] if s.size else 0.0)
+                safe = np.where(s > cutoff, s, 1.0)
+                factors = np.where(s > cutoff, 1.0 / safe, 0.0)
+            coefficients = vt.T @ (factors * (u.T @ centered))
+            with np.errstate(all="ignore"):
+                if y_scale == 1.0:
+                    residual = response - (offset + valid[:, cols] @ coefficients)
+                else:
+                    residual = (response - offset) / y_scale - valid[:, cols] @ coefficients
+                score = 1.0 - float(np.mean(residual**2)) / baseline
             trials[indices] = {
                 "positions": indices,
                 "nodes": 1 + sum(costs[i] for i in indices),

@@ -250,3 +250,20 @@ def test_equation_scope_requires_every_retested_term_on_final_rows():
     assert model.fdr_scope_ == "screened set"
     assert model.fdp_inflation_ == 5
     assert "after its re-test" not in model._path_scope_note(5)
+
+
+def test_choose_equation_stays_accurate_on_collinear_and_extreme_scale_targets():
+    rng = np.random.default_rng(42)
+    u, u_val = rng.normal(size=100), rng.normal(size=100)
+    eps = 1e-8
+    M_tr = np.column_stack([u, u + eps * rng.normal(size=100)])
+    y_tr = M_tr[:, 0] + (1.0 / eps) * (M_tr[:, 1] - M_tr[:, 0])
+    M_va = np.column_stack([u_val, u_val + eps * rng.normal(size=100)])
+    y_va = M_va[:, 0] + (1.0 / eps) * (M_va[:, 1] - M_va[:, 0])
+    res = choose_equation(M_tr, y_tr, M_va, y_va, [4, 4], alpha=1e-16, tolerance=0.005, backward=False)
+    assert res["prefixes"][1]["r2"] > 0.9999
+    for scale in (1e-170, 1e200):
+        scaled = choose_equation(
+            M_tr[:, :1], scale * u, M_va[:, :1], scale * u_val, [4], alpha="auto", tolerance=0.005, backward=False
+        )
+        assert scaled is not None and scaled["prefixes"][0]["r2"] == pytest.approx(1.0)

@@ -11,6 +11,8 @@ through its candidates.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from beamfeat.scoring import is_constant
@@ -198,6 +200,18 @@ def _chance_stream(random_state: int | None) -> np.random.Generator:
     return np.random.default_rng(np.random.SeedSequence(random_state).spawn(2)[1])
 
 
+def _normalise_extreme_target(numeric: np.ndarray) -> tuple[np.ndarray, float]:
+    """Keep ordinary targets untouched; rescale only when variance overflows or underflows."""
+    with np.errstate(over="ignore", under="ignore"):
+        total_variance = float(np.var(numeric))
+    if math.isfinite(total_variance) and total_variance > 0.0:
+        return numeric, total_variance
+    shifted = numeric - numeric.mean()
+    peak = float(np.max(np.abs(shifted)))
+    scaled = shifted / peak
+    return scaled, float(np.var(scaled))
+
+
 def alpha_stop(
     matrix: np.ndarray,
     target: np.ndarray,
@@ -219,6 +233,7 @@ def alpha_stop(
     numeric = _numeric_target(target, classification)
     if is_constant(numeric):  # pragma: no cover - defensive
         return stop
+    numeric, _ = _normalise_extreme_target(numeric)
     rng = _chance_stream(random_state)
     for kept in range(1, stop):
         if _chance_p_value(matrix, numeric, order[:kept], order[kept:], rng) > parsimony_alpha:
@@ -248,9 +263,9 @@ def forward_path(
     the path is followed.
     """
     numeric = _numeric_target(target, classification)
-    total_variance = float(np.var(numeric))
     if is_constant(numeric):  # pragma: no cover - defensive
         return list(screened), [float("nan")] * len(screened), len(screened)
+    numeric, total_variance = _normalise_extreme_target(numeric)
 
     rng = None if parsimony_alpha is None else _chance_stream(random_state)
     chosen: list[int] = []
