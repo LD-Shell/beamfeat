@@ -13,13 +13,18 @@ from multiprocessing import get_context
 from time import perf_counter, process_time
 
 import numpy as np
+import sympy as sp
 from panels import HERE, data, jobs, pool_id, real_data
 from search_space import settings
 
 from beamfeat import BeamFeatRegressor
+from beamfeat._rendering import _linear_terms
 
 sys.path.insert(0, str(HERE.parent / "complexity_ablation"))
 from experiment import outcomes  # noqa: E402
+
+sys.path.insert(0, str(HERE.parent / "penalized_path"))
+from recovery_check import relation  # noqa: E402
 
 FRAMES = {}
 OUT = HERE / "runs"
@@ -34,7 +39,23 @@ def options(stage):
     return {"baseline": {}, **{name: dict(preset=name) for name in frozen}}
 
 
-def measure(X, y, Xt, yt, seed, truth, proxies, params):
+def basis_check(model, truth):
+    """Independent, sufficient identity check for the final synthetic panel."""
+    inputs = {col for feature in model.features_ for col in feature.columns()}
+    reference = {str(symbol) for term in truth for symbol in term.free_symbols}
+    if not 1 <= len(model.features_) <= len(truth) or inputs != reference:
+        return None, None
+    weights = relation(model.to_sympy(), sum(truth))
+    if weights is None:
+        return False, False
+    coefficients, offset = _linear_terms(
+        model.coef_, model.intercept_, model.scaler_, None, include_zeros=True
+    )
+    actual = [offset, *(value for _, value in sorted(coefficients))]
+    return True, list(map(sp.Rational, actual)) == list(map(sp.Rational, weights))
+
+
+def measure(X, y, Xt, yt, seed, truth, proxies, params, *, audit=False):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         model = BeamFeatRegressor(random_state=seed, **params)
@@ -49,6 +70,8 @@ def measure(X, y, Xt, yt, seed, truth, proxies, params):
         model.partition = BeamFeatRegressor(random_state=seed, **params)._split_rows(len(y))
         model.cap = None
         result = outcomes(model, Xt, yt, y.mean(), truth, proxies)
+        if audit:
+            result["basis"], result["identity"] = basis_check(model, truth)
     if not truth:
         result.update(false=None, fdp=None, extra=None)
     return dict(**result, cpu=cpu, seconds=seconds, peak_mib=rss)
@@ -80,7 +103,7 @@ def run(task):
         X, y, Xt, yt, seed, terms, proxies = data(job, FRAMES)
         if trial:
             seed = int(np.random.SeedSequence([12419, trial, seed]).generate_state(1)[0])
-        result = measure(X, y, Xt, yt, seed, terms, proxies, params)
+        result = measure(X, y, Xt, yt, seed, terms, proxies, params, audit=stage == "final")
         record = dict(
             **job, pool=pool_id(job), id=name, trial=trial, seed=seed, test=len(yt), settings=params, **result
         )
