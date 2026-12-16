@@ -1,0 +1,13 @@
+version,rows,overflows,digest,median_cpu_us
+previous,1,0,905e0f4507ddb4635671f6dc,631.669
+previous,128,0,1a35a17dee1582d93450fab4,535.663
+previous,4096,0,5551d285a18acd0b927dbb48,1207.383
+previous,4096,1,ValueError,
+previous,4096,32,ValueError,
+previous,4096,4096,ValueError,
+repair,1,0,905e0f4507ddb4635671f6dc,554.729
+repair,128,0,1a35a17dee1582d93450fab4,603.45
+repair,4096,0,5551d285a18acd0b927dbb48,1332.168
+repair,4096,1,0bbf68ede858945723d5312f,1553.798
+repair,4096,32,cb88493187140f8fdf16215d,3692.199
+repair,4096,4096,743aa4d57009588fc6b4f659,203444.541
