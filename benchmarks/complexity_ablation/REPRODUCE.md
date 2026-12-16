@@ -70,13 +70,17 @@ studies the browser shows scores and sizes only.
 
 ## Run the fits
 
-Use empty `raw/`, `profile/`, `seeds/` and `historical/` directories
-for a fresh run. The workers resume from completed files. Do not mix
-outputs from different versions. The simulation shares identical search
-work only within an outer split. The uncached profiles must agree on
-all recorded outcomes before the archive is written.
+Extract the study's frozen source at `c8d273e` and use empty `raw/`,
+`profile/`, `seeds/` and `historical/` directories for a fresh run. The
+workers resume from completed files. Do not mix outputs from different
+versions. The simulation shares identical search work only within an
+outer split. The uncached profiles must agree on all recorded outcomes
+before the archive is written.
 
 ```bash
+work=$(mktemp -d)
+git archive c8d273e src | tar -x -C "$work"
+export PYTHONPATH="$work/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 d=benchmarks/complexity_ablation
 python "$d/experiment.py" development validation control --workers 4
 python "$d/experiment.py" development validation control --profile --workers 4

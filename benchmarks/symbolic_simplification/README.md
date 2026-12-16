@@ -85,10 +85,14 @@ python "$d/panel.py"
 python -m pytest -q tests/test_symbolic.py
 ```
 
-For a fresh run use the same caches and Python dependencies as the paired
-study, with an empty `raw/` directory.
+For a fresh paired refit (including the historical `backward` arm),
+extract the source at `78c7898` with the same caches and Python
+dependencies as the paired study and an empty `raw/` directory. Pass
+`--default-only` to audit only the default arm on the current source.
 
 ```bash
-python "$d/live.py" wide independent suite highdim designs stress junk feynman
+work=$(mktemp -d)
+git archive 78c7898 src | tar -x -C "$work"
+PYTHONPATH="$work/src" python "$d/live.py" wide independent suite highdim designs stress junk feynman
 python "$d/report.py" --pack
 ```

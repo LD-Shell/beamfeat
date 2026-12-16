@@ -87,8 +87,9 @@ d=benchmarks/backward_elimination
 python "$d/report.py"
 ```
 
-For new fits, use the repository's benchmark dependencies and optional
-SymPy extra. Fetch all nine high-dimensional files as described in the
+For new fits, extract the study's frozen source at `017b4d8` and use the
+repository's benchmark dependencies and optional SymPy extra. Fetch all
+nine high-dimensional files as described in the
 [study instructions](../additional_experiments/README.md). Set
 `HIGHDIM_DATA` if the nine-file cache is elsewhere. The runner checks the
 file hashes. Leave `FULL_N` unset for the reference caps of 5,000 rows
@@ -96,7 +97,9 @@ on Superconductivity and 10,000 on CT, BlogFeedback and UJIIndoorLoc.
 Use an empty `raw/` for a fresh run.
 
 ```bash
-export PYTHONPATH="$PWD/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+work=$(mktemp -d)
+git archive 017b4d8 src | tar -x -C "$work"
+export PYTHONPATH="$work/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 d=benchmarks/backward_elimination
 python "$d/run.py" wide independent suite highdim designs stress junk feynman
 python "$d/report.py" --pack

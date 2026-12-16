@@ -17,7 +17,7 @@ import numpy as np
 import sympy as sp
 from design import CLIP, HERE, RULES, law, null, synthetic, tasks
 
-from beamfeat import BeamFeatRegressor, ExtrapolationPolicy, GrowthPenalty
+from beamfeat import BeamFeatRegressor, ExtrapolationPolicy
 from beamfeat.search import DEFAULT_FITTED
 
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "composite_growth")]
@@ -39,8 +39,12 @@ def prepare(task):
     kwargs = dict(random_state=state)
     if setting == "trig3":
         kwargs.update(max_depth=3, beam_width=50, fitted_ops=DEFAULT_FITTED + ("sin_scaled", "cos_scaled"))
+    elif setting == "compact":
+        kwargs["beam_width"] = 25
+    elif setting == "minimal":
+        kwargs.update(node_penalty=0.0003, beam_penalty=0.005)
     elif setting != "balanced":
-        kwargs["preset"] = setting
+        raise ValueError(f"Unknown setting: {setting}")
     if panel == "synthetic":
         result = synthetic(name, seed)
     elif panel == "null":
@@ -59,9 +63,18 @@ def prepare(task):
 
 
 def penalty(rule, box):
+    if rule == "original":
+        return None
+    try:
+        from beamfeat import GrowthPenalty
+    except ImportError as exc:
+        raise RuntimeError(
+            "Reproducing the growth_penalty arms requires source revision 28d876c "
+            "(see benchmarks/operating_bounds/REPRODUCE.md)."
+        ) from exc
     composition = COST if rule in ("composition", "combined") else 0.0
     interval = COST if rule in ("interval", "combined") else 0.0
-    return GrowthPenalty(composition, interval, box if interval else None) if rule != "original" else None
+    return GrowthPenalty(composition, interval, box if interval else None)
 
 
 def stats(y, yq, raw):

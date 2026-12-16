@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import inspect
 import json
 import sys
 from multiprocessing import get_context
@@ -63,15 +64,23 @@ def audit(model, Xt, reference):
     )
 
 
-def refit(task):
+def refit(task, *, default_only=False):
     study, item = task
     out = OUT / f"{study}_{item.replace(':', '_')}.json"
     if out.exists():
         return "cached " + out.name
     X, y, Xt, _, kwargs, _ = data(study, item)
     result = dict(study=study, item=item)
-    for name, method in (("default", None), ("backward", "backward")):
-        model = BeamFeatRegressor(**kwargs, equation_selection=method).fit(X, y)
+    arms = (("default", None),) if default_only else (("default", None), ("backward", "backward"))
+    has_selection = "equation_selection" in inspect.signature(BeamFeatRegressor).parameters
+    for name, method in arms:
+        if method is not None and not has_selection:
+            raise RuntimeError(
+                "Reproducing the backward arm requires source revision 78c7898 "
+                "(or pass --default-only on newer releases)."
+            )
+        extra = {"equation_selection": method} if method is not None else {}
+        model = BeamFeatRegressor(**kwargs, **extra).fit(X, y)
         try:
             result[name] = audit(model, Xt, REFERENCE[task][name])
         except Exception as exc:
@@ -82,15 +91,21 @@ def refit(task):
     return "ok " + out.name
 
 
+def _run_default(task):
+    return refit(task, default_only=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", nargs="+", choices=STUDIES)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--default-only", action="store_true", help="audit only the default arm")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     with gzip.open(HERE.parent / "backward_elimination/paired.jsonl.gz", "rt") as f:
         REFERENCE.update({(r["study"], r["item"]): r for r in map(json.loads, f)})
     jobs = [job for study in args.study for job in tasks(study)]
+    worker = _run_default if args.default_only else refit
     with get_context("fork").Pool(args.workers) as pool:
-        for status in pool.imap_unordered(refit, jobs):
+        for status in pool.imap_unordered(worker, jobs):
             print(status, flush=True)

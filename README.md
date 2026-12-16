@@ -210,7 +210,7 @@ gives each procedure's assumptions and what was measured.
   choose your task, your data and what you want out, and copy a script that
   does it.
 - [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/)
-  covers regression presets, stopping rules and column tests.
+  covers size costs, stopping rules and column tests.
 - [User guide](https://ld-shell.github.io/beamfeat/guide/): reading a fit,
   the printed equation, the search options, data and prediction, and
   screening another tool's equation.

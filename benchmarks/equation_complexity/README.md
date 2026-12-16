@@ -165,13 +165,16 @@ python "$d/report.py" --audit
 python -m pytest -q "$d/test_factoring.py"
 ```
 
-For new measurements use the wrapper, dataset paths and Python 3.14
-environment of the previous validation study. The known-law and null
-studies used the Python 3.12 environment of the release comparison.
-The runner resumes from `raw/`. Use an empty directory for a fresh run.
+For new measurements extract the study's frozen source at `95ec95d` and
+use the wrapper, dataset paths and Python 3.14 environment of the
+previous validation study. The known-law and null studies used the
+Python 3.12 environment of the release comparison. The runner resumes
+from `raw/`. Use an empty directory for a fresh run.
 
 ```bash
-export PYTHONPATH="$PWD/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+work=$(mktemp -d)
+git archive 95ec95d src | tar -x -C "$work"
+export PYTHONPATH="$work/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 d=benchmarks/equation_complexity
 python3.14 "$d/panel.py"
 python3.12 "$d/recovery.py"
