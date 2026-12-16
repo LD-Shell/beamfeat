@@ -5,10 +5,11 @@ Use a hard exclusion only for a demonstrated violation inside a
 required continuous domain. A guessed extension of the sample range
 is a reason to investigate. It is weak evidence for changing a fit.
 
-This [pilot](PROTOCOL.md) is independent of the public API. None of
-the domain checks or penalties below runs when using a regression
-preset. Fitted sine and cosine remain optional. Existing search
-margins and prediction warnings remain in place.
+The regressor's [domain report](../../docs/guide/data.md#checking-the-domain-of-a-regression-equation)
+checks the fitted terms on demand. All three presets keep their search
+margins and prediction warnings. The automatic exclusions and costs
+in the [pilot](PROTOCOL.md) remain experimental. Fitted sine and
+cosine remain optional.
 
 ## What to show alongside the equation
 
@@ -90,7 +91,7 @@ A small-distance cutoff would miss this failure.
    requires a positive base. Include fitted shifts and frequencies.
    Inspect nested operations even if the final expression is bounded.
 3. If the interval contains a forbidden value, seek evidence that
-   the argument reaches it. The [checker](_domain.py) uses values at
+   the argument reaches it. The [checker](../../src/beamfeat/_interval.py) uses values at
    corners, continuity between attainable values and analytic roots
    of sine and cosine. It checks a root enclosure against inner bounds
    on the attained phase range. A loose enclosure alone never proves
@@ -185,13 +186,69 @@ without one also had negative shifted scores. These figures describe
 a harsh extrapolation exercise. They do not support turning distance
 into an estimated failure probability.
 
+## Checking the fitted equations
+
+The [replay](report_audit.py) calls `domain_report(X_train)` and
+then checks the rectangle formed by the minimum and maximum of each
+training input. This is a sensitivity check. Neither call sees test
+rows. We compare predictions on the same test rows before and after
+both calls, including any NaNs, and check the equation and the saved
+prediction digest.
+
+Each [release row](report_audit.csv) records a fitted default model.
+For the [pilot rows](report_pilot.csv) we refit A with the pilot's
+operator menu. We give the report the search rows and the original
+box, declared in advance for the six laws and taken from the search
+rows for the four real datasets. Both test sets must reproduce the
+archived prediction digests.
+
+| Replay | Fits | Fits with restrictions | Conditions across fits | Boxes with a violation | Reference rows violating a condition |
+| :-- | --: | --: | --: | --: | --: |
+| Release | 1,515 | 1,043 | 4,527 | 14 | 0 |
+| Pilot A | 116 | 96 | 155 | 0 | 0 |
+
+Every prediction comparison passed. On the release splits all
+training and test predictions were finite. The 14 boxes admitted
+28 violations. Ten boxes came from tecator in two studies, two
+from red wine and one each from superconduct and tips. These are
+repeated splits of four datasets. All 116 pilot boxes were clear,
+yet A still failed on many shifted inputs outside them. The checks
+establish neither the likelihood of a failure nor prediction accuracy.
+
+The median CPU time of a report across release splits was 0.56 ms
+with reference rows and 0.70 ms with both rows and bounds. For the
+1,043 equations with restrictions the medians were 0.67 and 0.89 ms.
+Each call was timed once, with the bounds check second. Timings
+exclude fitting, predicting and preparing the bounds.
+
+The difference between a rectangle and actual rows matters most for
+paired measurements. On tecator split 0 in the high-dimensional
+study, `x37-x39` ranged from −0.0792 to −0.01883. Every observed
+difference was negative. The two channel ranges overlap, so the box
+also admits equal readings and a zero divisor. Whether equality is
+physically feasible needs information about the instrument.
+
+The [pilot](_domain.py) keeps the positive-base rule used during
+search. The public report follows NumPy at prediction time. In
+communities with 100 inputs, split 1, one training row has `x68 = 0`.
+The fitted term `x50 * x68^(1/3)` is zero there. Applying the search
+rule to the fitted term would flag a valid prediction.
+
+The [tests](test_domain.py) also generate 3,000 expressions and
+input rectangles. They evaluate each clear result on a 17 by 17 grid.
+All 1,377 clear cases gave finite output throughout the grid. The
+checker found a violation in 1,566 cases and left 57 unresolved.
+Sampling can expose an incorrect clear result. It can miss a pole
+between grid points.
+
 ## Reproduce
 
-Use the [preset environment](../presets/REPRODUCE.md), with
-mpmath 1.3.0 for interval operations in this study only.
+Use the [preset environment](../presets/REPRODUCE.md). The checks
+used mpmath 1.3.0, included in the `display` and `test` extras.
 The R datasets and sources are named in [the runner](pilot.py).
-For the optional Eyedata check use the wide data paths from the
-preset instructions.
+For the optional Eyedata check and the release replay set
+`HIGHDIM_DATA` to the nine-file cache in the preset instructions
+and leave `FULL_N` unset.
 
 ```bash
 q=benchmarks/domain_stability
@@ -203,13 +260,14 @@ python "$q/pilot.py" --workers 12
 python "$q/summarize.py"
 python "$q/proximity.py"
 python "$q/proximity.py" --eye
+python "$q/report_audit.py" --pilot
+python "$q/report_audit.py" --workers 12
 ```
 
 The first two commands after setup use the saved records.
 Rerunning fits replaces the archive and changes measured timings.
-The interval check uses mpmath arithmetic for this experiment and
-has no effect on package dependencies. The cost and the extension
-are experimental choices. Future tests need independent cases with
-natural in-domain failures, an explicit description of feasible
-inputs and an assessment of other forms of instability, including
+The cost and the extension are experimental choices. Future tests
+need independent cases with natural in-domain failures, an explicit
+description of feasible inputs and an assessment of other forms
+of instability, including
 polynomial growth and poorly conditioned coefficient fits.

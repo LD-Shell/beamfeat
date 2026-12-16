@@ -1,5 +1,6 @@
 """Tests of interval witnesses, reporting and separation of fitting rows."""
 
+import csv
 import gzip
 import json
 import math
@@ -11,6 +12,8 @@ from pilot import OPS, ROOT, Pilot, simulated
 from proximity import describe, distance, guard_examples, nearest_roots
 
 from beamfeat import BeamFeatRegressor, Evaluator, combine, leaf, transform
+from beamfeat.domain import _report
+from beamfeat.expression import NodeError
 
 x, y = leaf("x"), leaf("y")
 
@@ -159,3 +162,87 @@ def test_paired_archive_and_small_sample_scope():
                 assert not fit["controlled"]
             elif fit["rejected"]:
                 assert fit["controlled"]
+
+
+def test_reports_match_archived_release_predictions_and_undefined_counts():
+    with gzip.open(ROOT.parent / "presets" / "release.jsonl.gz", "rt") as source:
+        expected = {
+            (r["study"].split("_")[0], f"{r['family']}:{r['split']}"): (r["prediction"], r["undefined"])
+            for r in map(json.loads, source)
+            if r["id"] == "default"
+        }
+    with (ROOT / "report_audit.csv").open() as f:
+        reports = list(csv.DictReader(f))
+    assert len(reports) == len(expected) == 1515
+    for r in reports:
+        assert expected.pop((r["study"], r["item"])) == (r["predictions"], int(r["undefined_test"]))
+        assert bool(r["box_violations"]) == (r["status"] == "violation")
+        assert not int(r["observed_violations"]) and not int(r["undefined_train"])
+    assert sum(r["status"] == "violation" for r in reports) == 14
+
+
+def test_public_report_covers_every_original_pilot_split():
+    with gzip.open(ROOT / "paired.jsonl.gz", "rt") as f:
+        expected = {(r["panel"], f"{r['family']}:{r['seed']}") for r in map(json.loads, f)}
+    with (ROOT / "report_pilot.csv").open() as f:
+        reports = list(csv.DictReader(f))
+    assert len(reports) == len(expected) == 116
+    assert {(r["study"], r["item"]) for r in reports} == expected
+    assert all(r["status"] == "clear" and int(r["observed_violations"]) == 0 for r in reports)
+
+
+def test_clear_reports_agree_with_numerical_evaluation_on_a_grid():
+    """A finite sample can disprove a clear result, but cannot prove one."""
+    rng = np.random.default_rng(81923)
+    variables = [leaf("x0"), leaf("x1")]
+    constants = {
+        "pow": [-2.0, -1.5, 1 / 3, 1.5, 4.0],
+        "cos_scaled": [0.72, 2.2],
+        "sin_scaled": [-3.4, 0.3],
+        "log_shift": [-0.7, 1.0],
+        "inv_shift": [0.25, 1.3],
+    }
+    unary = [
+        "reciprocal",
+        "sqrt",
+        "log",
+        "abs",
+        "square",
+        "sin",
+        "cos",
+        "pow",
+        "sin_scaled",
+        "cos_scaled",
+        "log_shift",
+        "inv_shift",
+    ]
+
+    def expression(depth):
+        if depth == 0:
+            return variables[rng.integers(2)]
+        if rng.random() < 0.3:
+            op = str(rng.choice(["add", "mul", "sub", "div"]))
+            return combine(op, expression(depth - 1), expression(0))
+        op = str(rng.choice(unary))
+        return transform(op, expression(depth - 1), rng.choice(constants[op]) if op in constants else None)
+
+    checked = clear = 0
+    for _ in range(6000):
+        if checked == 3000:
+            break
+        try:
+            node = expression(3)
+        except NodeError:
+            # Some proposals combine identical nodes, which construction refuses.
+            continue
+        checked += 1
+        box = dict(zip(["x0", "x1"], np.sort(rng.uniform(-4, 4, (2, 2)), axis=1)))
+        u, v = np.meshgrid(*[np.linspace(*interval, 17) for interval in box.values()])
+        X = np.column_stack((u.ravel(), v.ravel()))
+        report = _report(node.name, [node], list(box), X, box)
+        if report.status == "clear":
+            clear += 1
+            assert all(r.n_violations == 0 for r in report.restrictions)
+            values = Evaluator(dict(x0=X[:, 0], x1=X[:, 1])).transform_values(node)
+            assert values is not None and np.isfinite(values).all(), (node.name, box)
+    assert checked == 3000 and clear > 1000
