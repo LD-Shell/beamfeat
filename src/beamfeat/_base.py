@@ -20,7 +20,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from beamfeat._complexity import term_cost, validate_path
 from beamfeat._forward import alpha_stop, forward_path
-from beamfeat._prediction import _evaluate_by_row, _regression_output
+from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regression_output
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
 from beamfeat.scoring import Scorer, is_constant
@@ -1620,7 +1620,18 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     stacklevel=3,
                 )
         else:
-            output = getattr(self.model_, method)(self.scaler_.transform(matrix))
+            output = _classifier_output(matrix, self.scaler_, self.model_, method)
+            if method == "decision_function":
+                nonfinite = ~np.isfinite(output) if output.ndim == 1 else ~np.isfinite(output).all(axis=1)
+                failed = defined & nonfinite
+                if failed.any():
+                    defined[failed] = False
+                    warnings.warn(
+                        f"beamfeat: the fitted decision score is outside the finite float64 range "
+                        f"on {failed.sum()} of {len(matrix)} rows. Those rows {outcome}.",
+                        UserWarning,
+                        stacklevel=3,
+                    )
         if not defined.all() and output.dtype.kind == "f":
             output[~defined] = np.nan
         return output, defined

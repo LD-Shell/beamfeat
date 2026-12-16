@@ -8,7 +8,9 @@ arithmetic or their formatting.
 
 from __future__ import annotations
 
+import math
 import numbers
+from decimal import Decimal, localcontext
 from typing import Any
 
 import numpy as np
@@ -74,7 +76,8 @@ def _linear_terms(
     """
     standardised = np.asarray(coefficients, dtype=np.float64)
     scale = np.where(scaler.scale_ == 0, 1.0, scaler.scale_)
-    raw_coefficients = standardised / scale
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        raw_coefficients = standardised / scale
 
     order = np.argsort(-np.abs(standardised))
     if max_terms is not None:
@@ -83,12 +86,44 @@ def _linear_terms(
     # constant carries their average contribution rather than dropping it:
     # a term such as 5*log(x) with mean 8 would otherwise shift every value
     # the shortened equation gives by 40.
-    offset = float(intercept - np.sum(raw_coefficients[order] * scaler.mean_[order]))
-    terms = [
-        (int(index), float(raw_coefficients[index]))
-        for index in order
-        if include_zeros or raw_coefficients[index] != 0.0
-    ]
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        offset = float(intercept - np.sum(raw_coefficients[order] * scaler.mean_[order]))
+    if np.all(np.isfinite(raw_coefficients[order])) and math.isfinite(offset):
+        terms = [
+            (int(index), float(raw_coefficients[index]))
+            for index in order
+            if include_zeros or raw_coefficients[index] != 0.0
+        ]
+        return terms, offset
+    return _exact_linear_terms(standardised, intercept, scaler.mean_, scale, order, include_zeros=include_zeros)
+
+
+def _exact_linear_terms(
+    standardised: np.ndarray,
+    intercept: float,
+    mean: np.ndarray,
+    scale: np.ndarray,
+    order: np.ndarray,
+    *,
+    include_zeros: bool,
+) -> tuple[list[tuple[int, Any]], Any]:
+    """De-standardise in extended Decimal precision when float64 overflows or cancels."""
+    with localcontext() as ctx:
+        ctx.prec = 60
+        ctx.Emax = 999999
+        ctx.Emin = -999999
+        offset_d = Decimal.from_float(float(intercept))
+        terms: list[tuple[int, Any]] = []
+        for index in order:
+            idx = int(index)
+            raw_d = Decimal.from_float(float(standardised[idx])) / Decimal.from_float(float(scale[idx]))
+            offset_d -= raw_d * Decimal.from_float(float(mean[idx]))
+            raw_f = float(raw_d)
+            value: Any = raw_f if math.isfinite(raw_f) else raw_d
+            if include_zeros or value != 0.0:
+                terms.append((idx, value))
+        offset_f = float(offset_d)
+        offset: Any = offset_f if math.isfinite(offset_f) else offset_d
     return terms, offset
 
 

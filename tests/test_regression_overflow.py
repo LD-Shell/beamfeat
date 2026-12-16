@@ -8,7 +8,7 @@ import pytest
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
-from beamfeat import BeamFeatRegressor, combine, leaf, transform
+from beamfeat import BeamFeatClassifier, BeamFeatRegressor, combine, leaf, transform
 from beamfeat._prediction import _regression_output
 from beamfeat.estimators import ExtrapolationWarning
 
@@ -108,3 +108,72 @@ def test_ordinary_predictions_still_use_the_original_affine_calculation():
     batch = np.linspace(0.0, 2.0, 25)[:, None]
     expected = reg.model_.predict(reg.scaler_.transform(reg._apply(batch)))
     np.testing.assert_array_equal(reg.predict(batch), expected)
+
+
+def test_many_feature_overflow_retry_matches_exact_fraction_arithmetic():
+    from fractions import Fraction
+
+    rng = np.random.default_rng(123)
+    p = 50
+    X = rng.uniform(0.0, 1e-3, (80, p))
+    scaler = StandardScaler().fit(X)
+    model = Ridge(alpha=1.0).fit(scaler.transform(X), rng.normal(size=80))
+    matrix = rng.uniform(1e305, 2e305, (40, p))
+    expected = []
+    for row in matrix:
+        total = Fraction(float(model.intercept_))
+        for v, m, s, w in zip(row, scaler.mean_, scaler.scale_, model.coef_, strict=True):
+            total += (Fraction(float(v)) - Fraction(float(m))) * Fraction(float(w)) / Fraction(float(s))
+        try:
+            expected.append(float(total))
+        except OverflowError:
+            expected.append(np.nan)
+    np.testing.assert_array_equal(_regression_output(matrix, scaler, model), expected)
+
+
+class FixedClassifier(BeamFeatClassifier):
+    def _search(self, *args):
+        return [self.feature]
+
+
+@pytest.mark.parametrize("n_classes", [2, 3])
+def test_classifier_isolates_standardization_overflow_per_row(n_classes):
+    x = np.linspace(0.0, 0.01, 90)[:, None]
+    y = np.digitize(x[:, 0], np.linspace(0.0, 0.01, n_classes + 1)[1:-1])
+    clf = FixedClassifier(selector=None)
+    clf.feature = transform("exp", leaf("x0"))
+    clf.fit(x, y)
+    batch = np.array([[0.001], [709.0], [0.009]])
+    clean_pred = clf.predict(batch[[0, 2]])
+    clean_proba = clf.predict_proba(batch[[0, 2]])
+    clean_dec = clf.decision_function(batch[[0, 2]])
+    with np.errstate(over="raise", invalid="raise"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        pred = clf.predict(batch)
+        proba = clf.predict_proba(batch)
+        dec = clf.decision_function(batch)
+    np.testing.assert_array_equal(pred[[0, 2]], clean_pred)
+    np.testing.assert_array_equal(proba[[0, 2]], clean_proba)
+    np.testing.assert_array_equal(dec[[0, 2]], clean_dec)
+    assert pred[1] == n_classes - 1
+    expected_prob = np.zeros(n_classes)
+    expected_prob[-1] = 1.0
+    np.testing.assert_allclose(proba[1], expected_prob)
+    assert np.all(np.isnan(dec[1]))
+
+
+def test_equation_and_sympy_export_stay_finite_when_raw_coefficient_overflows():
+    sp = pytest.importorskip("sympy")
+    x = np.linspace(1.0, 1.0 + 1e-12, 50)[:, None]
+    y = np.linspace(0.0, 1e300, 50)
+    reg = Fixed(selector=None, alpha=0.0)
+    reg.feature = leaf("x0")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        reg.fit(x, y)
+    eq = reg.equation()
+    tex = reg.latex()
+    sym = reg.sympy_equation()
+    assert "inf" not in eq and "nan" not in eq
+    assert "inf" not in tex and "nan" not in tex
+    assert not sym.has(sp.oo, -sp.oo, sp.nan)
