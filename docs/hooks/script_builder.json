@@ -259,9 +259,9 @@
     },
     "beam_width": {
       "group": "search", "label": "Beam width",
-      "help": "Expressions carried to the next depth of the search. Wider finds more and costs more.",
+      "help": "Expressions carried to the next depth. In regression, leave blank for the preset width. An explicit number overrides it.",
       "link": "notebooks/02_search_and_scoring/#how-beam-width-controls-cost",
-      "control": {"type": "int", "min": 1, "max": 1000}
+      "control": {"type": "int", "min": 1, "max": 1000, "blank": "auto"}
     },
     "unary_ops": {
       "group": "search", "label": "One-input operators",
@@ -360,6 +360,12 @@
       "link": "guide/reading-a-fit/#when-no-null-is-rejected",
       "control": {"type": "choice", "choices": ["empty", "fallback", "raise"]}
     },
+    "preset": {
+      "group": "equation", "label": "Regression preset",
+      "help": "Start with default for prediction. Compact narrows the beam to 25. Minimal charges a cost per node and requires forward selection. Check accuracy on separate rows.",
+      "link": "settings/#regression-presets",
+      "control": {"type": "choice", "choices": ["default", "compact", "minimal"]}
+    },
     "parsimony": {
       "group": "equation", "label": "Printed formulas",
       "help": "forward: a compact subset chosen by forward selection. None: every certified formula, so the guarantee covers the printed equation itself.",
@@ -428,8 +434,8 @@
     "equation_selection": "Experimental regression setting that reserves additional training rows for choosing the printed equation.",
     "equation_tolerance": "Controls the acceptable loss for equation_selection.",
     "validation_fraction": "Controls the number of rows reserved for equation_selection.",
-    "node_penalty": "Experimental forward selection cost per node. The script uses the standard stopping rule.",
-    "beam_penalty": "Experimental search cost per node. The script keeps the default beam ranking.",
+    "node_penalty": "The regression preset determines the cost per forward node.",
+    "beam_penalty": "The regression preset determines the cost per beam node.",
     "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
     "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
     "categorical_columns": "Names columns of whole-number category codes, which the search also tries as indicators [x = c]. The script instead encodes text category columns as one column per category before the fit (Your data has: Text or category columns).",

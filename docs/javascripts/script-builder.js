@@ -92,8 +92,9 @@
   function choices(name, state, data) {
     const control = data.parameters[name].control;
     const hidden = targetKind(state) === "class" ? [...(control.number_only || [])] : [];
-    // input_test="equation" tests the equation the forward step chooses, so it needs one.
-    if (name === "parsimony" && state.priority === "equation") hidden.push(null);
+    // Whole-equation testing and the minimal preset both need a forward step.
+    const minimal = state.task === "regression" && state.params?.preset === "minimal";
+    if (name === "parsimony" && (state.priority === "equation" || minimal)) hidden.push(null);
     return control.choices.filter((choice) => !hidden.includes(choice));
   }
 

@@ -68,6 +68,7 @@ ALTERNATIVES = {
     "selection_correction": ["bh"],
     "selection_holdout": [0.4],
     "on_no_discoveries": ["fallback", "raise"],
+    "preset": ["compact", "minimal"],
     "parsimony": [None],
     "parsimony_tol": [0.01],
     "parsimony_alpha": [0.1],
@@ -216,11 +217,28 @@ def test_every_name_offered_fits_with_no_deprecation_warning(data):
     rng = np.random.default_rng(0)
     X = rng.uniform(1, 2, (80, 3))
     y = X[:, 0] * X[:, 1] / X[:, 2] + rng.normal(0, 0.01, 80)
-    for name in ("unary_ops", "binary_ops", "fitted_ops", "scorer", "selector"):
+    for name in ("unary_ops", "binary_ops", "fitted_ops", "scorer", "selector", "preset"):
         control = data["parameters"][name]["control"]
         for value in control["choices"]:
             setting = (value,) if control["type"] == "set" else value
             BeamFeatRegressor(**{name: setting}, max_depth=1, beam_width=5, random_state=0).fit(X, y)
+
+
+@needs_node
+def test_regression_preset_and_explicit_settings():
+    states = [
+        {"task": task, "level": "advanced", "params": {"preset": "compact", "beam_width": 100}}
+        for task in ("regression", "classification", "features")
+    ]
+    reg, classifier, transformer = _write(states)
+    assert ["preset", "compact"] in reg["settings"]
+    assert ["beam_width", 100] in reg["settings"]
+    for other in (classifier, transformer):
+        assert "preset" not in dict(other["settings"])
+    minimal, = _write([
+        {"task": "regression", "level": "advanced", "params": {"preset": "minimal", "parsimony": None}}
+    ])
+    assert dict(minimal["settings"]) == {"preset": "minimal"}
 
 
 def test_options_hidden_for_a_class_are_ones_a_classifier_refuses(data):
