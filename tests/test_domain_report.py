@@ -284,3 +284,46 @@ def test_scale_is_measured_before_sine_application():
     assert item.boundaries == pytest.approx((0, math.pi / 1.75))
     assert item.observed_range == (0.1, 1.4)
     assert item.distance_sd == pytest.approx(0.1 / data[:, 1].std())
+
+
+@pytest.mark.parametrize(
+    ("operand", "expected"),
+    [
+        (combine("div", x, y), "clear"),
+        (transform("sqrt", x), "clear"),
+        (transform("abs", y), "clear"),
+        (transform("exp_scaled", x, -0.5), "clear"),
+        (transform("inv_shift", x, -5), "violation"),
+        (transform("log_shift", x, -0.5), "violation"),
+        (transform("log", combine("div", x, y)), "violation"),
+        (combine("add", transform("sign", x), transform("sqrt", y)), "possible"),
+    ],
+)
+def test_domain_of_a_nested_logarithm(operand, expected):
+    expr = transform("log", operand)
+    box = {"x0": (1, 4), "x1": (1, 4)}
+    report = _report("", [expr], list(box), None, box)
+    assert report.status == expected
+    assert report.restrictions[-1].status == expected
+
+
+def test_periodic_root_near_an_endpoint_uses_the_stored_frequency():
+    pole = math.pi / 1.44
+    below = np.nextafter(pole, 0.0)
+    above = np.nextafter(pole, math.inf)
+    model = known_fit(reference(), cosine())
+    assert model.domain_report(bounds={"x1": (-1, below)}).status == "clear"
+    assert model.domain_report(bounds={"x1": (-1, above)}).status == "violation"
+
+
+def test_uncertain_phases_do_not_prove_a_root():
+    from mpmath import iv
+
+    from beamfeat._interval import contains_root
+
+    assert not contains_root("sin", [iv.mpf([-1, 1]), iv.mpf([-0.5, 0.5])])
+    assert not contains_root("sin", [iv.mpf(1e16), iv.mpf(1e17)])
+    assert not contains_root("cos", [iv.mpf(-1), iv.mpf(1)])
+    values = np.array([[1.0, 1e16], [1.0, 1e17]])
+    (item,) = known_fit(reference(), cosine()).domain_report(values).restrictions
+    assert item.boundaries == () and item.distance_sd is None
