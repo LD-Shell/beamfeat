@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from evaluate import measure
 from panels import LAWS, data, jobs, pool_id
+from report_presets import bootstrap, wilson
 from search_space import settings
 from select_presets import admissible_default, paired, penalty, stats
 
@@ -80,3 +81,19 @@ def test_ranking_charges_large_losses_and_extra_complexity():
     assert not admissible_default({"real": dict(candidate, worst=-0.02)})
     for field, val in [("recovery", -0.1), ("cpu", 2.0), ("tail", -0.1), ("undefined", 0.2), ("mean", -0.1)]:
         assert penalty(dict(candidate, **{field: val}), "compact") > penalty(candidate, "compact")
+
+
+def test_bootstrap_keeps_repeats_together_in_each_family():
+    rows = [
+        dict(pool=f"{law}_{j}", family=law, split=s, panel="synthetic")
+        for law in ("a", "b")
+        for j in range(3)
+        for s in range(2)
+    ]
+    indices = bootstrap(rows, draws=200)
+    assert np.array_equal(indices, bootstrap(rows, draws=200))
+    assert np.all(indices[:, ::2] + 1 == indices[:, 1::2])
+    assert np.all(indices[:, :6] < 6) and np.all(indices[:, 6:] >= 6)
+    assert bootstrap(rows[:2]) is None
+    assert wilson(0.0, 120)[0] == pytest.approx(0.0)
+    assert wilson(0.01, 120)[1] < 0.10 < wilson(0.2, 120)[0]
