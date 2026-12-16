@@ -56,7 +56,17 @@ from beamfeat._rendering import (
     _render_linear_equation,
     _render_linear_latex,
 )
-from beamfeat.domain import DomainReport, _report
+from beamfeat.domain import DomainReport, _report, _stats
+from beamfeat.extrapolation import (
+    ExtrapolationPolicy,
+    ExtrapolationReport,
+    GrowthPenalty,
+    _apply_policy,
+    _policy,
+    _row_report,
+    _training_maxima,
+    _validate_penalty,
+)
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
 from beamfeat.selection import (  # noqa: F401
@@ -673,6 +683,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     _problem_type = "regression"
     # Models serialized before presets had explicit numeric settings.
     preset = "default"
+    extrapolation = "warn"
+    growth_penalty = None
 
     def __init__(
         self,
@@ -713,6 +725,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         node_penalty: float | Literal["auto"] = "auto",
         beam_penalty: float | Literal["auto"] = "auto",
         preset: Literal["default", "compact", "minimal"] = "default",
+        extrapolation: Literal["warn", "raise", "mask"] | ExtrapolationPolicy = "warn",
+        growth_penalty: GrowthPenalty | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -753,6 +767,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         self.node_penalty = node_penalty
         self.beam_penalty = beam_penalty
         self.preset = preset
+        self.extrapolation = extrapolation
+        self.growth_penalty = growth_penalty
 
     def _validate_complexity(self) -> tuple[int, float, float]:
         if not isinstance(self.preset, str) or self.preset not in _REGRESSION_PRESETS:
@@ -820,7 +836,14 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
             raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=True)
-        matrix = self._run_pipeline(X, np.asarray(y, dtype=np.float64), self._input_names(X, X.shape[1]))
+        names = self._input_names(X, X.shape[1])
+        _policy(self.extrapolation, names)
+        _validate_penalty(self.growth_penalty, names, self.selector, self.parsimony)
+        self.growth_penalties_ = []
+        target = np.asarray(y, dtype=np.float64)
+        matrix = self._run_pipeline(X, target, names)
+        self.target_scale_ = _stats(target)[1]
+        self.exponent_maxima_ = _training_maxima(self.features_, X, names)
 
         self.equation_nodes_ = 1 + sum(term_cost(node) for node in self.features_)
 
@@ -861,6 +884,16 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         )
         return self
 
+    def extrapolation_report(self, X) -> ExtrapolationReport:
+        """Inspect raw predictions, range warnings and policy flags without taking action.
+
+        Rows retain their input order. This works even in raise mode.
+        """
+        check_is_fitted(self, ["model_"])
+        X = _validate_input(self, X, dtype=np.float64, reset=False)
+        names = self._input_names(X, X.shape[1])
+        return _row_report(self, X, names, _policy(self.extrapolation, names))
+
     def predict(self, X) -> np.ndarray:
         """Predict using the constructed features and fitted model.
 
@@ -873,6 +906,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         """
         check_is_fitted(self, ["model_"])
         X = _validate_input(self, X, dtype=np.float64, reset=False)
+        if self.extrapolation != "warn":
+            names = self._input_names(X, X.shape[1])
+            policy = _policy(self.extrapolation, names)
+            return _apply_policy(_row_report(self, X, names, policy), policy)
         if self.model_ is None:
             return np.full(X.shape[0], self.intercept_, dtype=np.float64)
         return self._model_output(X, "predict", "are predicted as NaN")[0]
@@ -890,6 +927,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         predictions = self.predict(X)
         undefined = int(np.count_nonzero(np.isnan(predictions)))
         if undefined:
+            if self.extrapolation != "warn":
+                raise ValueError(f"{undefined} masked or undefined predictions, so R^2 is undefined")
             raise ValueError(
                 f"{undefined} of {len(predictions)} rows are outside the domain of a fitted "
                 "expression and have no prediction, so R^2 is undefined on this data; "
@@ -969,7 +1008,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if X is not None:
             X = _validate_input(self, X, dtype=np.float64, reset=False)
         names = self._input_names(X, self.n_features_in_)
-        return _report(self.equation(), self.features_, names, X, bounds)
+        return _report(self.equation(), self.features_, names, X, bounds, model=self)
 
     def sympy_equation(self, *, simplify: bool = False) -> Any:
         """Return the whole right-hand side as a SymPy expression.

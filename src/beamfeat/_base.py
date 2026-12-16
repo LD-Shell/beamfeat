@@ -739,7 +739,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 message="X does not have valid feature names",
                 category=UserWarning,
             )
-            holdout_score = float(self.score(X[rows], y[rows]))
+            if self._problem_type == "regression" and getattr(self, "extrapolation", "warn") != "warn":
+                # A prediction policy must never affect the fitted equation's diagnostic.
+                from sklearn.metrics import r2_score
+
+                raw, _ = self._model_output(X[rows], "predict", "are predicted as NaN")
+                holdout_score = float(r2_score(y[rows], raw))
+            else:
+                holdout_score = float(self.score(X[rows], y[rows]))
         if self._problem_type == "classification":
             _, counts = np.unique(y[rows], return_counts=True)
             floor = float(np.max(counts)) / len(rows)
@@ -1164,6 +1171,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             )
         penalty = getattr(self, "node_penalty_", 0.0)
         penalties = penalty * np.array([term_cost(n) for n in candidate_nodes]) if penalty else None
+        config = getattr(self, "growth_penalty", None)
+        if config is not None and (config.composition or config.interval):
+            from beamfeat.extrapolation import _growth_costs
+
+            extra, self.growth_penalties_ = _growth_costs(config, candidate_nodes, eligible, matrix)
+            if extra.any():
+                penalties = extra if penalties is None else penalties + extra
         forward_path = self._forward_path(matrix, selection_target, eligible, penalties)
         keep_order = self._parsimonious_subset(
             matrix, selection_target, eligible, forward_path
@@ -1181,7 +1195,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             and self.parsimony_alpha is None
             and not rows.use_certify
             and rows.validation is None
-            and not penalty
+            and penalties is None
         ):
             self._alpha_stop_ = alpha_stop(
                 matrix, selection_target, forward_path[0], forward_path[2],
@@ -1466,7 +1480,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
     # -- transform ---------------------------------------------------------- #
 
-    def _apply(self, X: np.ndarray, outcome: str = "are NaN in the output") -> np.ndarray:
+    def _apply(self, X: np.ndarray, outcome: str = "are NaN in the output", *, warn=True) -> np.ndarray:
         """Evaluate the stored expressions on new data.
 
         An expression that cannot be evaluated on some row — a logarithm of a
@@ -1509,6 +1523,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             columns.append(values)
 
         matrix = np.column_stack(columns)
+        if not warn:
+            return matrix
         if failures:
             n_rows = int(np.count_nonzero(np.isnan(matrix).any(axis=1)))
             warnings.warn(
@@ -1523,8 +1539,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             warnings.warn(extrapolating, ExtrapolationWarning, stacklevel=4)
         return matrix
 
-    def _extrapolation_message(self, matrix: np.ndarray) -> str | None:
-        """The text of :class:`ExtrapolationWarning` for ``matrix``, or ``None`` when no feature goes that far."""
+    def _feature_excursions(self, matrix: np.ndarray):
+        """Range distances shared by the warning and explicit prediction contracts."""
         ranges = getattr(self, "feature_ranges_", None)  # absent from a model saved before 0.7.0
         if ranges is None or not len(ranges):
             return None
@@ -1533,6 +1549,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             width = np.where(high > low, high - low, np.inf)
             beyond = np.nan_to_num(np.maximum(matrix - high, low - matrix) / width, nan=-np.inf)
         limits = self._extrapolation_limits(len(ranges))
+        return beyond, limits
+
+    def _extrapolation_message(self, matrix: np.ndarray) -> str | None:
+        """The text of the feature warning, if any."""
+        excursions = self._feature_excursions(matrix)
+        if excursions is None:
+            return None
+        beyond, limits = excursions
         far = beyond > limits
         if not far.any():
             return None

@@ -6,10 +6,14 @@ import math
 import numbers
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from beamfeat.expression import CATEGORY_OP, Evaluator, Node
+
+if TYPE_CHECKING:
+    from beamfeat._growth import GrowthReport
 
 __all__ = ["DomainReport", "DomainRestriction"]
 
@@ -88,11 +92,14 @@ class DomainReport:
         equation: The usual printed regression equation.
         restrictions: Distinct restrictions, including those inside larger terms.
         bounds: Supplied continuous input intervals as (name, lower, upper) triples.
+        growth: Signed exponent ranges, centered term contributions, prediction
+            enclosure and sampled local sensitivities of a fitted regressor.
     """
 
     equation: str
     restrictions: tuple[DomainRestriction, ...]
     bounds: tuple[tuple[str, float, float], ...]
+    growth: GrowthReport | None = None
 
     @property
     def status(self) -> str | None:
@@ -117,6 +124,8 @@ class DomainReport:
         if not self.restrictions:
             lines.append("No domain restrictions found in the fitted terms.")
         lines.extend(map(str, self.restrictions))
+        if self.growth is not None and (details := str(self.growth)):
+            lines.append(details)
         return "\n".join(lines)
 
 
@@ -255,7 +264,7 @@ def _restriction(node, rule, shift, evaluator, box, checker):
     )
 
 
-def _report(equation, features, names, X, bounds):
+def _report(equation, features, names, X, bounds, *, model=None):
     box = _bounds(bounds, names)
     checker = None
     if box:
@@ -267,4 +276,9 @@ def _report(equation, features, names, X, bounds):
         evaluator = Evaluator({name: X[:, i] for i, name in enumerate(names)})
     conditions = dict.fromkeys(c for feature in features for c in _conditions(feature))
     items = tuple(_restriction(*c, evaluator, box, checker) for c in conditions)
-    return DomainReport(equation, items, tuple((k, lo, hi) for k, (lo, hi) in box.items()))
+    growth = None
+    if model is not None:
+        from beamfeat._growth import growth_report
+
+        growth = growth_report(model, names, X, evaluator, checker)
+    return DomainReport(equation, items, tuple((k, lo, hi) for k, (lo, hi) in box.items()), growth)
