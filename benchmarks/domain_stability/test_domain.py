@@ -38,6 +38,7 @@ def reciprocal(expr):
         (transform("sqrt", x), (0, 10), CLEAR),
         (transform("sqrt", x), (-1, 5), VIOLATION),
         (transform("pow", x, -1.4), (0, 1), VIOLATION),
+        (transform("pow", x, 1 / 3), (0, 1), VIOLATION),
         (transform("pow", x, -1.4), (0.01, 1), CLEAR),
         (transform("inv_shift", transform("square", x), 1), (-12, 10), CLEAR),
         (transform("sign", x), (-1, 1), POSSIBLE),

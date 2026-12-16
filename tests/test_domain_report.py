@@ -157,7 +157,7 @@ def test_requires_interval_dependency_only_for_box(monkeypatch):
         (transform("log", x), "x0 > 0"),
         (transform("sqrt", x), "x0 >= 0"),
         (transform("pow", x, -1.5), "x0 > 0"),
-        (transform("pow", x, 1.2345), "x0 > 0"),
+        (transform("pow", x, 1.2345), "x0 >= 0"),
     ],
 )
 def test_supported_operations(node, expected):
@@ -327,3 +327,35 @@ def test_uncertain_phases_do_not_prove_a_root():
     values = np.array([[1.0, 1e16], [1.0, 1e17]])
     (item,) = known_fit(reference(), cosine()).domain_report(values).restrictions
     assert item.boundaries == () and item.distance_sd is None
+
+
+@pytest.mark.parametrize(
+    ("exponent", "bad_rows", "condition", "lower"),
+    [
+        (1 / 3, 1, "x0 >= 0", 0.0),
+        (-1.5, 2, "x0 > 0", 1.0),
+        (-2, 1, "x0 != 0", 1.0),
+        (4, 0, None, -1.0),
+    ],
+)
+def test_power_conditions_follow_prediction(exponent, bad_rows, condition, lower):
+    model = known_fit(reference(), transform("pow", x, exponent))
+    inputs = np.array([[-1.0, 1.0], [0.0, 1.0], [1.0, 1.0]])
+    report = model.domain_report(inputs, bounds={"x0": (-1, 1)})
+    assert [r.condition for r in report.restrictions] == ([condition] if condition else [])
+    assert sum(r.n_violations for r in report.restrictions) == bad_rows
+    assert np.count_nonzero(~np.isfinite(model.predict(inputs))) == bad_rows
+    usable = inputs[inputs[:, 0] >= lower]
+    checked = model.domain_report(usable, bounds={"x0": (lower, 1)})
+    assert checked.status == "clear"
+    assert not any(r.n_violations for r in checked.restrictions)
+
+
+def test_nested_positive_power_keeps_zero_as_a_pole_only_in_a_divisor():
+    power = transform("pow", x, 1 / 3)
+    box = {"x0": (0, 1)}
+    assert _report("", [power], ["x0"], None, box).status == "clear"
+    for expr in [transform("log", power), transform("reciprocal", power)]:
+        assert _report("", [expr], ["x0"], None, box).status == "violation"
+    log_fourth = transform("log", transform("pow", x, 4))
+    assert _report("", [log_fourth], ["x0"], None, {"x0": (-2, -1)}).status == "clear"

@@ -143,12 +143,19 @@ def _bounds(bounds, names):
     return result
 
 
+def _power_rule(exponent):
+    """Match real-valued NumPy prediction, including powers at zero."""
+    if exponent.is_integer():
+        return "nonzero" if exponent < 0 else None
+    return "positive" if exponent < 0 else "nonnegative"
+
+
 def _nonzero(node):
     """Resolve products and powers so a nested trigonometric factor retains its roots."""
     if node.op == "mul":
         for child in node.children:
             yield from _nonzero(child)
-    elif node.op in ("abs", "square", "cube", "sqrt", "div"):
+    elif node.op in ("abs", "square", "cube", "sqrt", "div") or (node.op == "pow" and node.const > 0):
         yield from _nonzero(node.children[0])
     elif node.op not in ("reciprocal", "inv_shift", "exp", "exp_scaled", "pow"):
         yield node, "nonzero", 0.0
@@ -161,7 +168,13 @@ def _conditions(node: Node) -> Iterator[tuple[Node, str, float]]:
         yield from _nonzero(node.children[-1])
     elif node.op == "inv_shift":
         yield node.children[0], "nonzero", node.const
-    elif node.op in ("log", "log_shift", "pow"):
+    elif node.op == "pow":
+        rule = _power_rule(node.const)
+        if rule == "nonzero":
+            yield from _nonzero(node.children[0])
+        elif rule is not None:
+            yield node.children[0], rule, 0.0
+    elif node.op in ("log", "log_shift"):
         yield node.children[0], "positive", node.const if node.op == "log_shift" else 0.0
     elif node.op == "sqrt":
         yield node.children[0], "nonnegative", 0.0

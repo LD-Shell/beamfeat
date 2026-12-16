@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from itertools import product
 
+from beamfeat.domain import _power_rule
+
 try:
     from mpmath import iv
 except ImportError:
@@ -41,6 +43,8 @@ def contains_root(op, phases):
 class Domain:
     """Cache ranges within a single box, treating every coordinate as continuous."""
 
+    power_rule = staticmethod(_power_rule)
+
     def __init__(self, box, *, point=False):
         self.box = {}
         for name, (lo, hi) in box.items():
@@ -69,7 +73,7 @@ class Domain:
             mid = lo * 0.5 + hi * 0.5
             if lo < mid < hi:
                 pieces = [dict(b, **{name: span}) for b in pieces for span in ((lo, mid), (mid, hi))]
-        statuses = {Domain(b).check(node, rule=rule, shift=shift, refine=False) for b in pieces}
+        statuses = {type(self)(b).check(node, rule=rule, shift=shift, refine=False) for b in pieces}
         if VIOLATION in statuses:
             return VIOLATION
         return CLEAR if statuses == {CLEAR} else POSSIBLE
@@ -89,7 +93,7 @@ class Domain:
             return []
         if names not in self.vertices:
             self.vertices[names] = [
-                Domain({k: (x, x) for k, x in zip(names, corner)}, point=True)
+                type(self)({k: (x, x) for k, x in zip(names, corner)}, point=True)
                 for corner in product(*(self.box[k] for k in names))
             ]
         return self.vertices[names]
@@ -136,15 +140,17 @@ class Domain:
         c = node.const
         if op in ("div", "reciprocal", "inv_shift", "log", "log_shift", "sqrt", "pow"):
             rule = "nonzero"
-            if op in ("log", "log_shift", "pow"):
-                # Beamfeat's fitted power uses positive bases for every exponent.
+            if op == "pow":
+                rule = self.power_rule(c)
+            elif op in ("log", "log_shift"):
                 rule = "positive"
             elif op == "sqrt":
                 rule = "nonnegative"
             shift = c if op in ("inv_shift", "log_shift") else 0.0
-            status = self._condition(node.children[-1], rule, shift)
-            if status != CLEAR:
-                return status, None
+            if rule is not None:
+                status = self._condition(node.children[-1], rule, shift)
+                if status != CLEAR:
+                    return status, None
 
         return self._compute(node, parts)
 
