@@ -17,8 +17,9 @@ chosen setting once on separate test rows.
 | `"minimal"` | 50 | 0.0003 | 0.005 |
 
 `compact` considers fewer candidates at each depth. Unless you set
-`max_features`, it also halves the number ranked by score before
-screening. `minimal` charges for expression size during search and for
+`max_features`, it also lowers the cap on candidates ranked by score
+before screening from 50 to 25. Additional residual slots still apply.
+`minimal` charges for expression size during search and for
 the extra equation nodes in a forward step. Both are experimental.
 Neither reserves extra rows, runs a tuning loop or imposes a term limit.
 
