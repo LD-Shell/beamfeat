@@ -44,6 +44,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#203c48;padding:10px;backg
 const studies=/*RECORDS*/null
 const names={A:'Default',B:'Reserve only',C:'Forward path',D:'Backward',E:'Light node cost',F:'Strong node cost',G:'Beam cost',H:'Joint',R:'Reassignment',S:'Less search data',T:'Less screening data',J:'Light + beam',K:'Light + backward',L:'Beam + backward',AD:'Adaptive reserve',SE:'One standard error',PF:'Pareto',NP:'Adaptive cost',XF:'Cross-fitted cap'}
 const titles={final:'Final synthetic',validation:'Validation',development:'Development',control:'Controls',wide:'Wide · 75/25',highdim:'Wide · 70/30',independent:'Independent real',suite:'Release real',black_box:'SRBench · black box',first_principles:'SRBench · laws'}
+if(studies.fresh){
+ titles.fresh='Eight new laws'
+ Object.assign(names,{Q:'Costs + reserve',P:'Costs + path',H:'Costs + backward',J:'Costs only'})
+}
 const el=id=>document.getElementById(id)
 const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
 function median(xs){xs.sort((a,b)=>a-b);return (xs[Math.floor(xs.length/2)]+xs[Math.ceil(xs.length/2)-1])/2}
@@ -65,7 +69,8 @@ function study(){
   select(key,[['','All'],...keys.map(k=>[String(k),k])]);el(key).disabled=!keys.length
  }
  const arms=Object.keys(data[0][5]).map(k=>[k,k+' · '+names[k]])
- select('base',arms,'A');select('arm',arms,'D');draw()
+ const paired='P' in data[0][5]
+ select('base',arms,paired?'H':'A');select('arm',arms,paired?'P':'D');draw()
 }
 function inspect(record,row){
  const [family,label,detail,n,p,fits]=record
@@ -108,7 +113,7 @@ function draw(){
  }
  inspect(shown[0],body.rows[0])
 }
-select('stage',Object.keys(studies).map(k=>[k,titles[k]]),'final')
+select('stage',Object.keys(studies).map(k=>[k,titles[k]]),studies.fresh?'fresh':'final')
 el('stage').onchange=study
 for(const key of ['family','n','p','base','arm'])el(key).onchange=draw
 study()
