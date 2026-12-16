@@ -89,9 +89,13 @@ def refit_without(model, X, y, test, drop):
 
 def inspect_one(stage, job, frames, record, name):
     X, y, Xt, yt, seed, _, _ = data(job, frames)
+    return inspect_split(stage, job["family"], job["split"], record, name, X, y, Xt, yt, random_state=seed)
+
+
+def inspect_split(stage, dataset, split, record, name, X, y, Xt, yt, **params):
     with warnings.catch_warnings(record=True) as notices:
         warnings.simplefilter("always")
-        model = BeamFeatRegressor(preset=name, random_state=seed).fit(X, y)
+        model = BeamFeatRegressor(preset=name, **params).fit(X, y)
         pred = model.predict(Xt)
         flag = any(issubclass(w.category, ExtrapolationWarning) for w in notices)
         test_matrix = model._apply(Xt)
@@ -102,8 +106,8 @@ def inspect_one(stage, job, frames, record, name):
     worst = int(np.argmax(error))
     result = dict(
         stage=stage,
-        dataset=job["family"],
-        split=job["split"],
+        dataset=dataset,
+        split=split,
         preset=name,
         r2=record["r2"],
         terms=record["terms"],
@@ -145,12 +149,31 @@ def audit(stage):
             yield inspect_one(stage, job, frames, r, subset[r["id"]])
 
 
+def historical_audit(stage):
+    """Replay extreme errors in earlier studies against the archived predictions."""
+    from historical_checks import historical, references
+
+    if stage == "panel":
+        cases = [("panel", "first_principles_kepler", seed) for seed in (4426, 21962)]
+    else:
+        cases = [("highdim", "eyedata", 2)]
+    references(stage == "panel")
+    lookup = {(r["family"], r["split"], r["id"]): r for r in read(stage)}
+    for study, dataset, split in cases:
+        X, y, Xt, yt, params = historical.load(study, dataset, split, reserve=False)
+        for name in PRESETS.values():
+            record = lookup[dataset, split, name]
+            yield inspect_split(study, dataset, split, record, name, X, y, Xt, yt, **params)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["validation", "final", "cosine"])
+    parser.add_argument("stage", choices=["validation", "final", "cosine", "panel", "release"])
     args = parser.parse_args()
     logging.getLogger("beamfeat").setLevel(logging.ERROR)
     if args.stage == "cosine":
         cosine()
+    elif args.stage in {"panel", "release"}:
+        save(f"{args.stage}_errors", historical_audit(args.stage))
     else:
         save(f"{args.stage}_errors", audit(args.stage))
