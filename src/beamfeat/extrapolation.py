@@ -131,6 +131,15 @@ def _policy(value, names):
     return ExtrapolationPolicy(value.mode, box or None, limits, value.max_exponent_shift)
 
 
+def _is_default_policy(policy: ExtrapolationPolicy) -> bool:
+    return (
+        policy.mode == "warn"
+        and policy.input_bounds is None
+        and policy.output_bounds is None
+        and policy.max_exponent_shift is None
+    )
+
+
 def _validate_penalty(value, names, selector, parsimony):
     if value is None:
         return

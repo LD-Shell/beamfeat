@@ -62,6 +62,7 @@ from beamfeat.extrapolation import (
     ExtrapolationReport,
     GrowthPenalty,
     _apply_policy,
+    _is_default_policy,
     _policy,
     _row_report,
     _training_maxima,
@@ -929,7 +930,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if self.extrapolation != "warn":
             names = self._input_names(X, X.shape[1])
             policy = _policy(self.extrapolation, names)
-            return _apply_policy(_row_report(self, X, names, policy))
+            if not _is_default_policy(policy):
+                return _apply_policy(_row_report(self, X, names, policy))
         if self.model_ is None:
             return np.full(X.shape[0], self.intercept_, dtype=np.float64)
         return self._model_output(X, "predict", "are predicted as NaN")[0]
@@ -948,7 +950,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         undefined = int(np.count_nonzero(np.isnan(predictions)))
         if undefined:
             if self.extrapolation != "warn":
-                raise ValueError(f"{undefined} masked or undefined predictions, so R^2 is undefined")
+                names = self._input_names(None, self.n_features_in_)
+                if not _is_default_policy(_policy(self.extrapolation, names)):
+                    raise ValueError(f"{undefined} masked or undefined predictions, so R^2 is undefined")
             raise ValueError(
                 f"{undefined} of {len(predictions)} rows are outside the domain of a fitted "
                 "expression and have no prediction, so R^2 is undefined on this data; "
@@ -961,6 +965,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if self.extrapolation == "warn":
             return ""
         policy = _policy(self.extrapolation, self._input_names(None, self.n_features_in_))
+        if _is_default_policy(policy):
+            return ""
         if policy.mode == "clip":
             lo, hi = policy.output_bounds
             return f"(predict() clips finite outputs to [{lo}, {hi}])"
@@ -968,9 +974,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             return "(predict() returns NaN on flagged rows)"
         if policy.mode == "raise":
             return "(predict() raises ValueError for a flagged batch)"
-        if policy.input_bounds or policy.output_bounds or policy.max_exponent_shift is not None:
-            return "(predict() warns on the supplied limits)"
-        return ""
+        return "(predict() warns on the supplied limits)"
 
     def equation(
         self,

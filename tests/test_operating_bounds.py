@@ -538,3 +538,53 @@ def test_scale_ratio_handles_large_intermediate_products():
     assert _scale_ratio(1e250, 1e100, 1e100) == pytest.approx(1e250)
     assert _scale_ratio(1e-250, 1e-100, 1e-100) == pytest.approx(1e-250)
     assert math.isinf(_scale_ratio(math.inf, 2.0, 3.0))
+
+
+def test_default_extrapolation_policy_matches_warn_string():
+    X = np.linspace(1.0, 3.0, 60)[:, None]
+    y = np.log(X[:, 0])
+    m, _, _ = fixed(transform("log", a), X=X, y=y)
+    Q_undef = np.array([[-1.0], [2.0]])
+    Q_far = np.array([[100.0], [2.0]])
+
+    def capture(policy, Q):
+        m.set_params(extrapolation=policy)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            pred = m.predict(Q)
+        return pred, [(w.category, str(w.message)) for w in caught]
+
+    base_undef, base_undef_w = capture("warn", Q_undef)
+    base_far, base_far_w = capture("warn", Q_far)
+    assert base_undef_w == [(UserWarning, base_undef_w[0][1])] and "'log(x0)'" in base_undef_w[0][1]
+    assert base_far_w == [(ExtrapolationWarning, base_far_w[0][1])] and "'log(x0)'" in base_far_w[0][1]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(ValueError) as base_err:
+            m.score(Q_undef, np.zeros(2))
+
+    for equiv in (ExtrapolationPolicy(), ExtrapolationPolicy("warn")):
+        pred_u, warn_u = capture(equiv, Q_undef)
+        np.testing.assert_array_equal(pred_u, base_undef)
+        assert warn_u == base_undef_w
+        pred_f, warn_f = capture(equiv, Q_far)
+        np.testing.assert_array_equal(pred_f, base_far)
+        assert warn_f == base_far_w
+        assert m.equation() == m.equation(note=False)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with pytest.raises(ValueError) as err:
+                m.score(Q_undef, np.zeros(2))
+        assert str(err.value) == str(base_err.value)
+
+    # Empty fitted model and invalid policy validation remain consistent.
+    empty, _, y_empty = fixed(X=X, y=y)
+    empty.set_params(extrapolation=ExtrapolationPolicy("warn"))
+    np.testing.assert_allclose(empty.predict(Q_undef), np.full(2, y_empty.mean()))
+    for invalid in (
+        ExtrapolationPolicy("warn", input_bounds={}),
+        ExtrapolationPolicy("warn", input_bounds={"missing": (0.0, 1.0)}),
+    ):
+        m.set_params(extrapolation=invalid)
+        with pytest.raises(ValueError):
+            m.predict(Q_far)
