@@ -69,6 +69,12 @@ No stronger claim follows from these post-fit decisions.
   errors. Assess in-range and shifted rows separately. Use the law and
   dataset as the independent units. Controls use 80 independent
   pure-noise pools. Definitions are in [samples.py](samples.py).
+- On each law cross 96 or 384 training rows with 6 or 12 predictors
+  and clean, noisy or measured inputs. The shifted panel lowers an input
+  or its proxy. For the six real problems use 60% training, 20% random
+  interior and 20% at one end of the first predictor, alternating ends.
+  Repeated tails can include the same observations. Fit one ordinary
+  default per pure-noise pool. Use 12 pairs per fixed mechanism.
 - Freeze all thresholds and code before the independent runs. No method
   is selected by these test scores. Paired comparisons use identical
   models and rows. Check that the screen and term list are unchanged
@@ -85,6 +91,10 @@ errors. Record per-split changes. Use descriptive 95% bootstrap intervals
 with 10,000 draws of whole tasks and keep every repeat of each task
 together. Count repeated splits, model variants and overlapping real
 tails as dependent. Use row-level warning counts on this same test set.
+For very large lawful responses, a small relative rounding error can exceed
+ten training SDs. Also count the subset of severe errors exceeding 1% of
+the absolute response distance from the training mean. This secondary
+measure leaves the primary errors unchanged.
 
 For changing a default require at least a 50% reduction in severe errors
 on independent shifted data, no new severe failures on legitimate growth,
