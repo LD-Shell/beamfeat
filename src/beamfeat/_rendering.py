@@ -326,7 +326,7 @@ class _EquationsMixin:
         remedy = (
             f"; parsimony=None prints all {screened - dropped}" if self.parsimony is not None else ""
         )
-        if getattr(self, "equation_selection", None) or getattr(self, "node_penalty", 0.0):
+        if getattr(self, "equation_selection", None) or self._penalized_forward():
             remedy = f"; equations() lists all {screened - dropped}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
@@ -444,6 +444,10 @@ class _EquationsMixin:
         lines.append(self._path_scope_note(screened))
         return "\n".join(lines)
 
+    def _penalized_forward(self) -> bool:
+        """Read the fitted cost, including models saved before presets."""
+        return bool(getattr(self, "node_penalty_", getattr(self, "node_penalty", 0.0)))
+
     def _path_model_note(self) -> str:
         """Footer line of :meth:`equations` saying which line is the model."""
         returned = "fitted model" if hasattr(self, "equation") else "returned features"
@@ -466,7 +470,7 @@ class _EquationsMixin:
             how = "the re-test on held-back rows rejected no null, so the screened set is kept"
         elif getattr(self, "equation_validation_", None):
             how = "chosen on validation rows"
-        elif getattr(self, "node_penalty", 0.0):
+        elif self._penalized_forward():
             how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):
             how = "the forward step keeps every screened term"

@@ -12,7 +12,7 @@ import logging
 import numbers
 import warnings
 from collections.abc import Mapping, Sequence
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 from sklearn.base import BaseEstimator
@@ -149,7 +149,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         scorer: str | Scorer = "correlation",
         selector: str | Selector | None = "permutation",
         max_depth: int = 2,
-        beam_width: int = 50,
+        beam_width: int | Literal["auto"] = 50,
         max_features: int | None = None,
         target_fdr: float = 0.1,
         unary_ops: tuple[str, ...] = DEFAULT_UNARY,
@@ -965,7 +965,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             scorer=self.scorer,
             problem_type=self._problem_type,
             max_depth=self.max_depth,
-            beam_width=self.beam_width,
+            beam_width=getattr(self, "beam_width_", self.beam_width),
             max_features=self.max_features,
             unary_ops=tuple(self.unary_ops),
             binary_ops=tuple(self.binary_ops),
@@ -978,7 +978,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             fitted_ops=self.fitted_ops,
             magnitude_slots=self._magnitude_slots(),
             residual_slots=self.residual_slots,
-            beam_penalty=getattr(self, "beam_penalty", 0.0),
+            beam_penalty=getattr(self, "beam_penalty_", 0.0),
             angle_columns=self._angle_names(feature_names),
             categorical_columns=self._angle_names(feature_names, "categorical_columns"),
         )
@@ -1162,7 +1162,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
-        penalty = getattr(self, "node_penalty", 0.0)
+        penalty = getattr(self, "node_penalty_", 0.0)
         penalties = penalty * np.array([term_cost(n) for n in candidate_nodes]) if penalty else None
         forward_path = self._forward_path(matrix, selection_target, eligible, penalties)
         keep_order = self._parsimonious_subset(

@@ -29,7 +29,7 @@ import math
 import numbers
 from collections.abc import Sequence
 from functools import wraps
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from sklearn.base import ClassifierMixin, RegressorMixin, TransformerMixin
@@ -79,6 +79,17 @@ logger = logging.getLogger(__name__)
 
 
 _UNSET = object()
+
+# Width, forward R² cost per node and beam score cost per node.
+_REGRESSION_PRESETS = {
+    "default": (50, 0.0, 0.0),
+    "compact": (25, 0.0, 0.0),
+    "minimal": (50, 0.0003, 0.005),
+}
+
+
+def _override(value, fallback):
+    return fallback if isinstance(value, str) and value == "auto" else value
 
 
 def _preserve_fit_on_error(fit):
@@ -593,6 +604,15 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     available via :meth:`equation`.
 
     Args:
+        preset: ``"default"`` uses a beam width of 50 and no node costs.
+            ``"compact"`` narrows the beam to 25. ``"minimal"`` uses width 50
+            and charges 0.0003 per forward node and 0.005 per beam node.
+            The two shorter presets are experimental. They can change the
+            screened set and do not guarantee a smaller equation. Numeric
+            settings override the corresponding preset values, including zero
+            costs. No preset reserves extra validation rows.
+        beam_width: Expressions retained at each depth. ``"auto"`` uses
+            the preset width.
         alpha: Ridge regularisation strength for the downstream model. The
             default ``"auto"`` selects the strength by efficient leave-one-out
             cross-validation over a logarithmic grid, which stays stable when
@@ -610,11 +630,14 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         node_penalty: Cost in R² per node added in the forward step,
             including each coefficient, multiplication and addition.
         beam_penalty: Association score cost per expression node during
-            beam admission. Both penalties default to zero.
+            beam admission. Both costs use the preset when set to ``"auto"``.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
     Attributes:
+        beam_width_: Beam width used by the fitted regressor.
+        node_penalty_: Forward cost used in this fit.
+        beam_penalty_: Beam cost used in this fit.
         features_: Selected expressions.
         feature_formulas_: Their formula strings.
         model_: The fitted downstream linear model, ``None`` when no feature
@@ -647,13 +670,15 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     """
 
     _problem_type = "regression"
+    # Models serialized before presets had explicit numeric settings.
+    preset = "default"
 
     def __init__(
         self,
         scorer: str | Scorer = "correlation",
         selector: str | Selector | None = "permutation",
         max_depth: int = 2,
-        beam_width: int = 50,
+        beam_width: int | Literal["auto"] = "auto",
         max_features: int | None = None,
         target_fdr: float = 0.1,
         alpha: float | str = "auto",
@@ -684,8 +709,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         equation_selection: str | None = None,
         validation_fraction: float = 0.2,
         equation_tolerance: float = 0.005,
-        node_penalty: float = 0.0,
-        beam_penalty: float = 0.0,
+        node_penalty: float | Literal["auto"] = "auto",
+        beam_penalty: float | Literal["auto"] = "auto",
+        preset: Literal["default", "compact", "minimal"] = "default",
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -725,21 +751,34 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         self.equation_tolerance = equation_tolerance
         self.node_penalty = node_penalty
         self.beam_penalty = beam_penalty
+        self.preset = preset
 
-    def _validate_complexity(self):
+    def _validate_complexity(self) -> tuple[int, float, float]:
+        if not isinstance(self.preset, str) or self.preset not in _REGRESSION_PRESETS:
+            raise ValueError("preset must be 'default', 'compact' or 'minimal'")
+        width, node, beam = _REGRESSION_PRESETS[self.preset]
+        width = _override(self.beam_width, width)
+        node = _override(self.node_penalty, node)
+        beam = _override(self.beam_penalty, beam)
+        if isinstance(width, bool) or not isinstance(width, numbers.Integral) or width < 1:
+            raise ValueError("beam_width must be a positive integer or 'auto'")
         if self.equation_selection not in (None, "path", "backward"):
             raise ValueError("equation_selection must be None, 'path' or 'backward'")
-        for name in ("equation_tolerance", "node_penalty", "beam_penalty"):
-            value = getattr(self, name)
+        for name, value in (
+            ("equation_tolerance", self.equation_tolerance),
+            ("node_penalty", node),
+            ("beam_penalty", beam),
+        ):
             if not _finite_strength(value) or value < 0:
                 raise ValueError(f"{name} must be finite and non-negative")
         if not _finite_strength(self.validation_fraction) or not 0 < self.validation_fraction < 1:
             raise ValueError("validation_fraction must be strictly between 0 and 1")
-        if self.equation_selection or self.node_penalty:
+        if self.equation_selection or node:
             if self.selector is None or self.parsimony != "forward":
                 raise ValueError("equation selection and node_penalty require a selector and forward parsimony")
         if self.equation_selection and self.selection_holdout is None:
             raise ValueError("equation_selection requires selection_holdout")
+        return int(width), node, beam
 
     def _split_rows(self, n_samples: int) -> _Rows:
         self.equation_validation_ = None
@@ -775,7 +814,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         """Construct features and fit the downstream model."""
         from sklearn.linear_model import Ridge, RidgeCV
         from sklearn.preprocessing import StandardScaler
-        self._validate_complexity()
+        self.beam_width_, self.node_penalty_, self.beam_penalty_ = self._validate_complexity()
         auto = isinstance(self.alpha, str) and self.alpha == "auto"
         if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
             raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
