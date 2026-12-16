@@ -151,12 +151,13 @@ def nodes(expr):
     return sum(1 for _ in sp.preorder_traversal(expr))
 
 
-def measure(task):
+def measure(task, *, estimator_seed=None, audit=None):
     name, seed, fold, index = task
     X, y, columns = DATA[name]
     train, valid = PARTS[name, seed][fold]
     A, b, B, c = X[train], y[train], X[valid], y[valid]
-    est = clone(wrapper.est).set_params(**GRID[index], random_state=seed)
+    state = seed if estimator_seed is None else estimator_seed
+    est = clone(wrapper.est).set_params(**GRID[index], random_state=state)
     with warnings.catch_warnings(record=True) as notes:
         warnings.simplefilter("always")
         cpu, wall = process_time(), perf_counter()
@@ -215,6 +216,8 @@ def measure(task):
                 row.update(
                     native=nodes(est.sympy_equation()), factored=nodes(est.sympy_equation(simplify=True))
                 )
+            if audit is not None:
+                row.update(audit(est))
     dump(path_for(task), row)
     return task, fit
 

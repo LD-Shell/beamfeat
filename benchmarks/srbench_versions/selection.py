@@ -20,9 +20,9 @@ RULES = {
 }
 
 
-def select(cv, indices, small=False):
+def select(cv, indices, small=False, *, metric="r2"):
     """Preserve nominal grid order, including when automatic categories are absent."""
-    scores = {i: mean(row[i]["r2"] for row in cv) for i in indices}
+    scores = {i: mean(row[i][metric] for row in cv) for i in indices}
     best = max(indices, key=scores.get)
     if small:
         eligible = [i for i in indices if scores[i] >= scores[best] - 0.005]
@@ -30,11 +30,11 @@ def select(cv, indices, small=False):
     return best, scores[best]
 
 
-def choices(part, records):
+def choices(part, records, *, rules=RULES):
     folds = part["folds"]
     cv = [[records[f, i] for i in split["alias"]] for f, split in enumerate(folds)]
     results = {}
-    for rule, (indices, small) in RULES.items():
+    for rule, (indices, small) in rules.items():
         if max(indices) >= len(cv[0]):
             continue
         index, score = select(cv, indices, small)
