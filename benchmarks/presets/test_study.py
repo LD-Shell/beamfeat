@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 
 import numpy as np
@@ -10,7 +11,7 @@ from diagnose import cosine, divisor_ratio, refit_without
 from evaluate import measure, read
 from explore_presets import study
 from limits import CROSSED, contrasts
-from panels import LAWS, data, jobs, pool_id
+from panels import HERE, LAWS, data, jobs, pool_id
 from report_presets import bootstrap, wilson
 from search_space import settings
 from select_presets import admissible_default, paired, penalty, stats
@@ -49,6 +50,16 @@ def test_equal_pools_disjoint_halves_independent_seeds():
         zip(map(tuple, np.vstack([U, Ut])), np.r_[v, vt])
     )
     np.testing.assert_array_equal(X, data(first, {})[0])
+
+
+def test_public_presets_match_the_settings_frozen_before_final_evaluation():
+    frozen = json.loads((HERE / "frozen.json").read_text())
+    assert set(frozen) == {"default", "compact", "minimal"}
+    for name, overrides in frozen.items():
+        model = BeamFeatRegressor(preset=name)
+        expected = BeamFeatRegressor(**overrides)
+        assert model._validate_complexity() == expected._validate_complexity()
+        assert set(overrides) <= {"beam_width", "node_penalty", "beam_penalty"}
 
 
 def test_test_response_and_reference_cannot_affect_fit():
