@@ -1,5 +1,6 @@
 """Check split pairing, fold scoring, tie handling and the wrapper export."""
 
+import itertools
 import json
 import warnings
 
@@ -93,3 +94,28 @@ def test_grid_matches_sklearn_and_outer_response_stays_out(tmp_path, monkeypatch
     assert selection.choices(part, selection.cv_data(tmp_path, part)) == decisions
     with pytest.raises(FileNotFoundError):
         selection.cv_data(tmp_path / "missing", part)
+
+
+def test_replay_two_small_sample_exceptions():
+    """Check the untuned Kepler discrepancy and the fallback in the lowest Bode score."""
+    sweep.read_panel()
+    for name, seed, index in [("first_principles_kepler", 11284, 5), ("first_principles_bode", 21575, 0)]:
+        tr, te = sweep.PARTS[name, seed][-1]
+        X, y, _ = sweep.DATA[name]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            model = sweep.clone(sweep.wrapper.est).set_params(**sweep.GRID[index], random_state=seed)
+            model.fit(X[tr], y[tr])
+            prediction = model.predict(X[te])
+            raw = sweep.beamfeat.BeamFeatRegressor.predict(model, X[te])
+        assert not model.fdr_controlled_
+        if name.endswith("kepler"):
+            trial = next(row for row in model.selection_report_ if row["formula"] == "log(x0)")
+            feature = np.log(X[tr, 0])
+            stats = [abs(np.corrcoef(feature, yp)[0, 1]) for yp in itertools.permutations(y[tr])]
+            assert len(stats) == 24 and sum(v >= stats[0] - 1e-12 for v in stats) == 1
+            assert trial["p_value"] == pytest.approx((1 if sweep.VERSION == "090" else 86) / 2001)
+        else:
+            assert len(raw) == 2 and np.isnan(raw[0]) and X[te[0], 0] == -1000
+            assert prediction[0] == pytest.approx(y[tr].mean())
+            assert sweep.r2_score(y[te], prediction) == pytest.approx(-199.770612, abs=1e-5)
