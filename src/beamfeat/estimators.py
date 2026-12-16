@@ -944,7 +944,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         """List restrictions on the fitted terms and optionally check continuous input bounds.
 
         Args:
-            X: Optional reference rows, for example the original training
+            X (array-like): Optional reference rows, for example the original training
                 inputs. Use the same columns as in fit. These rows supply the
                 observed range and standard deviation of each operand.
             bounds: Optional mapping from input names to finite closed
