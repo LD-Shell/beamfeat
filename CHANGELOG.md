@@ -7,6 +7,10 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- A finite feature that overflows during standardization or the final
+  regression calculation no longer breaks the prediction batch. Only
+  affected rows are retried. An unrepresentable result gives NaN and a
+  warning on that row (`benchmarks/composite_growth/`).
 - `BeamFeatRegressor.domain_report()` lists where the fitted terms
   are defined. With reference rows it measures the distance to each
   boundary in operand units and standard deviations. Optional bounds

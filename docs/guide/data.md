@@ -133,6 +133,15 @@ Fitted constants do not change this. `(x0)^1.5` is NaN for a negative
 far enough outside them can still reach it: `(x1)^(-0.5)`, fitted where
 `x1` lies between 1 and 3, is infinite at `x1 = 0`, as `1/(x1)` would be.
 
+An expression can be finite even when standardizing its value or
+multiplying by a regression coefficient overflows. For example,
+`exp(709)` fits in a float64, but dividing it by a training standard
+deviation of 0.01 does not. On those rows the regressor retries the
+linear calculation using exact fractions of the stored numbers and
+rounds the final result once. If the result still exceeds the float64
+range, it warns and returns NaN on those rows. This retry cannot recover
+a feature that already overflowed during expression evaluation.
+
 ## Checking the domain of a regression equation
 
 Call `model.domain_report()` to list the conditions on a fitted
@@ -313,6 +322,14 @@ fits the training range. It says how many rows to check, and
 `feature_ranges_` holds the ranges to find them. A row a little beyond the
 training range does not raise it, and a model saved with an earlier release
 has no `feature_ranges_` and predicts without the check.
+
+A small denominator can also amplify an exponential while the whole
+expression stays finite. For `exp(x0 / (3 * x1))` at `x0 = 1.8`,
+changing `x1` from 0.2 to 0.02 changes the exponent from 3 to 30.
+The feature grows by a factor of about 532 billion. A domain check can
+correctly find no pole on [0.02, 0.2]. Check the size of the exponent
+and how much the weighted term contributes to the prediction. The
+regressor leaves large finite results intact.
 
 A feature that divides by an input column gets half the room. Such a column
 needs a smaller margin from zero in the search than a computed denominator,
