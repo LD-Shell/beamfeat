@@ -79,15 +79,15 @@ function inspect(record,row){
  const [family,label,detail,n,p,fits]=record
  el('rows').querySelectorAll('tr.active').forEach(r=>r.classList.remove('active'));row.classList.add('active')
  el('split').textContent=family+' · '+label;el('detail').textContent=detail
- const audit=Object.values(fits)[0].length>7
- const t=table('comparison',['Method','R²','Nodes',...(n?['Factored','Terms','Undefined','Structure']:[]),...(audit?['Basis']:[])])
+ const fields=Object.values(fits)[0].length,features=fields>=7,audit=fields>7
+ const t=table('comparison',['Method','R²','Nodes',...(features?['Factored','Terms','Undefined','Structure']:[]),...(audit?['Basis']:[])])
  if(audit)el('detail').textContent+=' · Basis checks whether different coefficients could reproduce the law. A dash marks fits outside the audit.'
  const a=el('base').value,b=el('arm').value
  el('features').replaceChildren()
  for(const [k,result] of Object.entries(fits)){
   const tr=t.insertRow();if(k===a)tr.className='selected';if(k===b)tr.className='active'
   cell(tr,labelFor(k));cell(tr,fmt(result[0]));cell(tr,result[1])
-  if(!n)continue
+  if(!features)continue
   for(const v of result.slice(2,5))cell(tr,v)
   cell(tr,result[5]==null?'—':result[5]?'Yes':'No')
   if(audit)cell(tr,result[7]==null?'—':result[7]?'Yes':'Unproven')

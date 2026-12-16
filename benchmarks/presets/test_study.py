@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from diagnose import cosine, divisor_ratio, refit_without
 from evaluate import measure, read
+from explore_presets import study
 from limits import CROSSED, contrasts
 from panels import LAWS, data, jobs, pool_id
 from report_presets import bootstrap, wilson
@@ -118,6 +119,21 @@ def test_crossed_contrasts_hold_one_limit_fixed():
     rows[-1]["allocation"] = "b"
     with pytest.raises(AssertionError):
         list(contrasts(rows))
+
+
+def test_viewer_marks_warnings_and_keeps_post_hoc_comparisons_separate():
+    real = [r for r in read("final") if r["panel"] == "real"]
+    errors = {(r["family"], r["split"], r["id"]): {"warned": str(r["id"] == "minimal")} for r in real}
+    rows = list(study(real, errors=errors))
+    assert len(rows) == 40
+    for name, (_, _, detail, n, p, scores) in rows:
+        assert name == "real" and n > 0 and p > 0
+        assert detail.endswith("Extrapolation warning for minimal")
+        assert set(scores) == {"default", "compact", "minimal"}
+    extra = [dict(r, id=key) for r in real if r["id"] == "default" for key in CROSSED]
+    for name, (_, _, detail, _, _, scores) in study(real + extra, limits=True):
+        assert name == "limits_real" and "Post hoc" in detail
+        assert set(scores) == {"default", "compact", *CROSSED}
 
 
 def test_ranking_charges_large_losses_and_extra_complexity():
