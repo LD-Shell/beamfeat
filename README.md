@@ -24,24 +24,35 @@ a short equation in your own column names, from a scikit-learn estimator you
 can fit, inspect and predict with. The method is described in a
 [TMLR 2026 paper](https://openreview.net/forum?id=UibXoy4h3u).
 
-**New in 0.9.0**
+**New in 0.10.0**
 
-- [`categorical_columns`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns)
-  names columns that hold category codes, and the search also tries one
-  indicator `[x = c]` per value. On two sleep-apnea tables of PMLB the
-  held-out R² rose from 0.0 to 0.86 and 0.88. Off by default.
-- [`input_test="equation"`](https://ld-shell.github.io/beamfeat/settings/#the-whole-equation-tested-input_testequation),
-  for regression, tests each column of the equation given the rest of it.
-  Equations with a junk column fell from 27 to 1 of 40, at a cost in time
-  and, on small data, in score. Off by default.
-- An input column used as a denominator must stay two typical gaps between
-  its values nearest zero away from zero, which finds Kepler's law, `a**1.5`,
-  from 4 rows again.
-- The [conditional re-test](https://ld-shell.github.io/beamfeat/guarantees/#parsimony-within-the-screened-set)
-  holds its level when the variance of the errors depends on a term.
-- [`ExtrapolationWarning`](https://ld-shell.github.io/beamfeat/guide/data/#new-rows-beyond-the-training-data)
-  flags a feature that divides by an input column from half a width beyond
-  its training range.
+- [`domain_report`](https://ld-shell.github.io/beamfeat/guide/data/#checking-the-domain-of-a-regression-equation)
+  lists where fitted regression terms are defined, measures distances to
+  poles and boundaries, and (with the `display` extra) checks continuous
+  input boxes for violations, growth bounds and sensitivities without
+  changing predictions.
+- [`extrapolation` and `ExtrapolationPolicy`](https://ld-shell.github.io/beamfeat/guide/data/#choosing-how-to-handle-extrapolation)
+  let regression `predict` warn (default), raise, mask or clip to known
+  physical limits, paired with `extrapolation_report(X)` for per-row flags
+  and clipped counts. Clipping to known bounds cut severe shifted errors
+  from 2,185 to 0 and raised median shifted R² from 0.4155 to 0.8481 on
+  four bounded families.
+- [`sympy_equation(simplify=True)`](https://ld-shell.github.io/beamfeat/guide/printed-equation/#factoring-the-fitted-equation)
+  exports the full fitted regression equation and factors shared
+  multipliers across sums, shortening 987 of 3,030 equations without
+  changing predictions.
+- [`node_penalty` and `beam_penalty`](https://ld-shell.github.io/beamfeat/settings/#shorter-equations-with-size-costs)
+  penalise arithmetic tree size (`equation_nodes_`) during regression
+  search and forward selection without another data split: at `0.0001` and
+  `0.002`, junk-column equations fell from 27 to 4 of 40 and total nodes
+  fell by 32.1% on six new laws. Off by default.
+- [`sin_scaled` and `cos_scaled`](https://ld-shell.github.io/beamfeat/settings/#an-unknown-frequency)
+  fit a frequency inside sine or cosine when added to `fitted_ops`, raising
+  median held-out R² on 20 Friedman #1 splits from 0.796 to 0.911. Off by
+  default.
+- Per-row overflow isolation and extended-precision regression retries keep
+  predictions and printed equations finite under extreme feature scales.
+  Default fits match 0.9.0 on all 1,430 items of the release comparison.
 
 The [changelog](https://ld-shell.github.io/beamfeat/changelog/) lists every
 release, with the headline measurement behind each change.
