@@ -291,6 +291,70 @@ def test_default_feature_trigger_and_explicit_limits_override():
         np.testing.assert_allclose(m.predict(Q), [1, 2, 8])
 
 
+@pytest.mark.parametrize("policy", ["warn", ExtrapolationPolicy("warn")])
+@pytest.mark.parametrize("count", [14, 500])
+def test_warning_counts_rows_once_per_batch_even_with_overlapping_features(policy, count):
+    model, _, _ = fixed(a, b, policy=policy)
+    Q = np.ones((500, 2))
+    Q[:count, 0] = 10
+    Q[:count // 2, 1] = -10
+    audit = model.extrapolation_report(Q)
+    np.testing.assert_array_equal(audit.feature_warning, np.arange(len(Q)) < count)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for _ in range(2):
+            np.testing.assert_array_equal(model.predict(Q), audit.raw)
+    assert len(caught) == 2
+    assert all(w.category is ExtrapolationWarning and f"{count} of 500" in str(w.message) for w in caught)
+
+
+def test_zero_width_feature_ignores_roundoff_without_hiding_other_excursions():
+    X = np.column_stack((np.full(128, 0.5), np.linspace(0.0, 1.0, 128)))
+    model, _, _ = fixed(a, b, X=X, y=X[:, 1])
+    np.testing.assert_array_equal(model.feature_ranges_, [[0.5, 0.5], [0, 1]])
+    Q = np.array([[np.nextafter(0.5, 1.0), 2.0], [np.nextafter(0.5, 0.0), -1.0]])
+    with np.errstate(all="raise"), warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert not model.extrapolation_report(Q).flagged.any()
+        np.testing.assert_allclose(model.predict(Q), Q[:, 1])
+        Q[0, 1] = np.nextafter(2.0, 3.0)
+        with pytest.warns(ExtrapolationWarning, match="1 of 2") as caught:
+            model.predict(Q)
+        assert len(caught) == 1 and "'x1'" in str(caught[0].message) and "'x0'" not in str(caught[0].message)
+        np.testing.assert_array_equal(model.extrapolation_report(Q).feature_warning, [True, False])
+
+
+def test_clipping_counts_only_changes_and_keeps_the_raw_equation():
+    X = np.tile([[-1.0, 1.0], [1.0, 1.0]], (32, 1))
+    model, _, _ = fixed(ratio, X=X, y=X[:, 0])
+    text, latex, symbolic = model.equation(), model.latex(), model.sympy_equation()
+    Q = np.array([[-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [1, 0]], dtype=float)
+    policy = ExtrapolationPolicy("clip", output_bounds=(-1, 1))
+    model.set_params(extrapolation=policy)
+    before = pickle.dumps(model)
+    audit = model.extrapolation_report(Q)
+    np.testing.assert_array_equal(audit.raw, [-2, -1, 0, 1, 2, np.nan])
+    np.testing.assert_array_equal(audit.clipped, [True, False, False, False, True, False])
+    assert audit.n_clipped == 2 and audit.clipped_fraction == 2 / 6 and audit.flagged.sum() == 3
+    with pytest.warns(ExtrapolationWarning, match="undefined"):
+        np.testing.assert_array_equal(model.predict(Q), [-1, -1, 0, 1, 1, np.nan])
+    notice = "predict() clips finite outputs to [-1.0, 1.0]"
+    assert notice in model.equation() and notice in model.latex()
+    assert model.domain_report().equation == model.equation()
+    assert model.equation(note=False) == text and model.latex(note=False) == latex
+    assert model.sympy_equation() == symbolic
+    assert pickle.dumps(model) == before
+    for mode, action in [("warn", "warns"), ("raise", "raises"), ("mask", "returns NaN")]:
+        model.set_params(extrapolation=ExtrapolationPolicy(mode, output_bounds=(-1, 1)))
+        other = model.extrapolation_report(Q)
+        assert other.outside_output.sum() == 2 and not other.clipped.any()
+        assert other.n_clipped == other.clipped_fraction == 0
+        assert action in model.equation() and action in model.latex()
+    model.set_params(extrapolation=ExtrapolationPolicy())
+    assert model.equation() == text and model.latex() == latex
+    assert audit.policy == policy and audit.n_clipped == 2
+
+
 def test_explicit_output_clipping_and_empty_predictor():
     policy = ExtrapolationPolicy("clip", output_bounds=(0.0, 1.0))
     m, _, _ = fixed(ratio, policy=policy)
@@ -300,6 +364,9 @@ def test_explicit_output_clipping_and_empty_predictor():
         np.testing.assert_array_equal(m.predict(Q), np.clip(info.raw, 0.0, 1.0))
     assert np.isnan(info.raw[0]) and info.outside_output[-1]
     empty, X, y = fixed(policy=policy)
+    assert empty.extrapolation_report(Q).clipped_fraction == 1.0
+    assert "clips" in empty.equation() and "clips" in empty.latex()
+    assert empty.equation(note=False) == empty.latex(note=False)
     assert empty.domain_report(X, bounds={"x0": (1.0, 2.0)}).growth.prediction_bounds == (y.mean(), y.mean())
     assert np.all(empty.predict(Q) == 1.0)
     empty.set_params(extrapolation=ExtrapolationPolicy("mask", input_bounds={"x0": (0.5, 2.0)}))

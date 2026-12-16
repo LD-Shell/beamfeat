@@ -902,6 +902,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         """Inspect raw predictions, range warnings and policy flags without taking action.
 
         Rows retain their input order. This works even in raise mode.
+        In clip mode, ``clipped`` marks the finite values that would change,
+        ``n_clipped`` counts them and ``clipped_fraction`` divides by all rows.
         """
         check_is_fitted(self, ["model_"])
         X = _validate_input(self, X, dtype=np.float64, reset=False)
@@ -915,7 +917,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         float64 range give NaN with a warning on the affected rows only.
         If standardization or the linear sum overflows on finite features,
         the affine calculation is retried with exact arithmetic for those
-        rows. The default preserves large finite predictions. Explicit
+        rows. The default preserves large finite predictions and emits
+        :class:`ExtrapolationWarning` when a fitted feature exceeds its
+        training range by more than one range width, or half a width
+        for a feature that divides by an input column. Explicit
         policies may raise, mask rows or clip finite outputs after evaluating
         the equation. :meth:`score` rejects masked and undefined rows.
         """
@@ -924,7 +929,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if self.extrapolation != "warn":
             names = self._input_names(X, X.shape[1])
             policy = _policy(self.extrapolation, names)
-            return _apply_policy(_row_report(self, X, names, policy), policy)
+            return _apply_policy(_row_report(self, X, names, policy))
         if self.model_ is None:
             return np.full(X.shape[0], self.intercept_, dtype=np.float64)
         return self._model_output(X, "predict", "are predicted as NaN")[0]
@@ -951,11 +956,29 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             )
         return float(r2_score(y, predictions, sample_weight=sample_weight))
 
+    def _prediction_note(self) -> str:
+        """Describe any change to the usual handling of the raw equation."""
+        if self.extrapolation == "warn":
+            return ""
+        policy = _policy(self.extrapolation, self._input_names(None, self.n_features_in_))
+        if policy.mode == "clip":
+            lo, hi = policy.output_bounds
+            return f"(predict() clips finite outputs to [{lo}, {hi}])"
+        if policy.mode == "mask":
+            return "(predict() returns NaN on flagged rows)"
+        if policy.mode == "raise":
+            return "(predict() raises ValueError for a flagged batch)"
+        if policy.input_bounds or policy.output_bounds or policy.max_exponent_shift is not None:
+            return "(predict() warns on the supplied limits)"
+        return ""
+
     def equation(
         self,
         precision: int = 4,
         max_terms: int | None = None,
         style: str = "significant",
+        *,
+        note: bool = True,
     ) -> str:  # noqa: D401
         """Return the fitted model as a readable closed-form equation.
 
@@ -973,6 +996,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
                 ``"fixed"`` aligns decimal places, ``"scientific"`` uses
                 uniform e-notation. ``"fixed"`` falls back to significant
                 figures for any value that would otherwise display as zero.
+            note: Include the selection notes and any custom prediction
+                policy. Set to ``False`` for the raw equation alone.
 
         Returns:
             A string such as ``y = 2.104*(a * b) - 0.512*log(c) + 3.991``.
@@ -987,11 +1012,15 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         _check_equation_format(precision, style)
         if self.model_ is None:
             intercept = _format_coefficient(self.intercept_, precision, style)
-            return f"y = {intercept}  (no feature selected)"
-        return _render_linear_equation(
-            "y", self.coef_, float(self.intercept_), self.scaler_,
-            self.feature_formulas_, precision, max_terms, style,
-        ) + self._parsimony_note()
+            equation = f"y = {intercept}" + ("  (no feature selected)" if note else "")
+        else:
+            equation = _render_linear_equation(
+                "y", self.coef_, float(self.intercept_), self.scaler_,
+                self.feature_formulas_, precision, max_terms, style,
+            ) + (self._parsimony_note() if note else "")
+        if note and (action := self._prediction_note()):
+            equation += f"   {action}"
+        return equation
 
     def domain_report(
         self,
@@ -1077,9 +1106,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             max_terms: As in :meth:`equation`.
             style: As in :meth:`equation`. E-notation is written as a power
                 of ten.
-            note: Whether to append the bracketed note. ``False`` returns the
-                bare equation, for pasting into a document; the guarantee
-                still covers the screened set, not the printed subset.
+            note: Include the selection notes and any custom prediction
+                policy. Set to ``False`` for the raw equation alone. The
+                guarantee still covers the screened set.
 
         Returns:
             A string such as ``y = 2.104 a b - 0.512 \\log{\\left(c \\right)} + 3.991``.
@@ -1089,13 +1118,17 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         expressions = self.to_sympy()
         if self.model_ is None:
             intercept = _latex_number(_format_coefficient(self.intercept_, precision, style))
-            if not note:
-                return f"y = {intercept}"
-            return rf"y = {intercept} \quad {_latex_text('(no feature selected)')}"
-        return "y = " + _render_linear_latex(
-            self.coef_, float(self.intercept_), self.scaler_,
-            expressions, precision, max_terms, style,
-        ) + (self._latex_parsimony_note() if note else "")
+            equation = f"y = {intercept}"
+            if note:
+                equation += rf" \quad {_latex_text('(no feature selected)')}"
+        else:
+            equation = "y = " + _render_linear_latex(
+                self.coef_, float(self.intercept_), self.scaler_,
+                expressions, precision, max_terms, style,
+            ) + (self._latex_parsimony_note() if note else "")
+        if note and (action := self._prediction_note()):
+            equation += rf" \quad {_latex_text(action)}"
+        return equation
 
 
 class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):

@@ -1546,6 +1546,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             return None
         low, high = ranges[:, 0], ranges[:, 1]
         with np.errstate(invalid="ignore", over="ignore"):
+            # A constant feature has no scale for this test. Dividing by
+            # infinity gives zero distance even with roundoff on new rows.
             width = np.where(high > low, high - low, np.inf)
             beyond = np.nan_to_num(np.maximum(matrix - high, low - matrix) / width, nan=-np.inf)
         limits = self._extrapolation_limits(len(ranges))

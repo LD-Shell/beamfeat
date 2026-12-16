@@ -70,6 +70,8 @@ class ExtrapolationReport:
     All arrays follow the input order. The raw prediction is NaN where
     evaluation failed. Exponent shift is the largest positive increase
     over each exponential's training maximum, or zero without growth.
+    The report keeps the policy used for this batch, even if the
+    estimator's settings change later.
     """
 
     raw: np.ndarray
@@ -80,6 +82,24 @@ class ExtrapolationReport:
     outside_output: np.ndarray
     exponent_shift: np.ndarray
     above_budget: np.ndarray
+    policy: ExtrapolationPolicy = ExtrapolationPolicy()
+
+    @property
+    def clipped(self) -> np.ndarray:
+        """Rows where clipping would change a finite prediction."""
+        if self.policy.mode == "clip":
+            return self.outside_output
+        return np.zeros_like(self.outside_output)
+
+    @property
+    def n_clipped(self) -> int:
+        """Number of predictions that clipping would change."""
+        return int(np.count_nonzero(self.clipped))
+
+    @property
+    def clipped_fraction(self) -> float:
+        """Fraction of all input rows that clipping would change."""
+        return self.n_clipped / len(self.raw)
 
 
 def _nonnegative(name, value):
@@ -253,15 +273,16 @@ def _row_report(model, X, names, policy):
     above = np.zeros(n, bool) if budget is None else shift > budget
     explicit = policy.input_bounds or policy.output_bounds or budget is not None
     flagged = failed | ((inputs | outputs | above) if explicit else warning)
-    return ExtrapolationReport(raw, flagged, failed, warning, inputs, outputs, shift, above)
+    return ExtrapolationReport(raw, flagged, failed, warning, inputs, outputs, shift, above, policy)
 
 
-def _apply_policy(report, policy):
+def _apply_policy(report):
     from beamfeat._base import ExtrapolationWarning
 
     n = int(report.flagged.sum())
     if not n:
         return report.raw
+    policy = report.policy
     msg = f"beamfeat: {n} of {len(report.raw)} rows flagged by the extrapolation policy"
     if report.undefined.any():
         msg += f", including {int(report.undefined.sum())} undefined predictions"
