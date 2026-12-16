@@ -210,7 +210,12 @@ def test_stable_positive_denominator_and_unresolved_dependency():
     positive = transform("inv_shift", square, 1)
     assert _report("", [positive], ["x0"], None, box).status == "clear"
     quadratic = transform("inv_shift", combine("sub", square, x), 1)
-    unknown = _report("", [quadratic], ["x0"], None, box)
+    # The old single bisection left this strictly positive quadratic unresolved.
+    assert _report("", [quadratic], ["x0"], None, box).status == "clear"
+    # With a minimum only one float above zero the bounded refinement
+    # still cannot certify the sign, and must not invent a pole.
+    near = transform("inv_shift", combine("sub", square, x), math.nextafter(0.25, 1.0))
+    unknown = _report("", [near], ["x0"], None, box)
     assert unknown.status == "possible"
     assert "could not be resolved" in str(unknown)
     assert _report("", [quadratic], ["x0"], None, {"x0": (0, 1)}).status == "clear"

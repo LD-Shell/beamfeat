@@ -65,18 +65,47 @@ class Domain:
             status = self._condition(node, rule, shift)
         if status != POSSIBLE or not refine:
             return status
-        # Bisect one input at a time. Any witnessed violation is enough.
-        # All pieces must be clear in order to resolve an overestimate.
-        pieces = [self.box]
-        for name in sorted(node.columns())[:2]:
-            lo, hi = self.box[name]
+        return self._refine(node, rule, shift)[0]
+
+    def enclose(self, node):
+        """Return an enclosure only if every subbox was resolved."""
+        if not node.columns().issubset(self.box):
+            return POSSIBLE, None
+        status, span = self.range(node)
+        if status == POSSIBLE:
+            return self._refine(node, None, 0.0)
+        return status, span
+
+    def _refine(self, node, rule, shift):
+        # Spend the subdivision budget on unresolved pieces only. A
+        # witnessed violation suffices, but every piece must pass for clear.
+        names = sorted(k for k in node.columns() if self.box[k][0] < self.box[k][1])
+        if not names:
+            return POSSIBLE, None
+        pending = [(self, 0)]
+        clear = []
+        unresolved = False
+        splits = 0
+        while pending:
+            part, depth = pending.pop(0)
+            status = part.check(node, rule=rule, shift=shift, refine=False)
+            if status == VIOLATION:
+                return VIOLATION, None
+            if status == CLEAR:
+                clear.append(part.range(node)[1])
+                continue
+            name = names[depth % len(names)]
+            lo, hi = part.box[name]
             mid = lo * 0.5 + hi * 0.5
-            if lo < mid < hi:
-                pieces = [dict(b, **{name: span}) for b in pieces for span in ((lo, mid), (mid, hi))]
-        statuses = {type(self)(b).check(node, rule=rule, shift=shift, refine=False) for b in pieces}
-        if VIOLATION in statuses:
-            return VIOLATION
-        return CLEAR if statuses == {CLEAR} else POSSIBLE
+            if splits >= 31 or not lo < mid < hi:
+                unresolved = True
+                continue
+            splits += 1
+            for span in ((lo, mid), (mid, hi)):
+                pending.append((type(self)({**part.box, name: span}), depth + 1))
+        if unresolved:
+            return POSSIBLE, None
+        return CLEAR, iv.mpf([min(x.a for x in clear), max(x.b for x in clear)])
 
     def range(self, node):
         if node not in self.cache:
