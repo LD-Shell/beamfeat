@@ -133,6 +133,74 @@ Fitted constants do not change this. `(x0)^1.5` is NaN for a negative
 far enough outside them can still reach it: `(x1)^(-0.5)`, fitted where
 `x1` lies between 1 and 3, is infinite at `x1 = 0`, as `1/(x1)` would be.
 
+## Checking the domain of a regression equation
+
+Call `model.domain_report()` to list the conditions on a fitted
+equation, including operations inside larger terms. Pass the original
+training inputs to measure the gaps to their boundaries. The report
+uses the stored constants and leaves the fit and predictions unchanged.
+The estimator does not save a copy of the inputs for this check.
+
+Suppose a future value of the divisor in a ratio could be zero.
+Install `beamfeat[display]` to check a continuous range with `bounds`.
+Listing conditions and measuring gaps need only the base installation.
+
+```python
+X_train = np.random.default_rng(19).uniform(1, 4, (250, 2))
+ratio = BeamFeatRegressor(max_depth=1, random_state=2).fit(
+    X_train, X_train[:, 0] / X_train[:, 1]
+)
+report = ratio.domain_report(X_train, bounds={"x1": (0, 6)})
+print(report)
+print(report.restrictions[0].n_violations)  # 0 training rows
+print(report.status)                       # violation at x1 = 0
+```
+
+The smallest observed `x1` is 1.021. All 250 ratios are defined.
+The proposed interval includes zero. Restricting it to [1, 6]
+gives `clear`. The two numbers in each pair are **inclusive**.
+Use the fitted column names for a DataFrame or `x0`, `x1`, … for an array.
+
+| `report.status` | What the check established |
+| :-- | :-- |
+| `None` | No bounds supplied. |
+| `"clear"` | The conditions checked hold throughout the box. |
+| `"possible"` | Some inputs lack bounds or the interval check could not settle a condition. |
+| `"violation"` | At least one condition fails somewhere in the box. |
+
+Choose bounds from the intended use. The box includes **every**
+combination of values in the intervals. For `1/(x0-x1)`, overlapping
+intervals admit `x0 = x1` even if the two measurements always differ
+in practice. A clear check still allows very large values, numerical
+overflow and poor predictions.
+
+### How close is a pole?
+
+For a divisor `cos(0.72*x1)`, the nearest zeros to [−2, 2] are at
+approximately ±2.18166. Extending both ends to ±2.2 includes both
+zeros, even though the cosine has the same sign at the two ends.
+Multiplying by the cosine introduces no such restriction.
+
+Each entry in `report.restrictions` gives the boundary values in
+`boundaries`, the gap from the observed range in `distance` and the
+same gap divided by the operand's population standard deviation in
+`distance_sd`. For a uniform input on [−2, 2] the gap is 0.18166,
+about 0.157 standard deviations. For `x0-x1` the report uses the
+observed differences. The standardized gap is unavailable for a
+constant operand. It does not estimate a probability of failure.
+
+A zero gap can mean that a boundary falls between observations.
+`n_violations` counts reference rows that break the condition in
+floating-point evaluation. If an inner calculation fails on any
+row, measurements that depend on that calculation are unavailable.
+
+The conditions follow the operations used by `predict`. For example,
+search fits a power on positive bases. At prediction time a positive
+fractional power allows zero, a negative power excludes zero and an
+integer power allows negative bases. A fitted exponent of one third
+uses NumPy's real power operation, which returns NaN for a negative
+base.
+
 ## Predicting with the original columns as well
 
 The regressor predicts from the certified features alone, so the fitted model

@@ -7,7 +7,7 @@
 
 <!-- --8<-- [start:docs] -->
 [![CI](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml/badge.svg)](https://github.com/LD-Shell/beamfeat/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1162%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
+[![Tests](https://img.shields.io/badge/tests-1338%20passing-brightgreen)](https://github.com/LD-Shell/beamfeat/tree/main/tests)
 [![PyPI](https://img.shields.io/pypi/v/beamfeat)](https://pypi.org/project/beamfeat/)
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/beamfeat)](https://anaconda.org/conda-forge/beamfeat)
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.15-blue)](https://github.com/LD-Shell/beamfeat)
@@ -83,7 +83,7 @@ trails.
 ```bash
 pip install beamfeat              # core: numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for units
-pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
+pip install "beamfeat[display]"   # SymPy for equations, mpmath for domain bounds
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
@@ -112,6 +112,11 @@ model.equation()        # 'y = 0.9847*((x0 / x2) * x1) + ...'
 model.fdr_scope_        # which set the screening guarantee covers
 model.predict(X_new)
 ```
+
+Use `print(model.domain_report(X))` to see where the fitted terms
+are defined and how close the data come to a pole. With the `display`
+extra, supply [prediction bounds](https://ld-shell.github.io/beamfeat/guide/data/#checking-the-domain-of-a-regression-equation)
+to check continuous intervals.
 
 ## Regression presets
 

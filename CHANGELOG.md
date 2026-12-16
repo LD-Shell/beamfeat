@@ -7,6 +7,11 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- `BeamFeatRegressor.domain_report()` lists where the fitted terms
+  are defined. With reference rows it measures the distance to each
+  boundary in operand units and standard deviations. Optional bounds
+  check the whole interval. For `1/cos(0.72*x)` the two nearest poles
+  lie 0.18166 beyond [−2, 2] (`benchmarks/domain_stability/`).
 - `BeamFeatRegressor` adds experimental `compact` and `minimal` presets.
   The default fit is unchanged. On 576 synthetic splits, `minimal`
   reduced median size from 82 to 34 nodes at a mean R² loss of 0.0036.

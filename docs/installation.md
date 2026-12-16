@@ -11,7 +11,7 @@ Three levels, depending on what you need. Most people only need the first.
 ```bash
 pip install beamfeat              # numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for dimensional analysis
-pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
+pip install "beamfeat[display]"   # SymPy for equations, mpmath for domain bounds
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
@@ -44,8 +44,10 @@ pip install -e ".[all]"
 pytest
 ```
 
-The 1,221 tests include scikit-learn's `check_estimator` conformance
-suite. Run `pytest --cov=beamfeat` to measure statement coverage.
+The 1,338 tests include scikit-learn's `check_estimator` conformance
+suite and one optional script test. Set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`
+to run the latter with Node installed. Run `pytest --cov=beamfeat`
+to measure statement coverage.
 
 The `units` extra matters here: without `pint`, every unit-aware test skips
 (listed with its reason by `pytest -rs`) and coverage reads about 95%.

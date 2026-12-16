@@ -44,6 +44,7 @@ up the data the rest of the page uses. New to beamfeat? Start with the
 | `max_inputs` | [Search constraints](search.md#search-constraints) |
 | `n_jobs` | [Speed and memory](search.md#speed-and-memory) |
 | `max_search_rows` | [Tall data](../settings.md#tall-data-max_search_rows) |
+| `domain_report()` | [Checking the domain of a regression equation](data.md#checking-the-domain-of-a-regression-equation) |
 | `feature_ranges_`, `ExtrapolationWarning` | [New rows beyond the training data](data.md#new-rows-beyond-the-training-data) |
 
 `max_depth`, `beam_width` and the scorers are covered in the

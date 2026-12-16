@@ -22,6 +22,12 @@ building and evaluating expressions directly.
     options:
       inherited_members: [equations, formulas, get_feature_names_out, latex_formulas, to_sympy]
 
+## Regression equation domains
+
+::: beamfeat.domain
+    options:
+      filters: public
+
 ## Warnings and errors
 
 ::: beamfeat.NoDiscoveriesWarning
