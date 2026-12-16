@@ -1,12 +1,13 @@
 """Training-only stress probes and row-local explanations for fitted regressions.
 
-Research code. All inputs here are numerical arrays named x0, x1, ... .
+Research code for numerical arrays or named numerical data frames.
 The fitted equation, screen and public predict method remain untouched.
 """
 
 from __future__ import annotations
 
 import warnings
+from itertools import product
 
 import numpy as np
 
@@ -51,8 +52,19 @@ def _values(node, data):
     return OPERATORS[node.op].fn(*args)
 
 
-def _columns(X):
-    return {f"x{k}": col for k, col in enumerate(X.T)}
+def _columns(X, names=None):
+    if names is None:
+        names = [f"x{k}" for k in range(X.shape[1])]
+    return dict(zip(names, X.T, strict=True))
+
+
+def _names(model, *arrays):
+    names = model._input_names(None, model.n_features_in_)
+    if hasattr(model, "feature_names_in_"):
+        for frame in arrays:
+            if hasattr(frame, "columns") and list(frame.columns) != names:
+                raise ValueError("Use the original training column names and order")
+    return names
 
 
 def _anchors(node, data, n):
@@ -127,19 +139,29 @@ def alarms(model, matrix, pred, low, high, sd):
     return warn, alarm, growth
 
 
-def _trace(term, training, test, i):
+def _trace(term, training, test, i, cache=None):
+    if cache is None:
+        cache = {}
     result = {}
     nearest, largest = np.inf, -np.inf
     with np.errstate(all="ignore"):
         for arg, shift in divisors(term):
-            minimum = float(np.min(np.abs(_values(arg, training) + shift)))
-            now = float(_values(arg, test)[i] + shift)
+            key = ("divide", arg, shift)
+            if key not in cache:
+                minimum = float(np.min(np.abs(_values(arg, training) + shift)))
+                cache[key] = minimum, _values(arg, test)
+            minimum, values = cache[key]
+            now = float(values[i] + shift)
             if minimum > 0 and abs(now) / minimum < nearest:
                 nearest = abs(now) / minimum
                 result.update(divisor=arg.name, shift=shift, train_min_abs=minimum, value=now, ratio=nearest)
         for arg, factor in exponents(term):
-            upper = float(np.max(_values(arg, training) * factor))
-            current = float(_values(arg, test)[i] * factor)
+            key = ("exp", arg, factor)
+            if key not in cache:
+                upper = float(np.max(_values(arg, training) * factor))
+                cache[key] = upper, _values(arg, test)
+            upper, values = cache[key]
+            current = float(values[i] * factor)
             if np.isfinite(current) and current - upper > largest:
                 largest = current - upper
                 result.update(
@@ -159,10 +181,13 @@ def diagnose(model, X_train, y_train, X_new):
     column order. Returns one record per flagged row. Exact domain failures
     have no finite weighted contribution to attribute.
     """
+    names = _names(model, X_train, X_new)
     X, y, query = (np.asarray(a, dtype=float) for a in (X_train, y_train, X_new))
     if (
         X.ndim != 2
         or query.ndim != 2
+        or len(X) == 0
+        or len(query) == 0
         or y.shape != (len(X),)
         or X.shape[1] != query.shape[1]
         or X.shape[1] != model.n_features_in_
@@ -187,6 +212,7 @@ def diagnose(model, X_train, y_train, X_new):
         pred = BeamFeatRegressor.predict(model, query)
     matrix = evaluate(model, query)
     warn, alarm, growth = alarms(model, matrix, pred, y.min(), y.max(), sd)
+    training, test, cache = _columns(X, names), _columns(query, names), {}
     result = []
     for i in np.flatnonzero(warn | alarm | ~np.isfinite(pred)):
         item = dict(
@@ -201,6 +227,54 @@ def diagnose(model, X_train, y_train, X_new):
             j = int(np.argmax(growth[i]))
             term = model.features_[j]
             item.update(feature=term.name, excursion_sd=float(growth[i, j]))
-            item.update(_trace(term, _columns(X), _columns(query), i))
+            item.update(_trace(term, training, test, i, cache))
         result.append(item)
     return result
+
+
+def inspect_box(model, X_train, y_train, bounds):
+    """Audit a proposed continuous input box without extrapolating the target.
+
+    Requires the display extra and complete input bounds for a
+    numerical regression. A bound on an exponential argument may be loose.
+    Report actual evaluations separately. Never infer support from training
+    extrema or assume that untested points behave like the probes.
+    """
+    from beamfeat._interval import CLEAR, Domain
+
+    X = np.asarray(X_train, dtype=float)
+    names = _names(model, X_train)
+    if not isinstance(bounds, dict) or set(bounds) != set(names):
+        raise ValueError("Supply one continuous interval per numerical input")
+    report = model.domain_report(X_train, bounds=bounds)
+    box = Domain(bounds)
+    args = dict.fromkeys(exp for term in model.features_ for exp in exponents(term))
+    ranges = []
+    for arg, factor in args:
+        status, span = box.range(arg)
+        entry = dict(argument=arg.name, factor=factor, status=status, lower=None, upper=None)
+        if status == CLEAR:
+            interval = span * factor
+            entry.update(lower=float(interval.a), upper=float(interval.b))
+        with np.errstate(all="ignore"):
+            entry["train_max"] = float(np.max(_values(arg, _columns(X, names)) * factor))
+        ranges.append(entry)
+    # Avoid a full Cartesian product in many dimensions. A feature's
+    # corners fix every other coordinate at the box midpoint.
+    center = [float(bounds[k][0]) * 0.5 + float(bounds[k][1]) * 0.5 for k in names]
+    points = {tuple(center)}
+    positions = {k: j for j, k in enumerate(names)}
+    groups = {tuple(sorted(term.columns())) for term in model.features_}
+    for group in sorted(groups):
+        subsets = [group] if len(group) <= 5 else [(k,) for k in group]
+        for subset in subsets:
+            for values in product(*(bounds[name] for name in subset)):
+                point = center.copy()
+                for name, value in zip(subset, values, strict=True):
+                    point[positions[name]] = float(value)
+                points.add(tuple(point))
+    probe = np.asarray(sorted(points))
+    findings = diagnose(model, X, y_train, probe)
+    for finding in findings:
+        finding["point"] = probe[finding["row"]].tolist()
+    return dict(domain=report.status, arguments=ranges, probes=len(probe), flagged=findings)
