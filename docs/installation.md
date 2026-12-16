@@ -18,8 +18,8 @@ pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 Or from conda-forge:
 
 ```bash
-conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
-conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
+conda install -c conda-forge beamfeat                     # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy mpmath   # + pint, sympy and mpmath, as with [units] and [display]
 ```
 
 Python 3.10 or newer, on Linux, macOS or Windows. There are no upper version
@@ -44,7 +44,7 @@ pip install -e ".[all]"
 pytest
 ```
 
-The 1,338 tests include scikit-learn's `check_estimator` conformance
+The 1,409 tests include scikit-learn's `check_estimator` conformance
 suite and one optional script test. Set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`
 to run the latter with Node installed. Run `pytest --cov=beamfeat`
 to measure statement coverage.

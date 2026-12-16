@@ -31,9 +31,11 @@ measurement; the full study is in the `benchmarks/` folder it names.
   check the whole interval. For `1/cos(0.72*x)` the two nearest poles
   lie 0.18166 beyond [−2, 2] (`benchmarks/domain_stability/`).
 - `BeamFeatRegressor` adds experimental `compact` and `minimal` presets.
-  The default fit is unchanged. On 576 synthetic splits, `minimal`
-  reduced median size from 82 to 34 nodes at a mean R² loss of 0.0036.
-  On 40 real splits the loss was 0.033 (`benchmarks/presets/`).
+  Its `beam_width` parameter now defaults to `"auto"` (resolving to `50`
+  under `preset="default"`, recorded on `beam_width_`); the default fit
+  is unchanged. On 576 synthetic splits, `minimal` reduced median size
+  from 82 to 34 nodes at a mean R² loss of 0.0036. On 40 real splits
+  the loss was 0.033 (`benchmarks/presets/`).
 - `sympy_equation()` exports the entire fitted regression equation.
   With `simplify=True`, factoring shortened 987 of 3,030 equations
   without changing predictions (`benchmarks/symbolic_simplification/`).
