@@ -33,48 +33,81 @@ def _product(sp, parts, *, coefficient=None, inner=None):
         else:
             factors.extend([part] * count)
     if inner is not None:
-        factors.append(inner)
+        factors.extend(sp.Mul.make_args(inner))
     return sp.Mul(*factors, evaluate=False)
 
 
-def _best_group(sp, terms):
-    """Find the largest strict saving, breaking ties in traversal order."""
-    parts = [_factors(t) for t in terms]
-    groups = defaultdict(list)
+def _groups(parts, *, refine):
+    """Group terms by a shared factor. Try higher powers on the second pass."""
+    occurrences = defaultdict(list)
     for i, counts in enumerate(parts):
         for part in counts:
-            if not part.is_Number:
-                groups[part].append(i)
+            occurrences[part].append(i)
+    for part, indices in occurrences.items():
+        if len(indices) < 2:
+            continue
+        yield tuple(indices)
+        if not refine:
+            continue
+        # A lone x can hide the x**3 in a*x**3 + b*x**3 + c*x. Only
+        # exponents present in the sum can produce distinct groups.
+        powers = sorted({parts[i][part] for i in indices})
+        for power in powers[1:]:
+            subset = tuple(i for i in indices if parts[i][part] >= power)
+            if len(subset) > 1:
+                yield subset
+
+
+def _best_group(sp, terms, *, refine):
+    """Find the largest strict saving, breaking ties in traversal order."""
+    parts = [_factors(t) for t in terms]
+    keys = parts
+    if not refine:
+        keys = [Counter({p: n for p, n in term.items() if not p.is_Number}) for term in parts]
     sizes = [sum(1 for _ in sp.preorder_traversal(t)) for t in terms]
     best, saving = None, 0
-    for indices in dict.fromkeys(tuple(ids) for ids in groups.values() if len(ids) > 1):
-        common = reduce(Counter.__and__, (parts[i] for i in indices))
-        common = Counter({p: count for p, count in common.items() if not p.is_Number})
-        inner = sp.Add(*(_product(sp, parts[i] - common) for i in indices), evaluate=False)
-        candidate = _product(sp, common, inner=inner)
+    for indices in dict.fromkeys(_groups(keys, refine=refine)):
+        common = reduce(Counter.__and__, (keys[i] for i in indices))
+        rest = [_product(sp, parts[i] - common) for i in indices]
+        candidate = _product(sp, common, inner=sp.Add(*rest, evaluate=False))
         # The outer addition also disappears if it has only one term left.
         before = sum(sizes[i] for i in indices) + int(len(indices) == len(terms))
         gain = before - sum(1 for _ in sp.preorder_traversal(candidate))
         if gain > saving:
-            best, saving = (indices, common, inner), gain
+            best, saving = (indices, common, rest), gain
     return best
 
 
-def factor_equation(expr):
-    """Factor repeated products in a sum using only distributivity.
-
-    Work on real expressions from the exporter. Leave opaque subtrees intact
-    and retain all coefficients, even when a sum would cancel to zero.
-    """
-    if not expr.is_Add:
-        return expr
-    sp = _import_sympy()
-    terms = list(expr.args)
-    while len(terms) > 1 and (group := _best_group(sp, terms)) is not None:
-        indices, common, inner = group
-        combined = _product(sp, common, inner=factor_equation(inner))
+def _factor_sum(sp, terms, *, refine):
+    """Collect one group at a time, factoring its remaining sum too."""
+    while len(terms) > 1 and (group := _best_group(sp, terms, refine=refine)) is not None:
+        indices, common, rest = group
+        combined = _product(sp, common, inner=_factor_sum(sp, rest, refine=refine))
         terms = [t for i, t in enumerate(terms) if i not in indices] + [combined]
     return sp.Add(*terms, evaluate=False)
+
+
+def _refine(sp, expr):
+    """Visit nested sums and products, leaving all other subtrees intact."""
+    if expr.is_Add:
+        return _factor_sum(sp, [_refine(sp, t) for t in expr.args], refine=True)
+    if expr.is_Mul and any(arg.is_Add or arg.is_Mul for arg in expr.args):
+        factors = [f for arg in expr.args for f in sp.Mul.make_args(_refine(sp, arg))]
+        return sp.Mul(*factors, evaluate=False)
+    return expr
+
+
+def factor_equation(expr):
+    """Collect symbolic factors first, then refine sums inside that result.
+
+    Factoring a repeated scalar too early can separate x from x**2. Every
+    rewrite must save nodes, so the refinement cannot undo an earlier saving.
+    Only sums and products are traversed. Poles and functions stay intact.
+    """
+    sp = _import_sympy()
+    if expr.is_Add:
+        expr = _factor_sum(sp, list(expr.args), refine=False)
+    return _refine(sp, expr)
 
 
 def regression_expression(model, *, simplify):

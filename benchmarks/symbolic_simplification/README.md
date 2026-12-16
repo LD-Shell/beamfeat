@@ -5,7 +5,17 @@ without dropping terms, recomputing coefficients or cancelling poles.
 This changes the display only. The original expression trees still
 determine screening, refitting and prediction.
 
-## Refit results
+## Two-pass factoring
+
+The second pass looks inside sums and products and can collect exactly
+equal coefficients and higher powers shared by a subset of terms.
+On the same 875 saved expressions, the two passes shortened 518 and
+reduced the total node count from 50,070 to 43,999. Compared with the
+[original factorizations](panel.csv), 340 were shorter and none grew.
+The default black-box median fell from 108 to 98 nodes. This comparison
+uses saved expressions and checks algebraic identities, without refitting.
+
+## Original refit results
 
 We repeated the [1,515 paired splits](../backward_elimination/README.md)
 and compared the two exports of each fitted model on 2,525,420 test rows
@@ -47,7 +57,7 @@ export was 0.23 ms. It benefited from already initialized SymPy caches.
 These checks do not establish identical floating-point behavior at
 arbitrary inputs. Subsequent SymPy operations can change domains.
 
-## Earlier SRBench expressions
+## Original replay on SRBench expressions
 
 [Replaying](panel.py) the same rewrite on the 875 existing automatically
 evaluated expressions shortened 401 and reduced total nodes from 50,070
@@ -63,7 +73,9 @@ This replay cannot recover domain restrictions already lost during export.
 ## Reproduce
 
 The [archive](exports.jsonl.gz) holds the sizes, timings and maximum errors
-for each fit. Check the tables from the repository root.
+for each original fit. The original refits and replay used the simplifier
+at `78c7898`. From the repository root, `report.py` reads those saved
+refits and `panel.py` runs the current simplifier, replacing `panel.csv`.
 
 ```bash
 export PYTHONPATH="$PWD/src" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1

@@ -91,6 +91,46 @@ def test_ties_leave_the_original_tree_intact():
     assert factor_equation(expr) == expr
 
 
+def test_shared_power_survives_a_lower_power_in_another_term():
+    x, a, b, c = sp.symbols("x a b c")
+    raw = a * x**3 + b * x**3 + c * x
+    short = factor_equation(raw)
+    assert nodes(short) == nodes(x**3 * (a + b) + c * x) < nodes(raw)
+    assert sp.expand(short - raw) == 0
+    assert factor_equation(short) == short
+
+
+def test_export_factors_a_sum_inside_a_weighted_feature():
+    x, a, b = map(leaf, "xab")
+    term = combine("add", combine("mul", x, a), combine("mul", x, b))
+    model = fixed([term], [0.125])
+    raw, short = model.sympy_equation(), model.sympy_equation(simplify=True)
+    assert nodes(short) < nodes(raw)
+    assert sp.expand(short - raw) == 0
+    # The same sum inside a function or a denominator must stay intact.
+    for op in ("log", "sqrt", "reciprocal"):
+        wrapped = fixed([transform(op, term)], [0.125])
+        assert wrapped.sympy_equation(simplify=True) == wrapped.sympy_equation()
+
+
+def test_only_identical_coefficients_can_be_shared():
+    near = np.nextafter(0.25, 1.0)
+    model = fixed(list(map(leaf, "xyz")), [0.25, 0.25, near])
+    raw, short = model.sympy_equation(), model.sympy_equation(simplify=True)
+    assert nodes(short) < nodes(raw)
+    assert short.atoms(sp.Float) == raw.atoms(sp.Float)
+    assert len(short.atoms(sp.Float)) == 2
+    assert sp.expand(short - raw) == 0
+
+
+def test_symbol_tie_leaves_both_quadratics_factorable():
+    x, y = sp.symbols("x y")
+    raw = 0.5 * x + 0.5 * y + 2 * x**2 + 3 * y**2
+    short = factor_equation(raw)
+    assert nodes(short) == nodes(x * (0.5 + 2 * x) + y * (0.5 + 3 * y))
+    assert sp.expand(short - raw) == 0
+
+
 def test_factor_repeated_indicator_and_shift():
     x, y, z = map(leaf, "xyz")
     for term in (
