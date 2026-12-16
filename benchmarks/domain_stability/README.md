@@ -243,16 +243,20 @@ between grid points.
 
 ## Reproduce
 
-Use the [preset environment](../presets/REPRODUCE.md). The checks
-used mpmath 1.3.0, included in the `display` and `test` extras.
+Use the [preset environment](../presets/REPRODUCE.md) with the archived
+source at `d0a741a` (later interval subdivision resolves additional boxes
+as `clear`, which changes the unresolved-case assertion in `test_domain.py`).
+The checks used mpmath 1.3.0, included in the `display` and `test` extras.
 The R datasets and sources are named in [the runner](pilot.py).
 For the optional Eyedata check and the release replay set
 `HIGHDIM_DATA` to the nine-file cache in the preset instructions
 and leave `FULL_N` unset.
 
 ```bash
+work=$(mktemp -d)
+git archive d0a741a src | tar -x -C "$work"
 q=benchmarks/domain_stability
-export PYTHONPATH="$PWD/src"
+export PYTHONPATH="$work/src"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 python "$q/summarize.py"
 python -m pytest -q "$q/test_domain.py"
