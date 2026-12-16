@@ -73,6 +73,7 @@ def test_selection_precedes_outer_prediction(tmp_path, monkeypatch):
     fresh.run(job)
     a = json.loads(path.read_bytes())
     validate_grid(a)
+    assert fresh.resume(job) == (job[1], job[2], "saved")
     Xt *= 1.8
     yt += 50
     fresh.run(job)

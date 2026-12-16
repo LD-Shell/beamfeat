@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import resource
 from multiprocessing import get_context
@@ -127,10 +128,21 @@ def run(job):
     return name, rep, len(details), round(sum(r["fit"] for r in details.values()), 2)
 
 
+def resume(job):
+    # Multiple Linux pools can finish the same stage as CPUs become available.
+    path = result_path(*job)
+    with path.with_suffix(".lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        if path.exists():
+            return job[1], job[2], "saved"
+        return run(job)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage", choices=STAGES)
     p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--small-first", action="store_true")
     args = p.parse_args()
     if args.stage in ("final", "controls"):
         nominations = json.loads((sweep.ROOT.parent / "nominations.json").read_bytes())
@@ -145,9 +157,11 @@ def main():
         if not result_path(args.stage, name, rep).exists()
     ]
     jobs.sort(key=lambda j: -split(*j, DATA)[0].size)
+    if args.small_first:
+        jobs.reverse()
     print("pending", len(jobs), flush=True)
     with get_context("fork").Pool(args.workers, maxtasksperchild=1) as pool:
-        for i, result in enumerate(pool.imap_unordered(run, jobs), 1):
+        for i, result in enumerate(pool.imap_unordered(resume, jobs), 1):
             print(i, "of", len(jobs), *result, flush=True)
 
 
