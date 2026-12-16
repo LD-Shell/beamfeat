@@ -1,0 +1,174 @@
+"""Exploratory continuous-box checks after search. No change to the package."""
+
+from __future__ import annotations
+
+import math
+from itertools import product
+
+from mpmath import iv
+
+CLEAR, POSSIBLE, VIOLATION = "clear", "possible", "violation"
+TRIG = {"cos", "cos_scaled", "sin", "sin_scaled"}
+
+
+def expanded(box):
+    return {k: (lo - 0.1 * (hi - lo), hi + 0.1 * (hi - lo)) for k, (lo, hi) in box.items()}
+
+
+def contains_root(op, phases):
+    """Find a sine or cosine root between two attained argument values.
+
+    A rounded index only proposes a root. Compare its entire interval
+    against inner bounds on the attained range before using it.
+    """
+    left = min(x.b for x in phases)
+    right = max(x.a for x in phases)
+    if left > right:
+        return False
+    offset = 0.5 if op.startswith("cos") else 0.0
+    start = float(left)
+    if not math.isfinite(start) or abs(start) > 1e14:
+        return False
+    k = math.floor(start / math.pi - offset)
+    for n in (k, k + 1, k + 2):
+        root = (n + offset) * iv.pi
+        if left <= root.a and root.b <= right:
+            return True
+    return False
+
+
+class Domain:
+    """Cache ranges within a single box, treating every coordinate as continuous."""
+
+    def __init__(self, box, *, point=False):
+        self.box = {}
+        for name, (lo, hi) in box.items():
+            lo, hi = float(lo), float(hi)
+            if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
+                raise ValueError(f"Invalid bounds on {name}")
+            self.box[name] = (lo, hi)
+        self.point = point
+        self.cache = {}
+        self.vertices = {}
+
+    def check(self, node, *, refine=True):
+        status, _ = self.range(node)
+        if status != POSSIBLE or not refine:
+            return status
+        # Bisect one input at a time. Any witnessed violation is enough.
+        # All pieces must be clear in order to resolve an overestimate.
+        pieces = [self.box]
+        for name in sorted(node.columns())[:2]:
+            lo, hi = self.box[name]
+            mid = lo * 0.5 + hi * 0.5
+            if lo < mid < hi:
+                pieces = [dict(b, **{name: span}) for b in pieces for span in ((lo, mid), (mid, hi))]
+        statuses = {Domain(b).check(node, refine=False) for b in pieces}
+        if VIOLATION in statuses:
+            return VIOLATION
+        return CLEAR if statuses == {CLEAR} else POSSIBLE
+
+    def range(self, node):
+        if node not in self.cache:
+            try:
+                result = self._evaluate(node)
+            except (ArithmeticError, ValueError, TypeError):
+                result = POSSIBLE, None
+            self.cache[node] = result
+        return self.cache[node]
+
+    def _points(self, node):
+        names = tuple(sorted(node.columns()))
+        if len(names) > 5:
+            return []
+        if names not in self.vertices:
+            self.vertices[names] = [
+                Domain({k: (x, x) for k, x in zip(names, corner)}, point=True)
+                for corner in product(*(self.box[k] for k in names))
+            ]
+        return self.vertices[names]
+
+    def _condition(self, node, rule, shift=0.0):
+        value = self.range(node)[1] + shift
+        if rule == "nonzero" and 0 not in value:
+            return CLEAR
+        if rule == "positive" and value.a > 0:
+            return CLEAR
+        if rule == "nonnegative" and value.a >= 0:
+            return CLEAR
+        if self.point:
+            return POSSIBLE
+        # A range that includes zero is only an enclosure. Seek a witness.
+        points = self._points(node)
+        attained = [p.range(node)[1] for p in points]
+        values = [v + shift for v in attained if v is not None]
+        if rule == "positive":
+            proven = any(x.b <= 0 for x in values)
+        elif rule == "nonnegative":
+            proven = any(x.b < 0 for x in values)
+        else:
+            # All supported operations are continuous on a clear child box.
+            proven = any(x == 0 for x in values) or (
+                any(x.b < 0 for x in values) and any(x.a > 0 for x in values)
+            )
+            if not proven and node.op in TRIG and shift == 0:
+                scale = 1.0 if node.const is None else node.const
+                args = [p.range(node.children[0])[1] for p in points]
+                phases = [x * scale for x in args if x is not None]
+                proven = bool(phases) and contains_root(node.op, phases)
+        return VIOLATION if proven else POSSIBLE
+
+    def _evaluate(self, node):
+        op = node.op
+        if op == "leaf":
+            return CLEAR, iv.mpf(list(self.box[node.column]))
+        parts = [self.range(child) for child in node.children]
+        if any(status == VIOLATION for status, _ in parts):
+            return VIOLATION, None
+        if any(status != CLEAR for status, _ in parts):
+            return POSSIBLE, None
+        x = parts[0][1]
+        c = node.const
+        if op in ("div", "reciprocal", "inv_shift", "log", "log_shift", "sqrt", "pow"):
+            rule = "nonzero"
+            if op in ("log", "log_shift", "pow"):
+                # Beamfeat's fitted power uses positive bases for every exponent.
+                rule = "positive"
+            elif op == "sqrt":
+                rule = "nonnegative"
+            shift = c if op in ("inv_shift", "log_shift") else 0.0
+            status = self._condition(node.children[-1], rule, shift)
+            if status != CLEAR:
+                return status, None
+
+        if len(parts) == 2:
+            y = parts[1][1]
+            same = node.children[0] == node.children[1]
+            if op == "add":
+                return CLEAR, x + y
+            if op == "sub":
+                return CLEAR, iv.mpf(0) if same else x - y
+            if op == "mul":
+                return CLEAR, x**2 if same else x * y
+            if op == "div":
+                return CLEAR, x / y
+        if op in TRIG:
+            argument = x if c is None else x * c
+            return CLEAR, iv.cos(argument) if op.startswith("cos") else iv.sin(argument)
+        if op in ("log", "log_shift"):
+            return CLEAR, iv.log(x if c is None else x + c)
+        if op == "sqrt":
+            return CLEAR, iv.sqrt(x)
+        if op == "abs":
+            return CLEAR, abs(x)
+        if op in ("square", "cube", "pow"):
+            return CLEAR, x ** {"square": 2, "cube": 3, "pow": c}[op]
+        if op in ("reciprocal", "inv_shift"):
+            return CLEAR, 1 / (x if c is None else x + c)
+        if op in ("exp", "exp_scaled"):
+            arg = x if c is None else x * c
+            if arg.a < -700 or arg.b > 700:
+                return POSSIBLE, None
+            return CLEAR, iv.exp(arg)
+        # No continuity assumption for custom operators, switches or categories.
+        return POSSIBLE, None
