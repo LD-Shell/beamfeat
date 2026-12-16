@@ -42,6 +42,7 @@ def prepare(panel):
     if panel == "wide":
         import historical
 
+        historical.sweep.ROOT.mkdir(parents=True, exist_ok=True)
         historical.harness.prepare("wide")
         DATA["wide"] = historical.sweep
         records = json.loads(gzip.decompress((PREVIOUS / "historical.json.gz").read_bytes()))
