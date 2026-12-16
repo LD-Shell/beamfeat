@@ -1,5 +1,6 @@
 """beamfeat: scalable symbolic feature construction with calibrated selection."""
 
+from beamfeat.domain import DomainReport
 from beamfeat.estimators import (
     BeamFeatClassifier,
     BeamFeatRegressor,
@@ -48,7 +49,7 @@ __version__ = "0.9.1.dev0"
 
 __all__ = [
     "BeamFeatClassifier", "BeamFeatRegressor", "BeamFeatTransformer",
-    "DegenerateFitWarning",
+    "DegenerateFitWarning", "DomainReport",
     "ExtrapolationWarning",
     "NoDiscoveriesError",
     "NoDiscoveriesWarning",

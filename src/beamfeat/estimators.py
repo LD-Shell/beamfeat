@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import math
 import numbers
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import wraps
 from typing import Any, Literal
 
@@ -56,6 +56,7 @@ from beamfeat._rendering import (
     _render_linear_equation,
     _render_linear_latex,
 )
+from beamfeat.domain import DomainReport, _report
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
 from beamfeat.selection import (  # noqa: F401
@@ -933,6 +934,40 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             "y", self.coef_, float(self.intercept_), self.scaler_,
             self.feature_formulas_, precision, max_terms, style,
         ) + self._parsimony_note()
+
+    def domain_report(
+        self,
+        X=None,
+        *,
+        bounds: Mapping[str, tuple[float, float]] | None = None,
+    ) -> DomainReport:
+        """List restrictions on the fitted terms and optionally check continuous input bounds.
+
+        Args:
+            X: Optional reference rows, for example the original training
+                inputs. Use the same columns as in fit. These rows supply the
+                observed range and standard deviation of each operand.
+            bounds: Optional mapping from input names to finite closed
+                intervals. For arrays use names such as ``"x0"``. All
+                combinations in the supplied box are assumed feasible.
+                Checking bounds requires the ``display`` extra.
+
+        Returns:
+            A :class:`~beamfeat.domain.DomainReport`. Print it to see the
+            equation, requirements, boundary values and gaps. A box check
+            reports ``violation`` for a demonstrated violation, ``possible``
+            for unresolved or missing bounds and ``clear`` if the checked
+            conditions hold throughout the box.
+
+        This diagnostic uses the stored expression trees and fitted constants.
+        It never changes the fitted model. A small gap is a proximity measure.
+        A clear domain check cannot guarantee accurate or finite predictions.
+        """
+        check_is_fitted(self, ["model_"])
+        if X is not None:
+            X = _validate_input(self, X, dtype=np.float64, reset=False)
+        names = self._input_names(X, self.n_features_in_)
+        return _report(self.equation(), self.features_, names, X, bounds)
 
     def sympy_equation(self, *, simplify: bool = False) -> Any:
         """Return the whole right-hand side as a SymPy expression.
