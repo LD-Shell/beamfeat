@@ -481,3 +481,60 @@ def test_named_contract_pipeline_and_serialization():
     cv = GridSearchCV(pipe, {"beamfeatregressor__growth_penalty": [None, GrowthPenalty(0.001)]}, cv=2)
     cv.fit(frame, frame.mass)
     assert cv.predict(frame).shape == (len(frame),)
+
+
+def test_infinite_boundary_slopes_and_zero_weight_terms():
+    # Vertical tangent of sqrt at 0 and overflowed slope of exp(709*x) at 1 stay infinite.
+    X_exp = np.linspace(0.0, 0.01, 50)[:, None]
+    m_exp, _, _ = fixed(transform("exp_scaled", a, 709.0), X=X_exp, y=np.exp(709.0 * X_exp[:, 0]))
+    s_exp = m_exp.domain_report(X_exp, bounds={"x0": (0.0, 1.0)}).growth.sensitivities[0]
+    assert math.isinf(s_exp.boundary) and math.isinf(s_exp.boundary_sd) and s_exp.boundary_count == 1
+    X_sq = np.linspace(0.1, 1.0, 50)[:, None]
+    m_sq, _, _ = fixed(transform("sqrt", a), X=X_sq, y=np.sqrt(X_sq[:, 0]))
+    s_sq = m_sq.domain_report(X_sq, bounds={"x0": (0.0, 1.0)}).growth.sensitivities[0]
+    assert math.isinf(s_sq.boundary) and math.isinf(s_sq.boundary_sd) and s_sq.boundary_count == 1
+    # A zero-weight non-differentiable term does not poison another term's slope.
+    m_mix, X_mix, _ = fixed(transform("sign", a), a, X=X_sq, y=2.0 * X_sq[:, 0])
+    m_mix.coef_ = np.array([0.0, 2.0 * m_mix.scaler_.scale_[1]])
+    s_mix = m_mix.domain_report(X_mix, bounds={"x0": (0.1, 1.0)}).growth.sensitivities[0]
+    assert s_mix.boundary == pytest.approx(2.0)
+
+
+def test_float64_enclosure_limits_and_six_variable_term_corners():
+    X_tr = np.linspace(-1.0, 1.0, 50)[:, None]
+    m_exp, _, _ = fixed(transform("exp", a), X=X_tr, y=np.exp(X_tr[:, 0]))
+    r_705 = m_exp.domain_report(X_tr, bounds={"x0": (0.0, 705.0)})
+    assert not r_705.growth.terms[0].exponents[0].overflow_possible
+    assert r_705.growth.prediction_bounds is not None
+    assert math.isfinite(r_705.growth.prediction_bounds[1])
+    m_sq, _, _ = fixed(transform("square", a), X=X_tr, y=X_tr[:, 0] ** 2)
+    r_over = m_sq.domain_report(X_tr, bounds={"x0": (1e200, 2e200)})
+    assert r_over.growth.prediction_bounds is None and r_over.growth.terms[0].excursion_sd is None
+    # Above 5 active inputs, full sensitivity still inspects each low-dimensional term's corners.
+    rng = np.random.default_rng(77)
+    X6 = rng.uniform(0.5, 1.5, (100, 6))
+    nodes6 = [growth] + [leaf(f"x{i}") for i in range(2, 6)]
+    m6, _, _ = fixed(*nodes6, X=X6, y=np.exp(0.5 * X6[:, 0] / X6[:, 1]) + X6[:, 2:].sum(axis=1))
+    box6 = {"x0": (0.5, 1.5), "x1": (0.05, 1.5), **{f"x{i}": (0.5, 1.5) for i in range(2, 6)}}
+    rep6 = m6.domain_report(X6, bounds=box6)
+    term_slope = next(s.boundary for s in rep6.growth.terms[0].sensitivities if s.variable == "x1")
+    full_slope = next(s.boundary for s in rep6.growth.sensitivities if s.variable == "x1")
+    assert full_slope == pytest.approx(term_slope)
+
+
+def test_undefined_exponential_does_not_hide_another_exponents_finite_shift():
+    second = transform("exp_scaled", a, 2.0)
+    m, X, _ = fixed(growth, second, policy=ExtrapolationPolicy("warn", max_exponent_shift=2.0))
+    Q = np.array([[10.0, 0.0], [10.0, 1.0]])
+    rep = m.extrapolation_report(Q)
+    expected = 20.0 - m.exponent_maxima_[1]
+    assert rep.exponent_shift[0] == pytest.approx(expected)
+    assert rep.above_budget[0] and rep.undefined[0]
+
+
+def test_scale_ratio_handles_large_intermediate_products():
+    from beamfeat._sensitivity import _scale_ratio
+
+    assert _scale_ratio(1e250, 1e100, 1e100) == pytest.approx(1e250)
+    assert _scale_ratio(1e-250, 1e-100, 1e-100) == pytest.approx(1e-250)
+    assert math.isinf(_scale_ratio(math.inf, 2.0, 3.0))

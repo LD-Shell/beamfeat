@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from beamfeat._sensitivity import Sensitivity, sensitivities
+from beamfeat._sensitivity import Sensitivity, _scale_ratio, sensitivities
 from beamfeat.extrapolation import _exponentials, _patterns
 
 Span = tuple[float, float]
@@ -101,7 +101,7 @@ def _endpoints(interval):
     if interval is None:
         return None
     lo, hi = float(interval.a), float(interval.b)
-    if math.isnan(lo) or math.isnan(hi):
+    if not (math.isfinite(lo) and math.isfinite(hi)):
         return None
     return lo, hi
 
@@ -134,6 +134,8 @@ def _exponent(node, maximum, evaluator, reference, target):
     factor = node.const if node.const is not None else 1.0
     values = evaluator.transform_values(arg) if evaluator is not None else None
     observed = float(np.max(values * factor)) if values is not None else None
+    if observed is not None and not math.isfinite(observed):
+        observed = None
     bound = _signed(target, arg, factor)
     increase = None if bound is None or maximum is None else bound[1] - maximum
     overflow = None if bound is None else bound[1] >= math.log(np.finfo(float).max)
@@ -169,11 +171,22 @@ def _observed(evaluator, term, center, scale, weight):
     return float(contribution.min()), float(contribution.max())
 
 
+def _diff_over_scale(a: float, b: float, scale: float) -> float | None:
+    diff = a - b
+    if math.isfinite(diff):
+        return 0.0 if diff <= 0.0 else _scale_ratio(diff, 1.0, scale)
+    half = a * 0.5 - b * 0.5
+    return 0.0 if half <= 0.0 else _scale_ratio(half, 2.0, scale)
+
+
 def _excursion(observed, span, scale):
-    if observed is None or span is None or not scale:
+    if observed is None or span is None or not (scale and math.isfinite(scale)):
         return None
-    gap = max(np.longdouble(observed[0]) - span[0], np.longdouble(span[1]) - observed[1], 0.0)
-    return float(gap / scale)
+    left = _diff_over_scale(observed[0], span[0], scale)
+    right = _diff_over_scale(span[1], observed[1], scale)
+    if left is None or right is None:
+        return None
+    return max(left, right)
 
 
 def growth_report(model, names, X, evaluator, checker):

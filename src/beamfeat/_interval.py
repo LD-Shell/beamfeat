@@ -3,19 +3,59 @@
 from __future__ import annotations
 
 import math
+import sys
 from itertools import product
 
 from beamfeat.domain import _power_rule
 
 try:
-    from mpmath import iv
+    from mpmath import iv as _global_iv
 except ImportError:
     raise ImportError(
         "Checking bounds in domain_report() needs mpmath. Install it with pip install 'beamfeat[display]'."
     ) from None
 
+# Keep a private 53-bit context so external changes to mpmath.iv.dps/prec never leak in.
+iv = type(_global_iv)()
+iv.prec = 53
+
 CLEAR, POSSIBLE, VIOLATION = "clear", "possible", "violation"
 TRIG = {"cos", "cos_scaled", "sin", "sin_scaled"}
+_NONMONOTONE = TRIG | {"square", "abs"}
+_EXP_MAX = math.log(sys.float_info.max)
+_EXP_MIN = math.log(sys.float_info.min)
+
+
+def _float_representable(val):
+    lo, hi = float(val.a), float(val.b)
+    if not (math.isfinite(lo) and math.isfinite(hi)):
+        return False
+    # A strictly nonzero mathematical enclosure that underflows to 0.0 in
+    # float64 can fail in downstream logs or divisions.
+    return not (0 not in val and (lo == 0.0 or hi == 0.0))
+
+
+def _priority_columns(node, active):
+    counts = {}
+    nonmonotone = set()
+    stack = [(node, False)]
+    while stack:
+        cur, inside = stack.pop()
+        if cur.is_leaf:
+            counts[cur.column] = counts.get(cur.column, 0) + 1
+            if inside:
+                nonmonotone.add(cur.column)
+        else:
+            even_pow = (
+                cur.op == "pow"
+                and cur.const is not None
+                and cur.const.is_integer()
+                and int(cur.const) % 2 == 0
+            )
+            child_inside = inside or cur.op in _NONMONOTONE or even_pow
+            for child in cur.children:
+                stack.append((child, child_inside))
+    return [k for k in active if counts.get(k, 0) > 1 or k in nonmonotone]
 
 
 def contains_root(op, phases):
@@ -33,7 +73,7 @@ def contains_root(op, phases):
     if not math.isfinite(start) or abs(start) > 1e14:
         return False
     k = math.floor(start / math.pi - offset)
-    for n in (k, k + 1, k + 2):
+    for n in (k - 1, k, k + 1, k + 2):
         root = (n + offset) * iv.pi
         if left <= root.a and root.b <= right:
             return True
@@ -79,9 +119,10 @@ class Domain:
     def _refine(self, node, rule, shift):
         # Spend the subdivision budget on unresolved pieces only. A
         # witnessed violation suffices, but every piece must pass for clear.
-        names = sorted(k for k in node.columns() if self.box[k][0] < self.box[k][1])
-        if not names:
+        active = sorted(k for k in node.columns() if self.box[k][0] < self.box[k][1])
+        if not active:
             return POSSIBLE, None
+        names = _priority_columns(node, active) or active
         pending = [(self, 0)]
         clear = []
         unresolved = False
@@ -118,12 +159,21 @@ class Domain:
 
     def _points(self, node):
         names = tuple(sorted(node.columns()))
-        if len(names) > 5:
-            return []
         if names not in self.vertices:
+            if len(names) <= 5:
+                corners = product(*(self.box[k] for k in names))
+            else:
+                lo = tuple(self.box[k][0] for k in names)
+                hi = tuple(self.box[k][1] for k in names)
+                mid = tuple(self.box[k][0] * 0.5 + self.box[k][1] * 0.5 for k in names)
+                samples = {lo, hi, mid}
+                for j, k in enumerate(names):
+                    for end in self.box[k]:
+                        samples.add(mid[:j] + (end,) + mid[j + 1 :])
+                corners = sorted(samples)
             self.vertices[names] = [
                 type(self)({k: (x, x) for k, x in zip(names, corner)}, point=True)
-                for corner in product(*(self.box[k] for k in names))
+                for corner in corners
             ]
         return self.vertices[names]
 
@@ -136,6 +186,12 @@ class Domain:
         if rule == "nonnegative" and value.a >= 0:
             return CLEAR
         if self.point:
+            if (
+                (rule == "positive" and value.b <= 0)
+                or (rule == "nonnegative" and value.b < 0)
+                or (rule == "nonzero" and value == 0)
+            ):
+                return VIOLATION
             return POSSIBLE
         # A range that includes zero is only an enclosure. Seek a witness.
         points = self._points(node)
@@ -186,34 +242,37 @@ class Domain:
     @staticmethod
     def _compute(node, parts):
         op, c, x = node.op, node.const, parts[0][1]
+        out = None
         if len(parts) == 2:
             y = parts[1][1]
             same = node.children[0] == node.children[1]
             if op == "add":
-                return CLEAR, x + y
-            if op == "sub":
-                return CLEAR, iv.mpf(0) if same else x - y
-            if op == "mul":
-                return CLEAR, x**2 if same else x * y
-            if op == "div":
-                return CLEAR, x / y
-        if op in TRIG:
+                out = x + y
+            elif op == "sub":
+                out = iv.mpf(0) if same else x - y
+            elif op == "mul":
+                out = x**2 if same else x * y
+            elif op == "div":
+                out = iv.mpf(1) if same else x / y
+        elif op in TRIG:
             argument = x if c is None else x * c
-            return CLEAR, iv.cos(argument) if op.startswith("cos") else iv.sin(argument)
-        if op in ("log", "log_shift"):
-            return CLEAR, iv.log(x if c is None else x + c)
-        if op == "sqrt":
-            return CLEAR, iv.sqrt(x)
-        if op == "abs":
-            return CLEAR, abs(x)
-        if op in ("square", "cube", "pow"):
-            return CLEAR, x ** {"square": 2, "cube": 3, "pow": c}[op]
-        if op in ("reciprocal", "inv_shift"):
-            return CLEAR, 1 / (x if c is None else x + c)
-        if op in ("exp", "exp_scaled"):
+            out = iv.cos(argument) if op.startswith("cos") else iv.sin(argument)
+        elif op in ("log", "log_shift"):
+            out = iv.log(x if c is None else x + c)
+        elif op == "sqrt":
+            out = iv.sqrt(x)
+        elif op == "abs":
+            out = abs(x)
+        elif op in ("square", "cube", "pow"):
+            out = x ** {"square": 2, "cube": 3, "pow": c}[op]
+        elif op in ("reciprocal", "inv_shift"):
+            out = 1 / (x if c is None else x + c)
+        elif op in ("exp", "exp_scaled"):
             arg = x if c is None else x * c
-            if arg.a < -700 or arg.b > 700:
+            if arg.a < _EXP_MIN or arg.b > _EXP_MAX:
                 return POSSIBLE, None
-            return CLEAR, iv.exp(arg)
+            out = iv.exp(arg)
         # No continuity assumption for custom operators, switches or categories.
-        return POSSIBLE, None
+        if out is None or not _float_representable(out):
+            return POSSIBLE, None
+        return CLEAR, out

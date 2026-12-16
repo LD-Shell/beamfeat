@@ -268,7 +268,8 @@ def _row_report(model, X, names, policy):
     elif nodes:
         with np.errstate(all="ignore"):
             for v, high in zip(_arguments(nodes, X, names), maxima, strict=True):
-                shift = np.maximum(shift, v - high)
+                # Ignore undefined arguments so another exponential's finite shift stays visible.
+                shift = np.fmax(shift, v - high)
     budget = policy.max_exponent_shift
     above = np.zeros(n, bool) if budget is None else shift > budget
     explicit = policy.input_bounds or policy.output_bounds or budget is not None

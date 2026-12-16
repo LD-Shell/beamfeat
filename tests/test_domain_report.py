@@ -364,3 +364,36 @@ def test_nested_positive_power_keeps_zero_as_a_pole_only_in_a_divisor():
         assert _report("", [expr], ["x0"], None, box).status == "violation"
     log_fourth = transform("log", transform("pow", x, 4))
     assert _report("", [log_fourth], ["x0"], None, {"x0": (-2, -1)}).status == "clear"
+
+
+def test_six_variable_denominators_and_priority_refinement():
+    vars6 = [leaf(f"x{i}") for i in range(6)]
+    total = vars6[0]
+    for v in vars6[1:]:
+        total = combine("add", total, v)
+    box = {f"x{i}": (-1.0, 1.0) for i in range(6)}
+    assert _report("", [transform("reciprocal", total)], list(box), None, box).status == "violation"
+    assert _report("", [transform("log", total)], list(box), None, box).status == "violation"
+    # Repeated x0 is prioritized over five linear single-occurrence variables.
+    quad = combine("sub", transform("square", vars6[0]), vars6[0])
+    summed = quad
+    for v in vars6[1:]:
+        summed = combine("add", summed, v)
+    pos_box = {"x0": (-10.0, 10.0), **{f"x{i}": (0.0, 1.0) for i in range(1, 6)}}
+    assert _report("", [transform("inv_shift", summed, 1.0)], list(pos_box), None, pos_box).status == "clear"
+
+
+def test_global_mpmath_precision_and_float64_underflow_do_not_corrupt_report():
+    from mpmath import iv
+
+    expr = transform("log", transform("square", x))
+    assert _report("", [expr], ["x0"], None, {"x0": (1e-200, 2e-200)}).status == "possible"
+    model = known_fit(reference(), transform("square", x))
+    baseline = model.domain_report(reference(), bounds={"x0": (1.0, 2.0)}).growth.prediction_bounds
+    previous = iv.prec
+    try:
+        iv.dps = 2
+        degraded = model.domain_report(reference(), bounds={"x0": (1.0, 2.0)}).growth.prediction_bounds
+    finally:
+        iv.prec = previous
+    assert degraded == baseline

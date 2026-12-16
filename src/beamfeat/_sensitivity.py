@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from itertools import product
 
@@ -9,6 +10,24 @@ import numpy as np
 
 from beamfeat.domain import _stats
 from beamfeat.expression import OPERATORS
+
+
+def _scale_ratio(value: float, num: float, den: float) -> float | None:
+    """Compute ``value * num / den`` without intermediate overflow or platform-dependent floats."""
+    if not (num and den and math.isfinite(num) and math.isfinite(den)):
+        return None
+    if math.isinf(value):
+        return math.inf
+    if value == 0.0:
+        return 0.0
+    mv, ev = math.frexp(value)
+    mn, en = math.frexp(num)
+    md, ed = math.frexp(den)
+    try:
+        scaled = math.ldexp((mv * mn) / md, ev + en - ed)
+    except OverflowError:
+        return None
+    return scaled if math.isfinite(scaled) else None
 
 
 @dataclass(frozen=True)
@@ -83,18 +102,37 @@ def _gradient(node, data):
     return values, gradient
 
 
-def _boundary(columns, box):
-    """Corners through five active inputs, axis endpoints at the midpoint above five."""
+def _boundary(columns, box, features=()):
+    """Corners through five active inputs; above five, axis endpoints plus term corners."""
     if not columns or not set(columns).issubset(box):
         return {}
     ranges = [box[k] for k in columns]
     if len(columns) <= 5:
         points = np.array(sorted(set(product(*ranges))), dtype=float)
     else:
-        center = np.array([lo * 0.5 + hi * 0.5 for lo, hi in ranges])
-        points = np.tile(center, (2 * len(columns), 1))
+        center = tuple(lo * 0.5 + hi * 0.5 for lo, hi in ranges)
+        index = {name: j for j, name in enumerate(columns)}
+        rows = []
         for j, span in enumerate(ranges):
-            points[2 * j : 2 * j + 2, j] = span
+            for end in span:
+                row = list(center)
+                row[j] = end
+                rows.append(tuple(row))
+        seen_groups = set()
+        for term in features:
+            group = tuple(sorted(term.columns()))
+            if not (2 <= len(group) <= 5) or group in seen_groups:
+                continue
+            seen_groups.add(group)
+            if len(seen_groups) > 64:
+                break
+            positions = [index[k] for k in group]
+            for corner in product(*(box[k] for k in group)):
+                row = list(center)
+                for pos, val in zip(positions, corner, strict=True):
+                    row[pos] = val
+                rows.append(tuple(row))
+        points = np.array(list(dict.fromkeys(rows)), dtype=float)
     return dict(zip(columns, points.T, strict=True))
 
 
@@ -107,12 +145,18 @@ def _maxima(features, weights, data):
         values, grad = _gradient(term, data)
         valid &= np.isfinite(values)
         for k, slope in grad.items():
-            total[k] = total.get(k, 0.0) + weight * slope
+            if weight == 0.0:
+                total.setdefault(k, np.zeros_like(slope))
+            else:
+                total[k] = total.get(k, 0.0) + weight * slope
     result = {}
     for k, slope in total.items():
-        usable = np.abs(slope[valid & np.isfinite(slope)])
-        if len(usable):
-            result[k] = (float(usable.max()), len(usable))
+        active = slope[valid]
+        finite = np.abs(active[np.isfinite(active)])
+        if np.isinf(active).any():
+            result[k] = (math.inf, len(finite))
+        elif len(finite):
+            result[k] = (float(finite.max()), len(finite))
     return result
 
 
@@ -124,7 +168,11 @@ def sensitivities(features, weights, data, reference, box, target_scale):
     with np.errstate(all="ignore"):
         groups = [
             _maxima(features, weights, points)
-            for points in (data, _boundary(columns, reference), _boundary(columns, box))
+            for points in (
+                data,
+                _boundary(columns, reference, features),
+                _boundary(columns, box, features),
+            )
         ]
         rows = []
         for k in columns:
@@ -132,11 +180,7 @@ def sensitivities(features, weights, data, reference, box, target_scale):
             fields, counts = [], []
             for group in groups:
                 value, n = group.get(k, (None, 0))
-                normalized = None
-                if value is not None and sd and target_scale:
-                    scaled = np.longdouble(value) * sd / target_scale
-                    if np.isfinite(float(scaled)):
-                        normalized = float(scaled)
+                normalized = None if value is None else _scale_ratio(value, sd, target_scale)
                 fields.extend([value, normalized])
                 counts.append(n)
             rows.append(Sensitivity(k, *fields, *counts))
