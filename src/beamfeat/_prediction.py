@@ -15,6 +15,38 @@ import numpy as np
 from beamfeat.expression import OPERATORS, Evaluator, Node
 
 
+def _retry_affine(row, scaler, model):
+    """Round only the final affine sum when its float64 intermediates overflow."""
+    from fractions import Fraction
+
+    # The features themselves must already be defined. Use the actual stored
+    # floats, including centering, even when long double has no extra range.
+    try:
+        total = Fraction(float(model.intercept_))
+        for x, center, scale, weight in zip(row, scaler.mean_, scaler.scale_, model.coef_, strict=True):
+            if weight:
+                centered = Fraction(float(x)) - Fraction(float(center))
+                total += Fraction(float(weight)) * centered / Fraction(float(scale))
+        return float(total)
+    except (ArithmeticError, ValueError):
+        return np.nan
+
+
+def _regression_output(matrix, scaler, model):
+    """Keep the ordinary ridge prediction for every representable row."""
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        scaled = scaler.transform(matrix)
+        retry = ~np.isfinite(scaled).all(axis=1)
+        # sklearn validates the entire batch before multiplying by the weights.
+        if retry.any():
+            scaled[retry] = 0.0
+        output = model.predict(scaled)
+    retry |= ~np.isfinite(output)
+    for i in np.flatnonzero(retry):
+        output[i] = _retry_affine(matrix[i], scaler, model)
+    return output
+
+
 def _undefined_rows(node: Node, data: Mapping[str, np.ndarray], n_rows: int) -> np.ndarray:
     """Mask of the rows on which ``node`` or any subexpression is non-finite.
 

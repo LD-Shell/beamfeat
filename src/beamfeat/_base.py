@@ -20,7 +20,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from beamfeat._complexity import term_cost, validate_path
 from beamfeat._forward import alpha_stop, forward_path
-from beamfeat._prediction import _evaluate_by_row
+from beamfeat._prediction import _evaluate_by_row, _regression_output
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
 from beamfeat.scoring import Scorer, is_constant
@@ -1529,8 +1529,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if ranges is None or not len(ranges):
             return None
         low, high = ranges[:, 0], ranges[:, 1]
-        width = np.where(high > low, high - low, np.inf)
-        with np.errstate(invalid="ignore"):
+        with np.errstate(invalid="ignore", over="ignore"):
+            width = np.where(high > low, high - low, np.inf)
             beyond = np.nan_to_num(np.maximum(matrix - high, low - matrix) / width, nan=-np.inf)
         limits = self._extrapolation_limits(len(ranges))
         far = beyond > limits
@@ -1582,7 +1582,19 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         defined = ~np.isnan(matrix).any(axis=1)
         if not defined.all():
             matrix = np.where(defined[:, None], matrix, self.scaler_.mean_)
-        output = getattr(self.model_, method)(self.scaler_.transform(matrix))
+        if self._problem_type == "regression":
+            output = _regression_output(matrix, self.scaler_, self.model_)
+            failed = defined & ~np.isfinite(output)
+            if failed.any():
+                defined[failed] = False
+                warnings.warn(
+                    f"beamfeat: the fitted regression prediction is outside the finite float64 range "
+                    f"on {failed.sum()} of {len(matrix)} rows. Those rows {outcome}.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+        else:
+            output = getattr(self.model_, method)(self.scaler_.transform(matrix))
         if not defined.all() and output.dtype.kind == "f":
             output[~defined] = np.nan
         return output, defined

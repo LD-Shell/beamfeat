@@ -864,10 +864,12 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     def predict(self, X) -> np.ndarray:
         """Predict using the constructed features and fitted model.
 
-        A row on which a fitted expression cannot be evaluated (outside its
-        domain, such as the logarithm of a negative value) is predicted as
-        NaN, with a warning; the other rows are unaffected. :meth:`score`
-        raises on such rows rather than scoring the others in silence.
+        Undefined expressions and regression predictions outside the finite
+        float64 range give NaN with a warning on the affected rows only.
+        If standardization or the linear sum overflows on finite features,
+        the affine calculation is retried with exact arithmetic for those
+        rows. Large finite predictions are preserved. :meth:`score` raises
+        on undefined rows.
         """
         check_is_fitted(self, ["model_"])
         X = _validate_input(self, X, dtype=np.float64, reset=False)
