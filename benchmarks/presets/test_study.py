@@ -7,7 +7,8 @@ from collections import Counter
 import numpy as np
 import pytest
 from diagnose import cosine, divisor_ratio, refit_without
-from evaluate import measure
+from evaluate import measure, read
+from limits import CROSSED, contrasts
 from panels import LAWS, data, jobs, pool_id
 from report_presets import bootstrap, wilson
 from search_space import settings
@@ -67,6 +68,56 @@ def test_pairing_requires_matching_seeds_and_complete_cells():
     for invalid in ([row, row], [row, dict(changed, seed=21)], [row, changed, dict(row, split=1)]):
         with pytest.raises(AssertionError):
             list(paired(invalid, "s00"))
+
+
+@pytest.mark.parametrize(("stage", "splits"), [("final", 616), ("control", 144), ("repeat", 96)])
+def test_plain_and_default_agree_on_all_recorded_outcomes(stage, splits):
+    skip = {"id", "settings", "cpu", "seconds", "peak_mib"}
+    matches = list(paired(read(stage), "baseline"))
+    assert len(matches) == 4 * splits
+    assert {r["id"] for r, _ in matches} == {"baseline", "default", "compact", "minimal"}
+    for row, base in matches:
+        assert row["allocation"] == base["allocation"] and row["reserved"] == 0
+        if row["id"] == "default":
+            assert row.keys() == base.keys()
+            assert all(row[key] == base[key] for key in row.keys() - skip)
+
+
+def test_crossed_contrasts_hold_one_limit_fixed():
+    assert CROSSED == {
+        "width_only": {"beam_width": 25, "max_features": 50},
+        "cap_only": {"beam_width": 50, "max_features": 25},
+    }
+    row = dict(
+        pool="p",
+        panel="real",
+        family="f",
+        split=0,
+        trial=0,
+        seed=10,
+        n=20,
+        p=3,
+        test=7,
+        allocation="a",
+        reserved=0,
+        nodes=4,
+        terms=1,
+        undefined=0,
+        screen="s",
+        prediction="d",
+        cpu=1,
+        seconds=1,
+        rmse=1,
+    )
+    scores = dict(default=0.5, width_only=0.4, cap_only=0.3, compact=0.0)
+    rows = [dict(row, id=k, r2=v) for k, v in scores.items()]
+    diffs = {(r["reference"], r["comparison"]): r["mean_delta"] for r in contrasts(rows)}
+    assert len(diffs) == 5
+    assert diffs["cap_only", "compact"] == pytest.approx(-0.3)
+    assert diffs["width_only", "compact"] == pytest.approx(-0.4)
+    rows[-1]["allocation"] = "b"
+    with pytest.raises(AssertionError):
+        list(contrasts(rows))
 
 
 def test_ranking_charges_large_losses_and_extra_complexity():
