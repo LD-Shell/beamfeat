@@ -1,12 +1,15 @@
-# Releases compared: 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.2, 0.8.3 and 0.9.0
+# Releases compared: 0.4.2, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.2, 0.8.3, 0.9.0 and 0.10.0
 
-The same benchmarks, data, splits and seeds, run through nine releases of
+The same benchmarks, data, splits and seeds, run through ten releases of
 beamfeat, each in its own environment with the same numpy, scipy and
 scikit-learn. 0.4.2 is the release the TMLR paper describes. Each release is
-measured at its defaults, and the options 0.6.0, 0.6.1, 0.7.0, 0.8.0 and
-0.8.2 add or change, and the conditional re-test whose statistic 0.9.0
+measured at its defaults, and the options 0.6.0, 0.6.1, 0.7.0, 0.8.0,
+0.8.2 and 0.10.0 add or change, and the conditional re-test whose statistic 0.9.0
 changes, are measured beside them; 0.9.0's own options have their own
-studies (`benchmarks/categorical_columns/`, `benchmarks/equation_default/`). About 41,000 fits, none of which raised.
+studies (`benchmarks/categorical_columns/`, `benchmarks/equation_default/`),
+as do 0.10.0's diagnostics, prediction policies and equation factoring
+(`benchmarks/domain_stability/`, `benchmarks/operating_bounds/`,
+`benchmarks/symbolic_simplification/`). About 46,000 fits, none of which raised.
 `TABLES.md` has every table and `PROVENANCE.md` how the run was made and how
 to repeat it.
 
@@ -35,7 +38,9 @@ paper's numbers).
   column for twice the mean gap between its ten values nearest zero, which
   changed two fits; its other changes act on the conditional re-test, which
   the default does not run, on what `predict` warns about, and on options
-  that are off by default.
+  that are off by default. 0.10.0 gives 0.9.0's fits on all 1,430 items: its
+  new options are off by default and its default prediction policy warns as
+  0.9.0 did.
 - **Accuracy.** Between releases at their defaults, held-out accuracy moves
   little. `fitted_ops` solves three more of the 60 Feynman-panel fits,
   slightly lowers the conditional false rate (riders), and gains on
@@ -57,9 +62,10 @@ paper's numbers).
   with about the same memory: 1.19 times for the magnitude slots and 1.05
   times for the denominator guard. 0.8.0 takes 0.7.0's time and memory
   (1.02 and 1.00 times, timed beside it), 0.8.2 takes 0.8.0's (0.99
-  and 0.99 times), 0.8.3 takes 0.8.2's (0.99 and 1.00 times), and 0.9.0
+  and 0.99 times), 0.8.3 takes 0.8.2's (0.99 and 1.00 times), 0.9.0
   takes 1.02 times 0.8.3's time (1.07 on riboflavin, the most) with the
-  same memory.
+  same memory, and 0.10.0 takes 1.03 times 0.9.0's time (1.09 on diabetes,
+  1.07 on tecator) with the same memory.
 - **Fixed along the way.** 0.4.2 replaced a formula that fails on any
   prediction row with zeros on every row (fixed in 0.5.0); on one California
   split that cost it 0.045 of R². 0.6.0's `input_test` ran out of memory on
@@ -95,53 +101,62 @@ paper's numbers).
   `parsimony_alpha` and of four re-testing the whole screened set. On the
   designs, whose errors are Gaussian, nothing moved beyond its standard
   error, and a fit took 1.03 times as long.
+- **0.10.0's options.** `node_penalty=0.0001, beam_penalty=0.002` cut mean
+  terms on real data from 12.6 to 9.3, lowered equations with a junk column
+  from 27 to 4 of 40 and riders at signal to noise 1 by 0.071, and ran at
+  0.99 times the default's time; held-out score fell by more than 0.005 on
+  5 of 11 real regression datasets (one eyedata split fell from 0.016 to
+  −15.10). `sin_scaled` and `cos_scaled` in `fitted_ops` raised `friedman1`
+  from 0.796 to 0.906, `threshold_step` from 0.838 to 0.915, and 3 of 12
+  real datasets (lowering 1, riboflavin −0.023), at 1.10 times the default's
+  fit time. Both are off by default.
 
 ## The releases at their defaults
 
-| measure | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 |
-| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Calibration designs, snr 1: terms printed | 18.6 | 18.6 | 18.2 | 18.2 | 18.5 | 18.5 | 18.5 | 18.4 | 18.4 |
-| &nbsp;&nbsp;conditional FDR (riders) | 0.736 | 0.736 | 0.720 | 0.720 | 0.722 | 0.722 | 0.722 | 0.723 | 0.723 |
-| &nbsp;&nbsp;power (generating term printed) | 0.895 | 0.895 | 0.892 | 0.892 | 0.890 | 0.890 | 0.890 | 0.887 | 0.887 |
-| &nbsp;&nbsp;held-out R² | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 |
-| Calibration designs, snr 3: terms printed | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 4.0 | 4.0 |
-| &nbsp;&nbsp;conditional FDR | 0.437 | 0.437 | 0.424 | 0.424 | 0.428 | 0.428 | 0.428 | 0.425 | 0.425 |
-| Global null: fits printing any term | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 |
-| Search stress laws: exact | 0.883 | 0.883 | 0.883 | 0.883 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
-| Feynman panel: solved / exact form (of 60) | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 |
-| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 |
-| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 |
-| High-dimensional, 5 datasets: mean R² | 0.609 | 0.585 | 0.600 | 0.600 | 0.645 | 0.645 | 0.645 | 0.644 | 0.644 |
-| Junk-column equations (of 40) | 21 | 21 | 23 | 23 | 27 | 27 | 27 | 27 | 27 |
-| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 |
-| Peak fit memory (× 0.5.0) | 5.27 | 1.00 | 1.08 | 1.10 | 1.07 | 1.08 | 1.07 | 1.07 | 1.07 |
+| measure | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 | 0.10.0 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Calibration designs, snr 1: terms printed | 18.6 | 18.6 | 18.2 | 18.2 | 18.5 | 18.5 | 18.5 | 18.4 | 18.4 | 18.4 |
+| &nbsp;&nbsp;conditional FDR (riders) | 0.736 | 0.736 | 0.720 | 0.720 | 0.722 | 0.722 | 0.722 | 0.723 | 0.723 | 0.723 |
+| &nbsp;&nbsp;power (generating term printed) | 0.895 | 0.895 | 0.892 | 0.892 | 0.890 | 0.890 | 0.890 | 0.887 | 0.887 | 0.887 |
+| &nbsp;&nbsp;held-out R² | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 |
+| Calibration designs, snr 3: terms printed | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 4.0 | 4.0 | 4.0 |
+| &nbsp;&nbsp;conditional FDR | 0.437 | 0.437 | 0.424 | 0.424 | 0.428 | 0.428 | 0.428 | 0.425 | 0.425 | 0.425 |
+| Global null: fits printing any term | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 |
+| Search stress laws: exact | 0.883 | 0.883 | 0.883 | 0.883 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| Feynman panel: solved / exact form (of 60) | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 |
+| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 | 0.9624 |
+| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 | 0.7268 |
+| High-dimensional, 5 datasets: mean R² | 0.609 | 0.585 | 0.600 | 0.600 | 0.645 | 0.645 | 0.645 | 0.644 | 0.644 | 0.644 |
+| Junk-column equations (of 40) | 21 | 21 | 23 | 23 | 27 | 27 | 27 | 27 | 27 | 27 |
+| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 | 2.02 |
+| Peak fit memory (× 0.5.0) | 5.27 | 1.00 | 1.08 | 1.10 | 1.07 | 1.08 | 1.07 | 1.07 | 1.07 | 1.07 |
 
 The high-dimensional means differ mostly through riboflavin, whose five
 splits swing by up to 0.35 between near-tied fits (its mean runs from 0.405
 to 0.526 by release), and, for 0.7.0, through eyedata. 0.7.0's ratios to
 0.5.0 are chained through 0.6.1, which its own speed pass shares with the
 main one, 0.8.0's through 0.7.0 as well, 0.8.2's through 0.8.0, 0.8.3's
-through 0.8.2, and 0.9.0's through 0.8.3.
+through 0.8.2, 0.9.0's through 0.8.3, and 0.10.0's through 0.9.0.
 
 Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 
-| dataset | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 |
-| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| diabetes | 0.430 | 0.430 | 0.430 | 0.430 | 0.433 | 0.433 | 0.433 | 0.433 | 0.433 |
-| breast_cancer | 0.979 | 0.979 | 0.974 | 0.974 | 0.971 | 0.971 | 0.971 | 0.975 | 0.975 |
-| mpg | 0.864 | 0.864 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 |
-| diamonds | 0.850 | 0.850 | 0.853 | 0.853 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 |
-| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 |
-| tips | 0.462 | 0.462 | 0.461 | 0.461 | 0.472 | 0.472 | 0.472 | 0.470 | 0.470 |
-| california_housing | 0.691 | 0.699 | 0.695 | 0.695 | 0.690 | 0.690 | 0.690 | 0.686 | 0.686 |
-| communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.647 |
-| superconduct | 0.738 | 0.738 | 0.746 | 0.746 | 0.747 | 0.747 | 0.747 | 0.746 | 0.746 |
-| tecator | 0.991 | 0.991 | 0.991 | 0.991 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 |
-| eyedata (84 training rows) | 0.145 | 0.145 | 0.110 | 0.110 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 |
-| riboflavin (49 training rows) | 0.526 | 0.405 | 0.506 | 0.506 | 0.516 | 0.516 | 0.516 | 0.513 | 0.513 |
-| friedman1 | 0.786 | 0.786 | 0.798 | 0.798 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 |
-| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.838 |
-| distractors_noise50 | 0.811 | 0.811 | 0.811 | 0.811 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 |
+| dataset | 0.4.2 | 0.5.0 | 0.6.0 | 0.6.1 | 0.7.0 | 0.8.0 | 0.8.2 | 0.8.3 | 0.9.0 | 0.10.0 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| diabetes | 0.430 | 0.430 | 0.430 | 0.430 | 0.433 | 0.433 | 0.433 | 0.433 | 0.433 | 0.433 |
+| breast_cancer | 0.979 | 0.979 | 0.974 | 0.974 | 0.971 | 0.971 | 0.971 | 0.975 | 0.975 | 0.975 |
+| mpg | 0.864 | 0.864 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 |
+| diamonds | 0.850 | 0.850 | 0.853 | 0.853 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 |
+| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 |
+| tips | 0.462 | 0.462 | 0.461 | 0.461 | 0.472 | 0.472 | 0.472 | 0.470 | 0.470 | 0.470 |
+| california_housing | 0.691 | 0.699 | 0.695 | 0.695 | 0.690 | 0.690 | 0.690 | 0.686 | 0.686 | 0.686 |
+| communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.647 | 0.647 |
+| superconduct | 0.738 | 0.738 | 0.746 | 0.746 | 0.747 | 0.747 | 0.747 | 0.746 | 0.746 | 0.746 |
+| tecator | 0.991 | 0.991 | 0.991 | 0.991 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 |
+| eyedata (84 training rows) | 0.145 | 0.145 | 0.110 | 0.110 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 |
+| riboflavin (49 training rows) | 0.526 | 0.405 | 0.506 | 0.506 | 0.516 | 0.516 | 0.516 | 0.513 | 0.513 | 0.513 |
+| friedman1 | 0.786 | 0.786 | 0.798 | 0.798 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 |
+| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.838 | 0.838 |
+| distractors_noise50 | 0.811 | 0.811 | 0.811 | 0.811 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 |
 
 The other 15 synthetic suite datasets score the same in every release.
 eyedata and riboflavin have standard errors of 0.04 to 0.30 over their
@@ -165,18 +180,20 @@ timed in a sixth pass beside 0.8.2, which ran 3 to 9% faster than in the
 fifth pass; its seconds are 0.8.2's above times its ratio to 0.8.2 in that
 pass. 0.9.0 was timed in a seventh pass beside 0.8.3, which ran within 5%
 of the sixth pass; its seconds are 0.8.3's above times its ratio to 0.8.3 in
-that pass.
+that pass. 0.10.0 was timed in an eighth pass beside 0.9.0, which ran 8 to
+18% slower than in the seventh pass; its seconds are 0.9.0's above times its
+ratio to 0.9.0 in that pass.
 
-| item | 0.4.2 (s) | 0.5.0 (s) | 0.6.0 (s) | 0.6.1 (s) | 0.7.0 (s) | 0.8.0 (s) | 0.8.2 (s) | 0.8.3 (s) | 0.9.0 (s) | 0.4.2 (MB) | 0.5.0 (MB) | 0.6.0 (MB) | 0.6.1 (MB) | 0.7.0 (MB) | 0.8.0 (MB) | 0.8.2 (MB) | 0.8.3 (MB) | 0.9.0 (MB) |
-| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| planted design, n = 1,000 | 0.99 | 0.28 | 0.61 | 0.62 | 0.77 | 0.68 | 0.68 | 0.67 | 0.68 | 260 | 50 | 52 | 52 | 53 | 52 | 54 | 52 | 53 |
-| stress law, p = 100 | 3.92 | 0.75 | 1.00 | 1.01 | 1.21 | 1.21 | 1.18 | 1.20 | 1.20 | 315 | 57 | 66 | 66 | 61 | 61 | 61 | 61 | 61 |
-| Feynman, coulomb | 0.59 | 0.24 | 0.45 | 0.45 | 0.52 | 0.54 | 0.54 | 0.54 | 0.52 | 102 | 41 | 49 | 50 | 45 | 45 | 45 | 45 | 46 |
-| diabetes | 0.55 | 0.16 | 0.24 | 0.24 | 0.33 | 0.42 | 0.43 | 0.42 | 0.43 | 75 | 35 | 35 | 35 | 31 | 30 | 31 | 32 | 31 |
-| california_housing | 3.46 | 1.78 | 2.84 | 2.83 | 3.08 | 2.86 | 2.66 | 2.64 | 2.67 | 2,571 | 88 | 99 | 99 | 101 | 99 | 100 | 104 | 104 |
-| tecator | 2.94 | 1.26 | 1.47 | 1.47 | 2.19 | 2.72 | 2.72 | 2.59 | 2.74 | 120 | 44 | 44 | 49 | 52 | 52 | 52 | 52 | 52 |
-| superconduct | 5.00 | 1.36 | 2.44 | 2.47 | 3.02 | 2.94 | 2.83 | 2.86 | 2.93 | 1,462 | 61 | 67 | 67 | 73 | 72 | 72 | 71 | 72 |
-| riboflavin | 19.57 | 4.87 | 5.45 | 5.46 | 6.92 | 6.34 | 6.42 | 6.13 | 6.57 | 338 | 167 | 172 | 173 | 173 | 171 | 170 | 171 | 172 |
+| item | 0.4.2 (s) | 0.5.0 (s) | 0.6.0 (s) | 0.6.1 (s) | 0.7.0 (s) | 0.8.0 (s) | 0.8.2 (s) | 0.8.3 (s) | 0.9.0 (s) | 0.10.0 (s) | 0.4.2 (MB) | 0.5.0 (MB) | 0.6.0 (MB) | 0.6.1 (MB) | 0.7.0 (MB) | 0.8.0 (MB) | 0.8.2 (MB) | 0.8.3 (MB) | 0.9.0 (MB) | 0.10.0 (MB) |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| planted design, n = 1,000 | 0.99 | 0.28 | 0.61 | 0.62 | 0.77 | 0.68 | 0.68 | 0.67 | 0.68 | 0.71 | 260 | 50 | 52 | 52 | 53 | 52 | 54 | 52 | 53 | 54 |
+| stress law, p = 100 | 3.92 | 0.75 | 1.00 | 1.01 | 1.21 | 1.21 | 1.18 | 1.20 | 1.20 | 1.20 | 315 | 57 | 66 | 66 | 61 | 61 | 61 | 61 | 61 | 61 |
+| Feynman, coulomb | 0.59 | 0.24 | 0.45 | 0.45 | 0.52 | 0.54 | 0.54 | 0.54 | 0.52 | 0.52 | 102 | 41 | 49 | 50 | 45 | 45 | 45 | 45 | 46 | 46 |
+| diabetes | 0.55 | 0.16 | 0.24 | 0.24 | 0.33 | 0.42 | 0.43 | 0.42 | 0.43 | 0.47 | 75 | 35 | 35 | 35 | 31 | 30 | 31 | 32 | 31 | 30 |
+| california_housing | 3.46 | 1.78 | 2.84 | 2.83 | 3.08 | 2.86 | 2.66 | 2.64 | 2.67 | 2.68 | 2,571 | 88 | 99 | 99 | 101 | 99 | 100 | 104 | 104 | 103 |
+| tecator | 2.94 | 1.26 | 1.47 | 1.47 | 2.19 | 2.72 | 2.72 | 2.59 | 2.74 | 2.94 | 120 | 44 | 44 | 49 | 52 | 52 | 52 | 52 | 52 | 52 |
+| superconduct | 5.00 | 1.36 | 2.44 | 2.47 | 3.02 | 2.94 | 2.83 | 2.86 | 2.93 | 2.99 | 1,462 | 61 | 67 | 67 | 73 | 72 | 72 | 71 | 72 | 70 |
+| riboflavin | 19.57 | 4.87 | 5.45 | 5.46 | 6.92 | 6.34 | 6.42 | 6.13 | 6.57 | 6.72 | 338 | 167 | 172 | 173 | 173 | 171 | 170 | 171 | 172 | 172 |
 
 ## The options
 
@@ -205,6 +222,8 @@ means over the 8 items, where the option was timed.
 | input columns need two mean gaps (0.9.0, always on) | 0 / 12 / 0 | none | 13.6 → 13.6 | 0.000 | 1.02 | 1.00 |
 | HC3 statistic, re-testing the whole screened set (0.9.0, against 0.8.3's) | 4 / 7 / 0 | none | 33.9 → 36.9 | 0.000 | — | — |
 | HC3 statistic, re-testing with `parsimony_alpha` (0.9.0, against 0.8.3's) | 3 / 6 / 2 | california_housing -0.017 | 6.8 → 9.1 | +0.001 | 1.03 | 1.00 |
+| `node_penalty=0.0001, beam_penalty=0.002` (0.10.0) | 0 / 6 / 5 | eyedata -3.002 | 12.6 → 9.3 | -0.071 | 0.99 | 0.99 |
+| `sin_scaled`, `cos_scaled` in `fitted_ops` (0.10.0) | 3 / 8 / 1 | riboflavin -0.023 | 13.6 → 14.2 | -0.018 | 1.10 | 1.02 |
 
 The two 0.7.0 rows take its changes one at a time: the magnitude slots are
 0.7.0 against 0.7.0 with `magnitude_slots=0`, and the guard is 0.7.0 with
@@ -213,9 +232,9 @@ and the first 0.9.0 row 0.9.0 against 0.8.3, at their defaults.
 The two HC3 rows are 0.9.0 against 0.8.3 with the same setting, both with
 `parsimony_holdout=0.3` and `certify_test="conditional"`: `parsimony=None`,
 which re-tests the whole screened set, and `parsimony_alpha=0.05`.
-The conditional re-test and the residual slots are for regression only, so
-their rows leave out breast_cancer, and each row's mean terms are over the
-fits both settings have.
+The conditional re-test, the residual slots and `node_penalty`/`beam_penalty`
+are for regression only, so their rows leave out breast_cancer, and each
+row's mean terms are over the fits both settings have.
 
 What they are for, as these results show it:
 
@@ -312,6 +331,28 @@ What they are for, as these results show it:
   `threshold_step` a sine and cosine of the switching column stood in for
   the step (0.841 to 0.892). `angle_columns` applies them to named columns
   only; `benchmarks/angles/` measures it on laws with an angle.
+- **`node_penalty` and `beam_penalty`**, new in 0.10.0 and off (`0.0`) by
+  default for regression, penalise arithmetic tree size during beam search
+  and forward selection without taking another data split. At
+  `node_penalty=0.0001, beam_penalty=0.002` (`size_light`), mean terms on
+  real data fell from 12.6 to 9.3, junk-column equations from 27 to 4 of 40
+  (0 of 20 independent, 4 of 20 correlated), riders at signal to noise 1 by
+  0.071 and at signal to noise 3 by 0.208, and global-null fits printing a
+  term from 2 to 1 of 200, at 0.99 times the default's time and memory. It
+  lowered held-out score by more than 0.005 on 5 of 11 real regression
+  datasets (including one eyedata split that fell from 0.016 to −15.095 on a
+  near-pole quotient) and solved 46 of 60 Feynman fits against 50 by default
+  (same 40 of 60 exact); `benchmarks/complexity_ablation/` and
+  `benchmarks/presets/` measure the trade-off across penalty levels.
+- **`sin_scaled` and `cos_scaled`**, new in 0.10.0 and off by default, fit a
+  frequency inside a sine or cosine on the search rows when added to
+  `fitted_ops`. On `friedman1`, which contains `sin(pi*x0*x1)`, held-out R²
+  rose from 0.796 to 0.906, and on `threshold_step` from 0.838 to 0.915; on
+  the 12 real datasets 3 rose (`eyedata` 0.321 → 0.505, `penguins` 0.803 →
+  0.813, `diamonds` 0.852 → 0.857) and 1 fell (`riboflavin` 0.513 → 0.490),
+  with mean terms 13.6 → 14.2, global-null fits 2 of 200, and fit time 1.10
+  times the default. `benchmarks/fitted_frequency/` measures them on periodic
+  targets and tests their bounds.
 - **`KnockoffSelector(s_method="ci")`** helps when some columns are near-copies
   of others: power with knockoff+ rose from 0 to 0.22 on the constructed
   design of `benchmarks/knockoff_s_method.py`, and was within a few points of
@@ -321,4 +362,5 @@ The knockoff statistic changed in 0.6.0 to one the fixed-X guarantee covers.
 On correlated designs that costs power against 0.4.2 and 0.5.0 (block
 correlation 0.9: 0.84 → 0.43 with knockoff+; factor design 1.00 → 0.28).
 The permutation selector, the default, is unaffected; none of 0.7.0, 0.8.0,
-0.8.2, 0.8.3 and 0.9.0 changes the knockoff selector, which was not run again.
+0.8.2, 0.8.3, 0.9.0 and 0.10.0 changes the knockoff selector, which was not
+run again.
