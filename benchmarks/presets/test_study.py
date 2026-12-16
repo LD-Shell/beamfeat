@@ -6,13 +6,14 @@ from collections import Counter
 
 import numpy as np
 import pytest
+from diagnose import cosine, divisor_ratio, refit_without
 from evaluate import measure
 from panels import LAWS, data, jobs, pool_id
 from report_presets import bootstrap, wilson
 from search_space import settings
 from select_presets import admissible_default, paired, penalty, stats
 
-from beamfeat import BeamFeatRegressor
+from beamfeat import BeamFeatRegressor, combine, leaf
 
 
 def test_disjoint_laws_and_pool_counts():
@@ -97,3 +98,32 @@ def test_bootstrap_keeps_repeats_together_in_each_family():
     assert bootstrap(rows[:2]) is None
     assert wilson(0.0, 120)[0] == pytest.approx(0.0)
     assert wilson(0.01, 120)[1] < 0.10 < wilson(0.2, 120)[0]
+
+
+def test_cosine_stress_and_divisor_measure(capsys):
+    cosine()
+    results = capsys.readouterr().out
+    assert "end 2.0 admissible on search rows True" in results
+    assert "end 2.12 admissible on search rows False" in results
+    node = combine("div", leaf("x0"), leaf("x1"))
+    train = np.array([[1.0, 2.0], [3.0, 4.0]])
+    test = np.array([[5.0, 0.4], [2.0, -0.3]])
+    ratio, name = divisor_ratio(node, train, test, 1)
+    assert name == "x1" and ratio == pytest.approx(0.15)
+
+
+def test_drop_refit_uses_training_scaler_and_keeps_undefined_rows():
+    from sklearn.linear_model import RidgeCV
+    from sklearn.preprocessing import StandardScaler
+
+    X, y, Xt, _, seed, _, _ = data(next(jobs("development", {})), {})
+    model = BeamFeatRegressor(random_state=seed, parsimony=None, max_depth=1, beam_width=12).fit(X, y)
+    assert len(model.features_) >= 2
+    training = model._apply(X)[:, 1:]
+    test = model._apply(Xt)
+    test[0, 1] = np.nan
+    dropped = refit_without(model, X, y, test, 0)
+    scale = StandardScaler().fit(training)
+    direct = RidgeCV(alphas=np.logspace(-4, 4, 41)).fit(scale.transform(training), y)
+    assert dropped[0] == pytest.approx(y.mean())
+    np.testing.assert_allclose(dropped[1:], direct.predict(scale.transform(test[1:, 1:])))
