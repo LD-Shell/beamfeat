@@ -10,7 +10,7 @@ import pytest
 from diagnose import cosine, divisor_ratio, refit_without
 from evaluate import measure, read
 from explore_presets import study
-from limits import CROSSED, contrasts
+from limits import CROSSED, contrasts, interactions
 from panels import HERE, LAWS, data, jobs, pool_id
 from report_presets import bootstrap, wilson
 from search_space import settings
@@ -127,6 +127,9 @@ def test_crossed_contrasts_hold_one_limit_fixed():
     assert len(diffs) == 5
     assert diffs["cap_only", "compact"] == pytest.approx(-0.3)
     assert diffs["width_only", "compact"] == pytest.approx(-0.4)
+    effect = next(interactions(rows))
+    assert effect["mean"] == pytest.approx(-0.2)
+    assert effect["low"] is effect["high"] is None
     rows[-1]["allocation"] = "b"
     with pytest.raises(AssertionError):
         list(contrasts(rows))

@@ -10,7 +10,7 @@ from multiprocessing import get_context
 import numpy as np
 from evaluate import FRAMES, OUT, pack, path, read, run
 from panels import jobs, real_data
-from report_presets import contrast, save
+from report_presets import bootstrap, bounds, contrast, save
 from select_presets import paired
 
 # With max_features=None the search uses the width as its final cap.
@@ -63,6 +63,35 @@ def contrasts(rows):
             )
 
 
+def interactions(rows):
+    """Compare the effect of halving width at each of the two fixed caps."""
+    cells = defaultdict(dict)
+    for r, _ in paired(rows, "default"):
+        cells[r["pool"], r["split"]][r["id"]] = r
+    groups = defaultdict(list)
+    for cell in cells.values():
+        ref = cell["default"]
+        low = cell["compact"]["r2"] - cell["cap_only"]["r2"]
+        high = cell["width_only"]["r2"] - ref["r2"]
+        for family in ("all", ref["family"]):
+            groups[ref["panel"], family].append((ref, low - high))
+    for (panel, family), observations in groups.items():
+        reference, effects = zip(*observations)
+        index = bootstrap(reference)
+        values = np.asarray(effects)
+        lo, hi = bounds(values[index].mean(axis=1)) if index is not None else (None, None)
+        yield dict(
+            panel=panel,
+            family=family,
+            splits=len(values),
+            mean=values.mean(),
+            low=lo,
+            high=hi,
+            median=np.median(values),
+            mean_absolute=np.abs(values).mean(),
+        )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, help="fit both crossed cells before reporting")
@@ -71,4 +100,6 @@ if __name__ == "__main__":
     if args.workers:
         fit(args.workers)
     records = [r for r in read("final") if r["id"] in ("default", "compact")]
-    save("limits", contrasts(records + read("limits")))
+    records += read("limits")
+    save("limits", contrasts(records))
+    save("interactions", interactions(records))
