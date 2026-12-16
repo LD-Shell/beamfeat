@@ -27,6 +27,21 @@ class ExponentRange:
     upper_by_input: tuple[tuple[str, float | None], ...]
     overflow_possible: bool | None
 
+    @property
+    def largest_extension(self) -> str | None:
+        """Single input giving the largest increase of the upper enclosure.
+
+        Leave ties, missing ranges and changes requiring joint movement
+        unattributed. This comparison cannot establish causation.
+        """
+        if self.reference_box is None or not self.upper_by_input:
+            return None
+        if any(upper is None for _, upper in self.upper_by_input):
+            return None
+        highest = max(upper for _, upper in self.upper_by_input)
+        winners = [k for k, upper in self.upper_by_input if upper == highest]
+        return winners[0] if highest > self.reference_box[1] and len(winners) == 1 else None
+
 
 @dataclass(frozen=True)
 class TermGrowth:
@@ -37,6 +52,7 @@ class TermGrowth:
     observed: Span | None
     reference_box: Span | None
     bounds: Span | None
+    excursion_sd: float | None
     exponents: tuple[ExponentRange, ...]
     sensitivities: tuple[Sensitivity, ...]
 
@@ -62,9 +78,15 @@ class GrowthReport:
                     line += f"  argument upper bound {e.bounds[1]:.6g}"
                 if e.increase is not None:
                     line += f"  change from training max {e.increase:+.6g}"
+                if e.largest_extension is not None:
+                    line += f"  largest one-input extension {e.largest_extension}"
                 if e.overflow_possible:
                     line += "  possible exponential overflow"
                 lines.append(line)
+        excursions = [(t.excursion_sd, t.feature) for t in self.terms if t.excursion_sd is not None]
+        if excursions and max(excursions)[0] > 0:
+            size, feature = max(excursions)
+            lines.append(f"Largest enclosed term excursion  {feature}  {size:.6g} target SD")
         if self.prediction_bounds is not None:
             lo, hi = self.prediction_bounds
             lines.append(f"Prediction enclosure before policy  [{lo:.6g}, {hi:.6g}]")
@@ -147,6 +169,13 @@ def _observed(evaluator, term, center, scale, weight):
     return float(contribution.min()), float(contribution.max())
 
 
+def _excursion(observed, span, scale):
+    if observed is None or span is None or not scale:
+        return None
+    gap = max(np.longdouble(observed[0]) - span[0], np.longdouble(span[1]) - observed[1], 0.0)
+    return float(gap / scale)
+
+
 def growth_report(model, names, X, evaluator, checker):
     data = {} if X is None else dict(zip(names, X.T, strict=True))
     box = {} if checker is None else checker.box
@@ -172,13 +201,15 @@ def growth_report(model, names, X, evaluator, checker):
             total = None if span is None or total is None else total + span
             observed = _observed(evaluator, term, center, scale, weight)
             train = _weighted(reference, term, center, scale, weight)
+            bounds = _endpoints(span)
             terms.append(
                 TermGrowth(
                     term.name,
                     _patterns(term),
                     observed,
                     _endpoints(train),
-                    _endpoints(span),
+                    bounds,
+                    _excursion(observed, bounds, target_scale),
                     tuple(exponents[e] for e in _exponentials([term])),
                     sensitivities([term], [weights[-1]], data, reference_box, box, target_scale),
                 )
