@@ -42,7 +42,6 @@ from beamfeat._base import (
     NoDiscoveriesError,
     NoDiscoveriesWarning,
     _BeamFeatBase,
-    _Rows,
 )
 from beamfeat._compat import logistic_regression
 from beamfeat._complexity import term_cost
@@ -60,13 +59,11 @@ from beamfeat.domain import DomainReport, _report, _stats
 from beamfeat.extrapolation import (
     ExtrapolationPolicy,
     ExtrapolationReport,
-    GrowthPenalty,
     _apply_policy,
     _is_default_policy,
     _policy,
     _row_report,
     _training_maxima,
-    _validate_penalty,
 )
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
@@ -91,17 +88,6 @@ logger = logging.getLogger(__name__)
 
 
 _UNSET = object()
-
-# Width, forward R² cost per node and beam score cost per node.
-_REGRESSION_PRESETS = {
-    "default": (50, 0.0, 0.0),
-    "compact": (25, 0.0, 0.0),
-    "minimal": (50, 0.0003, 0.005),
-}
-
-
-def _override(value, fallback):
-    return fallback if isinstance(value, str) and value == "auto" else value
 
 
 def _preserve_fit_on_error(fit):
@@ -616,54 +602,28 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     available via :meth:`equation`.
 
     Args:
-        preset: ``"default"`` uses a beam width of 50 and no node costs.
-            ``"compact"`` narrows the beam to 25. ``"minimal"`` uses width 50
-            and charges 0.0003 per forward node and 0.005 per beam node.
-            The two shorter presets are experimental. They can change the
-            screened set and do not guarantee a smaller equation. Numeric
-            settings override the corresponding preset values, including zero
-            costs. No preset reserves extra validation rows.
-        beam_width: Expressions retained at each depth. ``"auto"`` uses
-            the preset width.
         alpha: Ridge regularisation strength for the downstream model. The
             default ``"auto"`` selects the strength by efficient leave-one-out
             cross-validation over a logarithmic grid, which stays stable when
             many correlated features are selected from few rows. A fixed
             strength must be finite and non-negative.
-        equation_selection: Optional validation on training rows held out
-            before search. ``"path"`` compares the nonempty prefixes through
-            the usual forward stop. ``"backward"`` also considers deleting
-            individual terms with a fresh coefficient fit after each deletion.
-        validation_fraction: Fraction reserved for equation selection. If
-            fewer than ten rows would remain in a required split, use the
-            ordinary pipeline on all training rows.
-        equation_tolerance: Maximum validation R² loss from the best trial
-            when choosing the smallest equation.
         node_penalty: Cost in R² per node added in the forward step,
             including each coefficient, multiplication and addition.
+            Requires a selector and forward parsimony when positive.
         beam_penalty: Association score cost per expression node during
-            beam admission. Both costs use the preset when set to ``"auto"``.
+            beam admission.
         extrapolation: Default ``"warn"`` preserves the raw equation. Use
             ``"raise"`` to reject a flagged batch or ``"mask"`` to return NaN
             on flagged rows. An :class:`~beamfeat.ExtrapolationPolicy`
             supplies explicit limits, including physical bounds for clipping.
             Applies only during prediction and scoring.
-        growth_penalty: An experimental :class:`~beamfeat.GrowthPenalty`
-            for forward selection among screened terms. Disabled by default.
-            An interval cost requires continuous operating bounds fixed before
-            the fit and the display extra. It cannot guarantee safe predictions.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
     Attributes:
-        beam_width_: Beam width used by the fitted regressor.
-        node_penalty_: Forward cost used in this fit.
-        beam_penalty_: Beam cost used in this fit.
         target_scale_: Population standard deviation of the fitted response.
         exponent_maxima_: Signed training maximum per distinct exponential,
             in first occurrence order. No reference rows are retained.
-        growth_penalties_: Costs, structural flags and interval fractions
-            for eligible terms if a growth penalty ran, otherwise empty.
         features_: Selected expressions.
         feature_formulas_: Their formula strings.
         model_: The fitted downstream linear model, ``None`` when no feature
@@ -677,11 +637,6 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             the target when no feature was kept.
         equation_nodes_: Nodes in the full unsimplified arithmetic tree,
             counting the intercept, weighted terms and binary additions.
-        validation_indices_: Positions reserved for equation selection.
-            Empty when disabled or the training sample was too small.
-        equation_validation_: Trial scores, equation node counts and
-            zero-based positions in the forward order, or ``None`` when
-            validation did not run. Re-testing can change the final subset.
         alpha_: The ridge penalty used, chosen by cross-validation when
             ``alpha="auto"``; ``None`` when no feature was kept.
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about;
@@ -696,17 +651,17 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     """
 
     _problem_type = "regression"
-    # Models serialized before presets had explicit numeric settings.
-    preset = "default"
+    # Models serialized before 0.10.0 lack these parameters.
+    node_penalty = 0.0
+    beam_penalty = 0.0
     extrapolation = "warn"
-    growth_penalty = None
 
     def __init__(
         self,
         scorer: str | Scorer = "correlation",
         selector: str | Selector | None = "permutation",
         max_depth: int = 2,
-        beam_width: int | Literal["auto"] = "auto",
+        beam_width: int = 50,
         max_features: int | None = None,
         target_fdr: float = 0.1,
         alpha: float | str = "auto",
@@ -734,14 +689,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
         categorical_columns: Sequence[int | str] | None = None,
-        equation_selection: str | None = None,
-        validation_fraction: float = 0.2,
-        equation_tolerance: float = 0.005,
-        node_penalty: float | Literal["auto"] = "auto",
-        beam_penalty: float | Literal["auto"] = "auto",
-        preset: Literal["default", "compact", "minimal"] = "default",
+        node_penalty: float = 0.0,
+        beam_penalty: float = 0.0,
         extrapolation: Literal["warn", "raise", "mask"] | ExtrapolationPolicy = "warn",
-        growth_penalty: GrowthPenalty | None = None,
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -776,85 +726,31 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             categorical_columns=categorical_columns,
         )
         self.alpha = alpha
-        self.equation_selection = equation_selection
-        self.validation_fraction = validation_fraction
-        self.equation_tolerance = equation_tolerance
         self.node_penalty = node_penalty
         self.beam_penalty = beam_penalty
-        self.preset = preset
         self.extrapolation = extrapolation
-        self.growth_penalty = growth_penalty
 
-    def _validate_complexity(self) -> tuple[int, float, float]:
-        if not isinstance(self.preset, str) or self.preset not in _REGRESSION_PRESETS:
-            raise ValueError("preset must be 'default', 'compact' or 'minimal'")
-        width, node, beam = _REGRESSION_PRESETS[self.preset]
-        width = _override(self.beam_width, width)
-        node = _override(self.node_penalty, node)
-        beam = _override(self.beam_penalty, beam)
-        if isinstance(width, bool) or not isinstance(width, numbers.Integral) or width < 1:
-            raise ValueError("beam_width must be a positive integer or 'auto'")
-        if self.equation_selection not in (None, "path", "backward"):
-            raise ValueError("equation_selection must be None, 'path' or 'backward'")
-        for name, value in (
-            ("equation_tolerance", self.equation_tolerance),
-            ("node_penalty", node),
-            ("beam_penalty", beam),
-        ):
+    def _validate_penalties(self) -> None:
+        for name in ("node_penalty", "beam_penalty"):
+            value = getattr(self, name)
             if not _finite_strength(value) or value < 0:
                 raise ValueError(f"{name} must be finite and non-negative")
-        if not _finite_strength(self.validation_fraction) or not 0 < self.validation_fraction < 1:
-            raise ValueError("validation_fraction must be strictly between 0 and 1")
-        if self.equation_selection or node:
-            if self.selector is None or self.parsimony != "forward":
-                raise ValueError("equation selection and node_penalty require a selector and forward parsimony")
-        if self.equation_selection and self.selection_holdout is None:
-            raise ValueError("equation_selection requires selection_holdout")
-        return int(width), node, beam
-
-    def _split_rows(self, n_samples: int) -> _Rows:
-        self.equation_validation_ = None
-        self.validation_indices_ = np.empty(0, dtype=int)
-        if self.equation_selection is None:
-            return super()._split_rows(n_samples)
-        count = round(n_samples * self.validation_fraction)
-        n_fit = n_samples - count
-        n_screen = round(n_fit * self.selection_holdout)
-        # Do not weaken or displace a requested independent screen or re-test.
-        feasible = min(count, n_fit - n_screen, n_screen) >= 10
-        if self.parsimony_holdout is not None:
-            n_certify = round(n_screen * self.parsimony_holdout)
-            feasible = feasible and min(n_certify, n_screen - n_certify) >= 10
-        if not feasible:
-            return super()._split_rows(n_samples)
-        seed = np.random.SeedSequence(self.random_state).spawn(3)[2]
-        order = np.random.default_rng(seed).permutation(n_samples)
-        self.validation_indices_ = np.sort(order[:count])
-        train = np.sort(order[count:])
-        rows = super()._split_rows(n_fit)
-        self._holdout_rows_ = train[rows.selection]
-        self._certify_rows_ = train[rows.certify] if rows.use_certify else None
-        return rows._replace(
-            search=train[rows.search],
-            selection=self._holdout_rows_,
-            certify=train[rows.certify],
-            validation=self.validation_indices_,
-        )
+        if self.node_penalty and (self.selector is None or self.parsimony != "forward"):
+            raise ValueError("node_penalty requires a selector and forward parsimony")
 
     @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream model."""
         from sklearn.linear_model import Ridge, RidgeCV
         from sklearn.preprocessing import StandardScaler
-        self.beam_width_, self.node_penalty_, self.beam_penalty_ = self._validate_complexity()
+
+        self._validate_penalties()
         auto = isinstance(self.alpha, str) and self.alpha == "auto"
         if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
             raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=True)
         names = self._input_names(X, X.shape[1])
         _policy(self.extrapolation, names)
-        _validate_penalty(self.growth_penalty, names, self.selector, self.parsimony)
-        self.growth_penalties_ = []
         target = np.asarray(y, dtype=np.float64)
         matrix = self._run_pipeline(X, target, names)
         self.target_scale_ = _stats(target)[1]

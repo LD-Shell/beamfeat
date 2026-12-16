@@ -16,14 +16,12 @@ from beamfeat import (
     ExtrapolationPolicy,
     ExtrapolationReport,
     ExtrapolationWarning,
-    GrowthPenalty,
     combine,
     leaf,
     transform,
 )
-from beamfeat._interval import Domain
 from beamfeat._sensitivity import _gradient
-from beamfeat.extrapolation import _growth_costs, _patterns
+from beamfeat.extrapolation import _patterns
 
 a, b = leaf("x0"), leaf("x1")
 ratio = combine("div", a, b)
@@ -376,7 +374,7 @@ def test_explicit_output_clipping_and_empty_predictor():
 def test_model_saved_before_new_options():
     m, X, _ = fixed(growth)
     raw = m.predict(X)
-    for key in ("exponent_maxima_", "target_scale_", "extrapolation", "growth_penalty", "growth_penalties_"):
+    for key in ("exponent_maxima_", "target_scale_", "extrapolation", "node_penalty", "beam_penalty"):
         del vars(m)[key]
     saved = pickle.loads(pickle.dumps(m))
     np.testing.assert_array_equal(saved.predict(X), raw)
@@ -412,60 +410,6 @@ def test_invalid_configurations_restore_previous_fit(option):
     np.testing.assert_array_equal(m.predict(X), expected)
 
 
-@pytest.mark.parametrize(
-    "option",
-    [
-        0.25,
-        GrowthPenalty(-0.1),
-        GrowthPenalty(interval=np.inf),
-        GrowthPenalty(interval=0.2, bounds={"x0": (0, 1)}),
-        GrowthPenalty(bounds={"x0": (0, 1)}),
-        GrowthPenalty(composition=1.0e308, interval=1.0e308),
-    ],
-)
-def test_growth_config_validation(option):
-    with pytest.raises(ValueError):
-        BeamFeatRegressor(growth_penalty=option).fit(np.eye(3), np.arange(3))
-
-
-def test_cost_uses_only_eligible_terms_and_unresolved_is_not_a_violation():
-    X = np.arange(1, 11, dtype=float)
-    nodes = [a, ratio, transform("reciprocal", transform("sign", a)), growth]
-    Z = np.tile(X[:, None], (1, 4))
-    costs, info = _growth_costs(
-        GrowthPenalty(0.002, 0.003, {"x0": (1, 10), "x1": (-1, 1)}), nodes, [0, 1, 2], Z
-    )
-    np.testing.assert_allclose(costs, [0, 0.003, 0, 0])
-    assert info[2]["interval_fraction"] is None
-    assert Domain({"x0": (1, 2)}).enclose(b) == ("possible", None)
-    with pytest.raises(ValueError, match="selector"):
-        BeamFeatRegressor(selector=None, growth_penalty=GrowthPenalty(0.1)).fit(Z, X)
-
-
-def test_penalty_uses_neither_validation_nor_certification_rows():
-    X = np.random.default_rng(812).uniform(0.5, 1.5, (520, 2))
-    y = np.exp(0.5 * X[:, 0] / X[:, 1])
-    box = dict(x0=(0.1, 2.0), x1=(0.01, 2.0))
-    cfg = GrowthPenalty(0.002, 0.003, box)
-    proto = BeamFeatRegressor(
-        max_depth=2, parsimony_holdout=0.4, equation_selection="backward", random_state=5
-    )
-    ctrl = clone(proto).fit(X, y)
-    m = clone(proto).set_params(growth_penalty=cfg).fit(X, y)
-    assert m.growth_penalties_ and any(r["cost"] > 0 for r in m.growth_penalties_)
-    assert all(m.selection_report_[s["index"]]["screened"] for s in m.growth_penalties_)
-    np.testing.assert_array_equal(ctrl.selection_result_.p_values, m.selection_result_.p_values)
-    altered = X.copy()
-    rows = np.concatenate([m.validation_indices_, m._certify_rows_])
-    altered[rows] *= 1.02
-    other = clone(m).fit(altered, y)
-    assert other.growth_penalties_ == m.growth_penalties_
-    np.testing.assert_array_equal(other.selection_result_.p_values, m.selection_result_.p_values)
-    assert not np.intersect1d(m.validation_indices_, m._certify_rows_).size
-    assert all(not r["kept"] or r["screened"] for r in m.selection_report_)
-    np.testing.assert_array_equal(pickle.loads(pickle.dumps(m)).predict(X), m.predict(X))
-
-
 def test_named_contract_pipeline_and_serialization():
     pd = pytest.importorskip("pandas")
     frame = pd.DataFrame(np.random.default_rng(9).uniform(0.1, 2.0, (100, 2)), columns=["mass", "volume"])
@@ -478,7 +422,11 @@ def test_named_contract_pipeline_and_serialization():
     assert clone(m).get_params() == m.get_params()
     assert pickle.loads(pickle.dumps(m)).extrapolation == cfg
     pipe = make_pipeline(StandardScaler(), BeamFeatRegressor(max_depth=1))
-    cv = GridSearchCV(pipe, {"beamfeatregressor__growth_penalty": [None, GrowthPenalty(0.001)]}, cv=2)
+    cv = GridSearchCV(
+        pipe,
+        {"beamfeatregressor__extrapolation": ["warn", ExtrapolationPolicy("clip", output_bounds=(0.0, 5.0))]},
+        cv=2,
+    )
     cv.fit(frame, frame.mass)
     assert cv.predict(frame).shape == (len(frame),)
 

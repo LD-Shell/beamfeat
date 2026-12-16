@@ -15,7 +15,7 @@ from beamfeat._prediction import _evaluate_by_row, _regression_output
 from beamfeat.domain import _TRIG, _bounds
 from beamfeat.expression import Evaluator
 
-__all__ = ["ExtrapolationPolicy", "ExtrapolationReport", "GrowthPenalty"]
+__all__ = ["ExtrapolationPolicy", "ExtrapolationReport"]
 
 Bounds = Mapping[str, tuple[float, float]]
 
@@ -42,25 +42,6 @@ class ExtrapolationPolicy:
     input_bounds: Bounds | None = None
     output_bounds: tuple[float, float] | None = None
     max_exponent_shift: float | None = None
-
-
-@dataclass(frozen=True)
-class GrowthPenalty:
-    """Experimental R² costs for the forward step on screened terms.
-
-    Args:
-        composition: Cost per term containing a nested exponential of a
-            ratio, inverse power or trigonometric function, or a divisor
-            containing a trigonometric function.
-        interval: Maximum cost for an excursion on the supplied input box.
-            Requires the display extra and bounds for all candidate inputs.
-        bounds: Continuous operating ranges known before fitting. Never
-            infer these from validation or test rows.
-    """
-
-    composition: float = 0.0
-    interval: float = 0.0
-    bounds: Bounds | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -140,27 +121,6 @@ def _is_default_policy(policy: ExtrapolationPolicy) -> bool:
     )
 
 
-def _validate_penalty(value, names, selector, parsimony):
-    if value is None:
-        return
-    if not isinstance(value, GrowthPenalty):
-        raise ValueError("growth_penalty must be a GrowthPenalty or None")
-    _nonnegative("composition", value.composition)
-    _nonnegative("interval", value.interval)
-    if not math.isfinite(value.composition + value.interval):
-        raise ValueError("combined growth penalty must be finite")
-    if (value.composition or value.interval) and (selector is None or parsimony != "forward"):
-        raise ValueError("growth_penalty requires a selector and forward parsimony")
-    if value.interval:
-        from beamfeat._interval import Domain
-
-        if set(_bounds(value.bounds, names)) != set(names):
-            raise ValueError("interval penalty requires bounds for all inputs")
-        Domain(value.bounds)
-    elif value.bounds is not None:
-        raise ValueError("growth_penalty bounds require a positive interval cost")
-
-
 def _walk(node):
     yield node
     for child in node.children:
@@ -183,40 +143,6 @@ def _patterns(term):
         if _divides(part) and any(child.op in _TRIG for child in _walk(part.children[-1])):
             flags.append("trigonometric divisor")
     return tuple(dict.fromkeys(flags))
-
-
-def _interval_fraction(domain, term, observed):
-    status, span = domain.enclose(term)
-    if status == "violation":
-        return 1.0
-    if span is None:
-        return None
-    lo, hi = float(np.min(observed)), float(np.max(observed))
-    gap = max(0.0, lo - float(span.a), float(span.b) - hi)
-    if gap == 0:
-        return 0.0
-    if not math.isfinite(gap):
-        return 1.0
-    return 1.0 / (1.0 + (hi - lo) / gap)
-
-
-def _growth_costs(config, nodes, eligible, matrix):
-    domain = None
-    if config.interval:
-        from beamfeat._interval import Domain
-
-        domain = Domain(config.bounds)
-    costs = np.zeros(len(nodes))
-    details = []
-    for j in eligible:
-        term = nodes[j]
-        patterns = _patterns(term)
-        fraction = _interval_fraction(domain, term, matrix[:, j]) if domain else None
-        costs[j] = (config.composition if patterns else 0.0) + config.interval * (fraction or 0.0)
-        details.append(
-            dict(index=j, term=term.name, patterns=patterns, interval_fraction=fraction, cost=costs[j])
-        )
-    return costs, details
 
 
 def _exponentials(terms):

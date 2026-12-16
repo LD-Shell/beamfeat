@@ -361,7 +361,7 @@ class _EquationsMixin:
         remedy = (
             f"; parsimony=None prints all {screened - dropped}" if self.parsimony is not None else ""
         )
-        if getattr(self, "equation_selection", None) or self._penalized_forward():
+        if self._penalized_forward():
             remedy = f"; equations() lists all {screened - dropped}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
@@ -480,16 +480,14 @@ class _EquationsMixin:
         return "\n".join(lines)
 
     def _penalized_forward(self) -> bool:
-        """Read the fitted cost, including models saved before presets."""
-        return bool(getattr(self, "node_penalty_", getattr(self, "node_penalty", 0.0)))
+        """Whether forward selection applied a node cost."""
+        return bool(getattr(self, "node_penalty", 0.0))
 
     def _path_model_note(self) -> str:
         """Footer line of :meth:`equations` saying which line is the model."""
         returned = "fitted model" if hasattr(self, "equation") else "returned features"
         marked = [record["n_terms"] for record in self.equations_ if record["model"]]
         retested = self.certification_result_ is not None
-        if not marked and not retested and getattr(self, "equation_validation_", None):
-            return f"The {returned} is a subset chosen by backward elimination on validation rows."
         if not marked:
             reason = (
                 "its terms were re-tested on held-back rows (parsimony_holdout)"
@@ -503,8 +501,6 @@ class _EquationsMixin:
             how = "the forward subset, as re-tested on held-back rows"
         elif retested:
             how = "the re-test on held-back rows rejected no null, so the screened set is kept"
-        elif getattr(self, "equation_validation_", None):
-            how = "chosen on validation rows"
         elif self._penalized_forward():
             how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):

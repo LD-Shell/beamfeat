@@ -12,13 +12,13 @@ import logging
 import numbers
 import warnings
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_is_fitted
 
-from beamfeat._complexity import term_cost, validate_path
+from beamfeat._complexity import term_cost
 from beamfeat._forward import alpha_stop, forward_path
 from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regression_output
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
@@ -118,7 +118,17 @@ class _Rows(NamedTuple):
     use_holdout: bool
     use_certify: bool
     fell_back_to_screened: bool
-    validation: np.ndarray | None = None
+
+
+def _is_positive_int(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, numbers.Integral) and value >= 1
+
+
+def _check_unit_interval(name: str, value: Any, label: str = "fraction") -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, numbers.Real) or not 0.0 < float(value) < 1.0:
+        raise ValueError(f"{name} must be None or a {label} strictly between 0 and 1, got {value!r}")
 
 
 def _check_angle_entries(angle_columns: Any, setting: str = "angle_columns") -> None:
@@ -149,7 +159,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         scorer: str | Scorer = "correlation",
         selector: str | Selector | None = "permutation",
         max_depth: int = 2,
-        beam_width: int | Literal["auto"] = 50,
+        beam_width: int = 50,
         max_features: int | None = None,
         target_fdr: float = 0.1,
         unary_ops: tuple[str, ...] = DEFAULT_UNARY,
@@ -292,16 +302,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         than fail, which removes the guarantee the split exists for; an
         unrecognised ``on_no_discoveries`` fell through to the default.
         """
+        if not _is_positive_int(self.beam_width):
+            raise ValueError(f"beam_width must be a positive integer, got {self.beam_width!r}")
         if self.on_no_discoveries not in ("empty", "fallback", "raise"):
             raise ValueError(
                 "on_no_discoveries must be 'empty', 'fallback' or 'raise', "
                 f"got {self.on_no_discoveries!r}"
             )
-        if self.max_search_rows is not None and (
-            isinstance(self.max_search_rows, bool)
-            or not isinstance(self.max_search_rows, numbers.Integral)
-            or self.max_search_rows < 1
-        ):
+        if self.max_search_rows is not None and not _is_positive_int(self.max_search_rows):
             raise ValueError(
                 f"max_search_rows must be None or a positive integer, got {self.max_search_rows!r}"
             )
@@ -309,33 +317,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             raise ValueError(
                 f"magnitude_slots must be 'auto' or a non-negative integer, got {self.magnitude_slots!r}"
             )
-        for name in ("selection_holdout", "parsimony_holdout"):
-            value = getattr(self, name)
-            if value is None:
-                continue
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, numbers.Real)
-                or not 0.0 < float(value) < 1.0
-            ):
-                raise ValueError(
-                    f"{name} must be None or a fraction strictly between 0 and 1, got {value!r}"
-                )
+        _check_unit_interval("selection_holdout", self.selection_holdout)
+        _check_unit_interval("parsimony_holdout", self.parsimony_holdout)
         if self.selection_correction not in ("bh", "by"):
             raise ValueError(
                 f"selection_correction must be 'bh' or 'by', got {self.selection_correction!r}"
             )
         if self.parsimony not in ("forward", None):
             raise ValueError(f"parsimony must be 'forward' or None, got {self.parsimony!r}")
-        if self.parsimony_alpha is not None and (
-            isinstance(self.parsimony_alpha, bool)
-            or not isinstance(self.parsimony_alpha, numbers.Real)
-            or not 0.0 < float(self.parsimony_alpha) < 1.0
-        ):
-            raise ValueError(
-                "parsimony_alpha must be None or a level strictly between 0 and 1, "
-                f"got {self.parsimony_alpha!r}"
-            )
+        _check_unit_interval("parsimony_alpha", self.parsimony_alpha, label="level")
         if not isinstance(self.certify_test, str) or self.certify_test not in ("marginal", "conditional"):
             raise ValueError(
                 f"certify_test must be 'marginal' or 'conditional', got {self.certify_test!r}"
@@ -972,7 +962,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             scorer=self.scorer,
             problem_type=self._problem_type,
             max_depth=self.max_depth,
-            beam_width=getattr(self, "beam_width_", self.beam_width),
+            beam_width=int(self.beam_width),
             max_features=self.max_features,
             unary_ops=tuple(self.unary_ops),
             binary_ops=tuple(self.binary_ops),
@@ -985,7 +975,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             fitted_ops=self.fitted_ops,
             magnitude_slots=self._magnitude_slots(),
             residual_slots=self.residual_slots,
-            beam_penalty=getattr(self, "beam_penalty_", 0.0),
+            beam_penalty=float(getattr(self, "beam_penalty", 0.0)),
             angle_columns=self._angle_names(feature_names),
             categorical_columns=self._angle_names(feature_names, "categorical_columns"),
         )
@@ -1169,32 +1159,16 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
-        penalty = getattr(self, "node_penalty_", 0.0)
+        penalty = float(getattr(self, "node_penalty", 0.0))
         penalties = penalty * np.array([term_cost(n) for n in candidate_nodes]) if penalty else None
-        config = getattr(self, "growth_penalty", None)
-        if config is not None and (config.composition or config.interval):
-            from beamfeat.extrapolation import _growth_costs
-
-            extra, self.growth_penalties_ = _growth_costs(config, candidate_nodes, eligible, matrix)
-            if extra.any():
-                penalties = extra if penalties is None else penalties + extra
         forward_path = self._forward_path(matrix, selection_target, eligible, penalties)
         keep_order = self._parsimonious_subset(
             matrix, selection_target, eligible, forward_path
         )
-        if rows.validation is not None:
-            order = forward_path[0][:forward_path[2]]
-            self.equation_validation_ = validate_path(
-                X, y, rows, feature_names, units, candidate_nodes, order,
-                selection=self.equation_selection, alpha=self.alpha, tolerance=self.equation_tolerance,
-            )
-            if self.equation_validation_ is not None:
-                keep_order = sorted(order[i] for i in self.equation_validation_["choice"]["positions"])
         if (
             self.parsimony is not None
             and self.parsimony_alpha is None
             and not rows.use_certify
-            and rows.validation is None
             and penalties is None
         ):
             self._alpha_stop_ = alpha_stop(
@@ -1323,10 +1297,6 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if forward_path is not None:
             self.equations_ = _equation_list(candidate_nodes, forward_path, kept_nodes)
             self._forward_stop_ = forward_path[2]
-            validation = getattr(self, "equation_validation_", None)
-            if validation is not None:
-                for record, trial in zip(self.equations_, validation["prefixes"]):
-                    record["validation_r2"] = trial["r2"]
         # |S|/|S'| for the set actually returned, so it is measured after the
         # parsimony re-test or its fallback rather than on the forward subset.
         # A set the re-test certified is its own S.

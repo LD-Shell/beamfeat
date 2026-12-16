@@ -44,11 +44,11 @@ def test_contract_and_optional_dependency(monkeypatch):
         model.sympy_equation()
 
 
-@pytest.mark.parametrize("selection", [None, "path", "backward"])
-def test_whole_model_export_is_read_only(selection):
+@pytest.mark.parametrize("node_penalty", [0.0, 0.0003])
+def test_whole_model_export_is_read_only(node_penalty):
     X = np.random.default_rng(77).uniform(1, 2, (300, 4))
     a, b, c, d = X.T
-    model = BeamFeatRegressor(equation_selection=selection, beam_width=12, random_state=39)
+    model = BeamFeatRegressor(node_penalty=node_penalty, beam_width=12, random_state=39)
     model.fit(X, a * b / c + 0.3 * d**2)
     before = model.predict(X)
     recorded = model.equation(), model.equation_nodes_, model.fdr_scope_, model.formulas()
