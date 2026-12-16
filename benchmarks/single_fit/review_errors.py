@@ -45,7 +45,9 @@ def inspect(r):
     key, rep = r["dataset"], r["seed"]
     X, y, _ = sweep.DATA[key]
     tr, te = sweep.PARTS[key, rep][-1]
-    return trace(r, X, y, tr, te)
+    result = trace(r, X, y, tr, te)
+    result["dataset"] = key.removeprefix(r["study"] + "_")
+    return result
 
 
 def trace(r, X, y, tr, te):
