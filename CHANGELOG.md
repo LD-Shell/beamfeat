@@ -7,6 +7,10 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+- `BeamFeatRegressor` adds experimental `compact` and `minimal` presets.
+  The default fit is unchanged. On 576 synthetic splits, `minimal`
+  reduced median size from 82 to 34 nodes at a mean R² loss of 0.0036.
+  On 40 real splits the loss was 0.033 (`benchmarks/presets/`).
 - `sympy_equation()` exports the entire fitted regression equation.
   With `simplify=True`, factoring shortened 987 of 3,030 equations
   without changing predictions (`benchmarks/symbolic_simplification/`).

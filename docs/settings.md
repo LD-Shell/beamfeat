@@ -16,11 +16,20 @@ chosen setting once on separate test rows.
 | `"compact"` | 25 | 0 | 0 |
 | `"minimal"` | 50 | 0.0003 | 0.005 |
 
-`compact` considers fewer candidates at each depth. `minimal` charges
-for expression size during search and for the extra equation nodes
-in a forward step. Both are experimental. They can lose accuracy and
-occasionally produce larger equations. Neither reserves extra rows,
-runs a tuning loop or imposes a term limit.
+`compact` considers fewer candidates at each depth. Unless you set
+`max_features`, it also halves the number ranked by score before
+screening. `minimal` charges for expression size during search and for
+the extra equation nodes in a forward step. Both are experimental.
+Neither reserves extra rows, runs a tuning loop or imposes a term limit.
+
+On 576 held-out synthetic splits, `minimal` reduced median size from
+82 to 34 nodes, with a mean R² loss of 0.0036. On 40 splits of eight
+real datasets it reduced median size from 76 to 35 nodes, with a mean
+loss of 0.033. On one topography split, R² fell by 1.94. Omitting
+that split reverses the sign of the mean change.
+`compact` used less CPU time, but produced larger equations than the
+default on 11 of the 40 real splits. See `benchmarks/presets/` for
+the individual comparisons.
 
 ```python
 from beamfeat import BeamFeatRegressor
