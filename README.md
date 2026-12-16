@@ -109,17 +109,32 @@ model = BeamFeatRegressor().fit(X, y)
 
 model.formulas()        # ['((x0 / x2) * x1)', ...]
 model.equation()        # 'y = 0.9847*((x0 / x2) * x1) + ...'
-model.fdr_controlled_   # True: the features carry the stated FDR guarantee
+model.fdr_scope_        # which set the screening guarantee covers
 model.predict(X_new)
 ```
 
-## Three settings
+## Regression presets
 
 ```python
-BeamFeatRegressor()                        # the equation that predicts best
-BeamFeatRegressor(parsimony_alpha=0.05)    # a short equation, to read or report
-BeamFeatRegressor(input_test=True)         # every column inside each formula tested
+BeamFeatRegressor()                       # same as preset="default"
+BeamFeatRegressor(preset="compact")       # try a shorter equation
+BeamFeatRegressor(preset="minimal")       # put more weight on simplicity
 ```
+
+Start with the default for prediction. The two shorter presets are
+experimental. They can lose accuracy and do not impose a term limit.
+Compare them on training folds before scoring your test set. Explicit
+settings such as `beam_width=100` override the preset. Each fit runs
+once, with no search over presets.
+
+For a shorter display of an existing fit, use
+`model.sympy_equation(simplify=True)` with the `display` extra.
+This leaves predictions unchanged.
+
+### Other ways to choose terms
+
+Use `parsimony_alpha=0.05` to test the gain at each forward step,
+or `input_test=True` to test each column in a formula.
 
 On noisy data the default's equation can carry extra terms. On `y = x0/x1`
 among ten unrelated columns, with noise as large as the signal, it printed a
@@ -195,8 +210,8 @@ gives each procedure's assumptions and what was measured.
 - [Build your script](https://ld-shell.github.io/beamfeat/build-your-script/):
   choose your task, your data and what you want out, and copy a script that
   does it.
-- [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/): the
-  default, a short equation, or every column tested.
+- [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/)
+  covers regression presets, stopping rules and column tests.
 - [User guide](https://ld-shell.github.io/beamfeat/guide/): reading a fit,
   the printed equation, the search options, data and prediction, and
   screening another tool's equation.

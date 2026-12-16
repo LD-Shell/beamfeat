@@ -1,13 +1,57 @@
 ---
-description: "Choose between beamfeat's default, a short equation (parsimony_alpha) and every column tested (input_test), and when to use the options for tall data, switches, weak terms and angles: what each prints, what it costs, what was measured."
+description: "Choose a regression preset and learn when to use forward stopping rules, column tests and advanced search settings."
 ---
 
 # Choosing a setting
 
-Every fit runs the same search and the same screen, and the screen's FDR
-guarantee covers the same certified set whatever the setting. What changes is
-which certified formulas the printed equation uses. The default and these
-options cover what most fits need:
+## Regression presets
+
+Start with `BeamFeatRegressor()` for prediction. If you need a shorter
+equation, compare the presets on the same training folds. Score the
+chosen setting once on separate test rows.
+
+| Preset | Beam width | Forward cost per node | Beam cost per node |
+| :-- | --: | --: | --: |
+| `"default"` | 50 | 0 | 0 |
+| `"compact"` | 25 | 0 | 0 |
+| `"minimal"` | 50 | 0.0003 | 0.005 |
+
+`compact` considers fewer candidates at each depth. `minimal` charges
+for expression size during search and for the extra equation nodes
+in a forward step. Both are experimental. They can lose accuracy and
+occasionally produce larger equations. Neither reserves extra rows,
+runs a tuning loop or imposes a term limit.
+
+```python
+from beamfeat import BeamFeatRegressor
+
+model = BeamFeatRegressor(preset="minimal", beam_width=100)
+model.fit(X_train, y_train)
+print(model.beam_width_, model.node_penalty_, model.beam_penalty_)
+print(model.equation())
+```
+
+The first line of output is `100 0.0003 0.005`. The constructor stores
+`"auto"` for each of these three parameters you leave unspecified.
+The attributes ending in `_` show the values used by the last fit.
+An explicit number, including a zero penalty, takes precedence. This
+also works with `set_params` and scikit-learn grid searches. Set an
+override back to `"auto"` to follow the preset again. Specifying the
+width on `compact` replaces its only change.
+
+The forward penalty needs `parsimony="forward"` and a selector.
+Set `node_penalty=0` to use just the beam cost with `minimal`.
+All three presets use the same screening procedure. Different search
+results can change which hypotheses it tests. The [FDR guarantee](guarantees.md)
+applies to the screened set under its assumptions. Check `fdr_scope_`
+before interpreting the terms in a shorter equation.
+
+To shorten the display of a fitted equation without changing predictions,
+try `model.sympy_equation(simplify=True)` with the `display` extra.
+
+## Stopping rules and column tests
+
+These options work with the default search or a regression preset.
 
 | you want | write | the printed equation | the cost |
 | :-- | :-- | :-- | :-- |
@@ -16,9 +60,9 @@ options cover what most fits need:
 | every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2 to 7 times the fit time, and some accuracy on real data |
 | every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 2 times the fit time, and a little accuracy on some real data |
 
-The same parameters work on `BeamFeatClassifier` and `BeamFeatTransformer`,
-except `input_test="equation"`, which is for regression, and the options
-combine.
+The stopping rules and column tests also work on `BeamFeatClassifier`
+and `BeamFeatTransformer`, except for `input_test="equation"`.
+Only `BeamFeatRegressor` takes `preset`.
 
 ## The three on one dataset
 
