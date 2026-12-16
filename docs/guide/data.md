@@ -271,9 +271,13 @@ is too large to enclose. Never treat `None` as a finite guarantee.
 
 ## Choosing how to handle extrapolation
 
-`extrapolation="warn"` preserves the equation. To inspect the same
-predictions without applying a policy, use `extrapolation_report(X)`.
-It returns one entry per input row in each of its arrays.
+The default `extrapolation="warn"` keeps every finite value, however
+large. It checks the [range of each fitted feature](#new-rows-beyond-the-training-data).
+It issues one `ExtrapolationWarning` per affected batch, counting a
+row once even if several features cross their thresholds. Undefined
+expressions cause a separate warning and give NaN on the affected rows.
+To locate the rows, inspect `extrapolation_report(X)`. Each array
+follows the input order.
 
 ```python
 from beamfeat import ExtrapolationPolicy
@@ -303,11 +307,44 @@ by more than five. That corresponds to a factor of about 148 in that
 exponential alone. Such growth can be correct. Choose a limit from
 the application. Older saved fits require refitting for this check.
 
-Clipping accepts only explicit output bounds. It never infers physical
-limits from training extrema. An undefined expression remains flagged
-and gives NaN unless raise mode rejects the batch. `score` uses the
-configured predictions and raises if any are missing. The printed and
-symbolic equations describe the raw model before clipping or masking.
+### Counting clipped predictions
+
+Use clipping only when the application supplies physical limits.
+For example, a fraction must lie between zero and one. A linear fit
+on a narrow input range can predict values outside that interval.
+
+```python
+x = np.linspace(0, 1, 128)[:, None]
+fraction = BeamFeatRegressor(max_depth=1, random_state=0).fit(x, 0.25 + 0.5 * x[:, 0])
+fraction.set_params(extrapolation=ExtrapolationPolicy("clip", output_bounds=(0, 1)))
+new = np.array([[-1.0], [0.5], [2.0]])
+audit = fraction.extrapolation_report(new)
+print(fraction.equation())
+print(audit.raw.round(2), fraction.predict(new))
+print(audit.clipped, audit.n_clipped, f"{audit.clipped_fraction:.1%}")
+```
+
+```text
+y = 0.5*x0 + 0.25   (predict() clips finite outputs to [0.0, 1.0])
+[-0.25  0.5   1.25] [0.  0.5 1. ]
+[ True False  True] 2 66.7%
+```
+
+Both outer rows reach exactly one width beyond the training range of
+`x0`. Neither crosses the warning threshold. Both predictions exceed
+the physical limits. Beamfeat never infers those limits from training
+extrema.
+
+`clipped_fraction` divides the number of changed finite predictions by
+all input rows. Values on a bound stay unchanged. Undefined predictions
+stay NaN and count only toward the denominator. Outside clip mode the
+clipping count is zero, even when `outside_output` flags a row.
+
+`score` uses the configured predictions and raises if any are missing.
+Use `audit.raw` to evaluate the fitted equation separately. The text and
+LaTeX displays describe the prediction policy alongside the raw equation.
+`equation(note=False)` and `latex(note=False)` omit the notes.
+`sympy_equation()` always exports the raw expression.
 
 ### Experimental forward costs
 
@@ -408,11 +445,12 @@ does reach zero on new rows, beyond what the training rows show, can still
 make a quotient take any size there; the warning below flags such rows when
 the quotient goes far beyond its training range.
 
-`predict`, `transform` and the probability methods compare each feature on
+By default, `predict`, `transform` and the probability methods compare each feature on
 the new rows with its range on the training rows, kept in `feature_ranges_`,
 and raise `ExtrapolationWarning` when a row takes a feature more than one
 width of that range beyond it, or half a width for a feature that divides by
-an input column:
+an input column. A constant fitted feature has zero range width, so this
+relative check skips it. The remaining features still contribute.
 
 ```python
 import numpy as np

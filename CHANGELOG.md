@@ -9,8 +9,10 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 - Regression domain reports now include signed exponent ranges, weighted
   term enclosures and sampled sensitivities. `extrapolation_report(X)`
-  identifies flagged rows. Regressors can raise, mask, or clip to explicit
-  physical output limits. All 608 unpenalized comparison fits reproduced
+  identifies flagged rows and reports the number and fraction clipped.
+  Regressors can raise, mask, or clip to explicit physical output limits.
+  The text and LaTeX equations show the active clipping bounds.
+  All 608 unpenalized comparison fits reproduced
   the previous predictions. Experimental growth costs reduced median size
   from 29 to 23 nodes but reduced shifted synthetic median R² from 0.412 to
   0.382 when combined. They are disabled by default
