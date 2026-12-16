@@ -431,6 +431,8 @@
     "problem_type": "target_kind"
   },
   "left_out": {
+    "extrapolation": "Generated regressions keep warnings and the fitted equation. Explicit prediction policies depend on the user's operating limits and handling of undefined rows.",
+    "growth_penalty": "Experimental costs for screened regression terms require a separate choice of strength and, for interval costs, continuous operating bounds.",
     "equation_selection": "Experimental regression setting that reserves additional training rows for choosing the printed equation.",
     "equation_tolerance": "Controls the acceptable loss for equation_selection.",
     "validation_fraction": "Controls the number of rows reserved for equation_selection.",

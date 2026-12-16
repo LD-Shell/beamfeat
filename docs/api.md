@@ -28,6 +28,12 @@ building and evaluating expressions directly.
     options:
       filters: public
 
+## Regression extrapolation
+
+::: beamfeat.extrapolation
+    options:
+      filters: public
+
 ## Warnings and errors
 
 ::: beamfeat.NoDiscoveriesWarning

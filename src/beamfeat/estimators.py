@@ -642,6 +642,15 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             including each coefficient, multiplication and addition.
         beam_penalty: Association score cost per expression node during
             beam admission. Both costs use the preset when set to ``"auto"``.
+        extrapolation: Default ``"warn"`` preserves the raw equation. Use
+            ``"raise"`` to reject a flagged batch or ``"mask"`` to return NaN
+            on flagged rows. An :class:`~beamfeat.ExtrapolationPolicy`
+            supplies explicit limits, including physical bounds for clipping.
+            Applies only during prediction and scoring.
+        growth_penalty: An experimental :class:`~beamfeat.GrowthPenalty`
+            for forward selection among screened terms. Disabled by default.
+            An interval cost requires continuous operating bounds fixed before
+            the fit and the display extra. It cannot guarantee safe predictions.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -649,6 +658,11 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         beam_width_: Beam width used by the fitted regressor.
         node_penalty_: Forward cost used in this fit.
         beam_penalty_: Beam cost used in this fit.
+        target_scale_: Population standard deviation of the fitted response.
+        exponent_maxima_: Signed training maximum per distinct exponential,
+            in first occurrence order. No reference rows are retained.
+        growth_penalties_: Costs, structural flags and interval fractions
+            for eligible terms if a growth penalty ran, otherwise empty.
         features_: Selected expressions.
         feature_formulas_: Their formula strings.
         model_: The fitted downstream linear model, ``None`` when no feature
@@ -901,8 +915,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         float64 range give NaN with a warning on the affected rows only.
         If standardization or the linear sum overflows on finite features,
         the affine calculation is retried with exact arithmetic for those
-        rows. Large finite predictions are preserved. :meth:`score` raises
-        on undefined rows.
+        rows. The default preserves large finite predictions. Explicit
+        policies may raise, mask rows or clip finite outputs after evaluating
+        the equation. :meth:`score` rejects masked and undefined rows.
         """
         check_is_fitted(self, ["model_"])
         X = _validate_input(self, X, dtype=np.float64, reset=False)
@@ -943,6 +958,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         style: str = "significant",
     ) -> str:  # noqa: D401
         """Return the fitted model as a readable closed-form equation.
+
+        This represents the raw regression before any prediction policy.
 
         Args:
             precision: Significant figures for the coefficients, or decimal
@@ -999,6 +1016,12 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             reports ``violation`` for a demonstrated violation, ``possible``
             for unresolved or missing bounds and ``clear`` if the checked
             conditions hold throughout the box.
+
+        The report's ``growth`` field separates observed extrema, enclosures
+        and sampled local sensitivities. Bounds apply to the raw regression
+        before the prediction policy. With bounds and reference rows the
+        report also encloses their bounding box. Variables can be dependent,
+        so some combinations in a box may be impossible.
 
         This diagnostic uses the stored expression trees and fitted constants.
         It never changes the fitted model. A small gap is a proximity measure.
