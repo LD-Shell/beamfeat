@@ -174,3 +174,17 @@ def test_no_nomination_from_a_tie_or_recovery_loss():
     for field, value in (("mean_low", 0), ("recovery_delta", -0.011), ("size_ratio", 0.801)):
         failure = [dict(row, **{field: value}) for row in effects]
         assert not decide(details, null, failure)["supported"]
+
+
+def test_affine_audit_proves_changes_of_basis_without_rounding():
+    from recovery_check import relation
+
+    a, b, c = sp.symbols("a b c", real=True)
+    assert relation([1 / (1 + a / b)], (a - b) / (a + b)) == ["1", "-2"]
+    assert relation([a * c, a * c - b**2], b**2 - 4 * a * c) == ["0", "-3", "-1"]
+    assert relation([a * c, a * c - b], b**2 - 4 * a * c) is None
+    assert relation([a, b], a) is None
+    assert relation([a, 2 * a], a) is None
+    assert relation([sp.log(a / b)], (a - b) / (a + b)) is None
+    assert relation([1 / (1 + a / b + sp.Float("1e-14"))], (a - b) / (a + b)) is None
+    assert relation([sp.log(a), sp.sqrt(b)], sp.log(a) + 2 * sp.sqrt(b)) == ["0", "1", "2"]

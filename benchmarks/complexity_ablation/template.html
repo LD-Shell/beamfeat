@@ -76,7 +76,9 @@ function inspect(record,row){
  const [family,label,detail,n,p,fits]=record
  el('rows').querySelectorAll('tr.active').forEach(r=>r.classList.remove('active'));row.classList.add('active')
  el('split').textContent=family+' · '+label;el('detail').textContent=detail
- const t=table('comparison',['Method','R²','Nodes',...(n?['Factored','Terms','Undefined','Recovered']:[])])
+ const audit=Object.values(fits)[0].length>7
+ const t=table('comparison',['Method','R²','Nodes',...(n?['Factored','Terms','Undefined','Structure']:[]),...(audit?['Basis']:[])])
+ if(audit)el('detail').textContent+=' · Basis checks whether different coefficients could reproduce the law. A dash marks fits outside the audit.'
  const a=el('base').value,b=el('arm').value
  el('features').replaceChildren()
  for(const [k,result] of Object.entries(fits)){
@@ -85,6 +87,7 @@ function inspect(record,row){
   if(!n)continue
   for(const v of result.slice(2,5))cell(tr,v)
   cell(tr,result[5]==null?'—':result[5]?'Yes':'No')
+  if(audit)cell(tr,result[7]==null?'—':result[7]?'Yes':'Unproven')
   if(k===a||k===b){
    const d=document.createElement('details'),s=document.createElement('summary'),pre=document.createElement('pre')
    s.textContent=k+' · Selected features';pre.textContent=result[6].join('\n')||'Intercept only'

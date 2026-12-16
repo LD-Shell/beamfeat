@@ -7,12 +7,12 @@ import csv
 import json
 from pathlib import Path
 
-from run_path import ARMS, HERE, PREVIOUS, archive
+from run_path import ARMS, HERE, PREVIOUS, archive, key
 
 FIELDS = ("r2", "nodes", "simplified", "terms", "undefined", "structure", "features")
 
 
-def entry(row):
+def entry(row, proofs):
     label = f"n={row['n']} · p={row['p']} · noise {row['noise']} · pool {row['rep']} · split {row['split']}"
     notes = [row["strength"], row["disturbance"], f"seed {row['seed']}"]
     if row["correlated"]:
@@ -25,11 +25,16 @@ def entry(row):
             choice = row[m]["inner"]
             notes.append(f"{m} validation R² {choice['chosen']:.4f} across {choice['trials']} trials")
     values = {m: [row[m][k] for k in FIELDS] for m in ARMS}
+    if row["stage"] == "fresh":
+        for m in ARMS:
+            values[m].append(proofs.get((key(row), m)))
     return row["family"], label, " · ".join(notes), row["n"], row["p"], values
 
 
 def studies():
-    result = {stage: [entry(row) for row in archive(stage)] for stage in ("fresh", "control")}
+    with (HERE / "recovery_check.csv").open() as f:
+        proofs = {(r["case"], r["arm"]): r["proven"] == "True" for r in csv.DictReader(f)}
+    result = {stage: [entry(row, proofs) for row in archive(stage)] for stage in ("fresh", "control")}
     with (HERE / "earlier.csv").open() as f:
         for row in csv.DictReader(f):
             values = {m: (float(row[m]), int(row[m + "_nodes"])) for m in ARMS}
