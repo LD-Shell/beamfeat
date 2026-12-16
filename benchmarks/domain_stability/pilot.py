@@ -48,6 +48,7 @@ class Pilot(BeamFeatRegressor):
     def _search(self, X, y, rows, feature_names, units):
         candidates = super()._search(X, y, rows, feature_names, units)
         self.allocation = digest([rows.search.tolist(), rows.selection.tolist()])
+        self.held_out = rows.use_holdout
         self.original = digest([n.key for n in candidates])
         self.removed, self.uncertain, self.charged = set(), set(), set()
         if self.arm == "A":
@@ -56,9 +57,12 @@ class Pilot(BeamFeatRegressor):
         if box is None:
             sample = X[rows.search]
             box = dict(zip(feature_names, zip(sample.min(axis=0), sample.max(axis=0))))
-        for domain, flagged in [(box, self.removed), (expanded(box), self.charged)]:
-            if (flagged is self.removed and self.arm == "C") or (flagged is self.charged and self.arm == "B"):
-                continue
+        checks = []
+        if self.arm in ("B", "D"):
+            checks.append((box, self.removed))
+        if self.arm in ("C", "D"):
+            checks.append((expanded(box), self.charged))
+        for domain, flagged in checks:
             guard = Domain(domain)
             for node in candidates:
                 if node in self.removed:
@@ -175,7 +179,12 @@ def run(job):
             elapsed = process_time() - start
             test, edge = metrics(model, inside, y), metrics(model, outside, y)
         rejected = model.selection_result_.n_selected if model.selection_result_ else 0
-        assert model.fdr_controlled_ or not rejected
+        # The ordinary estimator shares rows if either half would have <10 rows.
+        # Preserve this behaviour and never infer control on those fits.
+        if model.held_out:
+            assert model.fdr_controlled_ or not rejected
+        else:
+            assert not model.fdr_controlled_
         assert not model.removed.intersection(model.features_)
         basis, identity = basis_check(model, [LAWS[name]]) if simulated_case else (None, None)
         result[str(arm)] = dict(
@@ -192,6 +201,8 @@ def run(job):
             charged=len(model.charged),
             chosen_charged=len(model.charged.intersection(model.features_)),
             rejected=int(rejected),
+            held_out=model.held_out,
+            controlled=model.fdr_controlled_,
             allocation=model.allocation,
             original=model.original,
             screen=digest([r["formula"] for r in model.selection_report_ or [] if r["screened"]]),
