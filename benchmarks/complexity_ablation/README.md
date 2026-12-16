@@ -6,6 +6,11 @@ When fewer fitted terms matter, try a light forward cost plus a beam
 cost and compare against the default on training folds. Keep backward
 elimination optional.
 
+A [follow-up on eight new laws](../penalized_path/README.md) tested
+both costs with validation of the forward path. Skipping backward
+elimination improved mean test R² on all eight laws. The validated
+path still missed the accuracy requirements against the default.
+
 The one candidate nominated for independent evaluation passed every
 [predeclared criterion](final_gates.csv) on the six new laws. It used
 `node_penalty=0.0001`, `beam_penalty=0.002` and the ordinary forward
