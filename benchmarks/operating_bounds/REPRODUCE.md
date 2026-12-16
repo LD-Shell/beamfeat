@@ -26,6 +26,18 @@ abstention counts in [records.json.gz](records.json.gz). It regenerates
 The tests also check [arithmetic.csv](arithmetic.csv) and
 [earlier.csv](earlier.csv), which are separate runs.
 
+## Replay clipping and feature warnings
+
+Use the current source with the clipping report and the recorded
+dependency versions. The replay fits the 192 bounded models, verifies
+both prediction fingerprints against the archive for each test and
+prints counts by law and test. It leaves the archive unchanged.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+PYTHONPATH=src python benchmarks/operating_bounds/clip_counts.py
+```
+
 ## Train the models
 
 Run in a separate checkout to preserve recorded timings. The synthetic

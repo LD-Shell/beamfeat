@@ -134,6 +134,25 @@ lost over 0.05. Additive observation noise can cross the physical limits.
 These limits are external knowledge of the clean response. They cannot
 be inferred from the observed target range or the input box.
 
+### How often did clipping change the prediction?
+
+A [replay](clip_counts.py) of the 192 bounded fits reproduced the
+archived raw and clipped predictions on both tests. The feature warning
+and the output limits use different criteria. Counts below refer to
+rows across fits, including repeated use of the same test inputs.
+
+| Test | Rows | Feature warning | Clipped | Both | Fraction clipped |
+| :-- | --: | --: | --: | --: | --: |
+| Ordinary | 46,080 | 20 | 364 | 3 | 0.79% |
+| Shifted | 46,080 | 9,613 | 13,473 | 8,197 | 29.24% |
+
+On shifted inputs 5,276 predictions exceeded physical limits without
+a feature warning. Another 1,416 triggered a warning while staying
+inside the output limits. The default policy issued one extrapolation
+warning per affected batch. Clipping changed 6,674 cooling predictions,
+6,153 coupled oscillations and 646 saturation predictions on the shifted
+test. It left every shifted damped oscillation unchanged.
+
 ## Replaying the original failures
 
 The [historical check](earlier.csv) matched the saved predictions for
