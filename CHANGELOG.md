@@ -14,6 +14,9 @@ measurement; the full study is in the `benchmarks/` folder it names.
   settings, reading-a-fit, printed-equation and search pages. The comparison
   table in Comparing settings takes the site's table style, with short row
   labels.
+- The benchmarks and search pages give beamfeat's figures from reruns on
+  0.9.0 (`benchmarks/rerun_0.9.0/`), without the history of earlier runs,
+  and the benchmarks page opens with a table of when to change the defaults.
 
 ## [0.10.0] - 2026-12-20
 

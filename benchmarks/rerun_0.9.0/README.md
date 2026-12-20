@@ -17,6 +17,11 @@ lists which, and where the records are.
 | `three_settings/run.py`, four settings | `results/three_settings/` | nothing the documentation quotes: the same fits but on one threshold_step split and one communities split, as in the release comparison. The archived 0.8.3 records stay in `../three_settings/`, whose fit times were measured on an idle machine |
 | `search_stress/stress.py`, the 48 cells of the magnitude-slot grid at the defaults | `../search_stress/results/defaults_0.9.0/` | one fit of 2,400: `x0*x1` among 300 Gaussian columns printed `exp(0.018*(x0 * x1))` (1.00 → 0.98); the sum law stays at 0.88; no term from unrelated columns. Times are from a shared machine |
 
+The nine search-stress cells that the guide and the benchmarks page quote
+with fitted constants and magnitude slots off come from 0.8.3's rerun
+(`../rerun_0.8.3/`); rerun on 0.10.0, every fit is the same
+(`../search_stress/results/slots_off_0.10.0/`).
+
 The other baselines (ridge, random forest, LightGBM on the high-dimensional
 data; autofeat, OpenFE, knockpy, featuretools) do not depend on beamfeat's
 release, and the page keeps their archived figures. The tecator

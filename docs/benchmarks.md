@@ -6,8 +6,8 @@ description: "beamfeat's measured results: high-dimensional data, tecator agains
 
 **All beamfeat results use the defaults unless stated otherwise.** The
 release comparison and SRBench 2021's problems were run on 0.10.0; the other
-beamfeat figures were rerun on 0.9.0, or checked against a 0.9.0 run, and
-0.10.0's default fit gives 0.9.0's on all 1,430 items of the
+beamfeat figures were rerun on 0.9.0 or 0.10.0, or checked against a 0.9.0
+run, and 0.10.0's default fit gives 0.9.0's on all 1,430 items of the
 [release comparison](#release-comparison). The
 [run records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
 document each study. [Reading the paper today](#reading-the-paper-today)
@@ -21,10 +21,12 @@ See [Choosing a setting](settings.md) for examples and trade-offs.
 | option | for | default → option |
 | :-- | :-- | :-- |
 | `sign_shift` in `fitted_ops` | a target that switches at a threshold | held-out R² 0.76–0.88 → 0.997–0.999 |
+| `sin_scaled`, `cos_scaled` in `fitted_ops` | a periodic term of unknown frequency | median held-out R² on 20 Friedman #1 splits 0.796 → 0.911, median terms 11 → 15 |
 | `angle_columns` | angles in radians | adding `sin` and `cos` only for angle columns raised exact recoveries from 0 to 27 in 60 fits across 12 AI Feynman laws |
 | `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables; higher on 7 of 20 PMLB sets, lower on 4 |
 | `residual_slots=10` with `parsimony_alpha=0.05` | a weak logarithmic term beside a dominant product ratio | exact law in 0 → 33 of 60 fits |
 | `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
+| `node_penalty=0.0001, beam_penalty=0.002` | fewer equation nodes, without another data split | median nodes 69 → 46.5 on six laws, mean R² 0.00081 lower; held-out score more than 0.005 lower on 5 of 11 real datasets |
 | `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
 | `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
@@ -253,8 +255,9 @@ a hundredth are within the spread between splits.
   With centred inputs, the parts of `x0*x1*x2`, and of `x0*x1` among
   hundreds of columns, do not correlate with the target, so a search that
   ranks candidates by their score alone drops them before it combines them:
-  with the magnitude slots off, on inputs uniform on (-1, 1), it recovers
-  `x0*x1*x2` in 0.76, 0.22 and 0.12 of fits with 20, 100 and 300 columns.
+  with fitted constants and magnitude slots off, on inputs uniform on
+  (-1, 1), it recovers `x0*x1*x2` in 0.76, 0.22 and 0.12 of fits with 20,
+  100 and 300 columns.
   The magnitude slots, on by default for regression, propose such parts
   anyway. At the defaults, in the grid's 48 cells with up to 1,000 columns,
   every law is recovered in every fit outside two cells: the sum
@@ -364,9 +367,9 @@ CI enforces a 90% statement coverage floor.
 
 The paper describes release 0.4.2, archived with its run records at
 [10.5281/zenodo.23417132](https://doi.org/10.5281/zenodo.23417132). Some of
-its numbers differ from what 0.9.0 gives, for four reasons: two bugs, figures
-from runs made under an earlier release, later changes to the search, and
-speed. The archived records are kept as they were run.
+its numbers differ from what 0.9.0 and 0.10.0 give, for four reasons: two
+bugs, figures from runs made under an earlier release, later changes to the
+search, and speed. The archived records are kept as they were run.
 
 ### Two bugs, fixed in 0.5.0
 

@@ -322,6 +322,28 @@ rather than 1.00. The sum law among 300 centred columns stays at 0.88, and
 no fit printed a term built only from unrelated columns. The times in
 `compare.md` were measured on a machine shared with other jobs.
 
+## With fitted constants and magnitude slots off (0.10.0)
+
+The guide and the benchmarks page quote nine cells with fitted constants and
+magnitude slots off, as `../rerun_0.8.3/` reran the grid above on 0.8.3:
+`x0*x1*x2` among 20, 100 and 300 columns, centred and shifted, at a beam of
+50 and, centred with 20 and 100 columns, of 200, and `x0*x1` among 1,000
+centred columns. Rerun on 0.10.0 with the same options
+(`results/slots_off_0.10.0/`), every fit has 0.8.3's outcome, held-out R²
+and printed formulas: the triple law is recovered in 0.76, 0.22 and 0.12 of
+fits on centred inputs, in 0.96 and 0.40 with the wider beam and in every
+fit on shifted inputs, and the pair law in 0.32.
+
+```bash
+for f in "--laws triple --dists unif,shifted --widths 20,100,300 --beams 50" \
+         "--laws triple --dists unif --widths 20,100 --beams 200" \
+         "--laws pair --dists unif --widths 1000 --beams 50"; do
+  python benchmarks/search_stress/stress.py --workers 6 --setting archived \
+      --kwargs '{"fitted_ops": [], "magnitude_slots": 0}' --sizes 500 --noises 0.1 \
+      --out benchmarks/search_stress/results/slots_off_0.10.0 $f
+done
+```
+
 ## `fitted_ops`
 
 The four fitted operators are on by default. `null.py` ran its four null
@@ -375,7 +397,7 @@ three invocations that `summary.json` lists with their commits, with
 `timing.md`, the side-by-side times. `results/null/` holds the null study's
 records, one file per design, and its table, `results/residual_slots/`
 the same for `residual_slots=10`, and `results/angles/` for `sin` and `cos`
-and `angle_columns=[0, 1]`, `results/categorical/` the categorical study's records and table, `results/defaults_0.9.0/` the grid at the current defaults, and `results/fitted_ops/` the null study with `fitted_ops` off; `results/suites/` the suites'
+and `angle_columns=[0, 1]`, `results/categorical/` the categorical study's records and table, `results/defaults_0.9.0/` the grid at the current defaults, `results/slots_off_0.10.0/` nine of its cells with fitted constants and magnitude slots off, and `results/fitted_ops/` the null study with `fitted_ops` off; `results/suites/` the suites'
 outputs for the default, for the option with the row cap and for the first
 run without it, with `suites.md`. Every table can be rebuilt from the
 records: `stress.py --tabulate` and `--compare`, `null.py --tabulate`,
