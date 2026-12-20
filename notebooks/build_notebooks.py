@@ -286,16 +286,18 @@ for formula in classifier.formulas():
         """
 ## Choosing a setting
 
-The default prints the equation that predicts best. Two options change what
-the equation is for: `parsimony_alpha=0.05` asks for a short equation, and
-`input_test=True` tests every column inside each formula. The difference
-shows on a noisier version of the same law, beside eight more columns that
-play no part in it.
+The default prints the equation that predicts best. Three kinds of option
+change what the equation is for: `parsimony_alpha=0.05` asks for a short
+equation, the size costs `node_penalty` and `beam_penalty` charge for its
+size, and `input_test=True` tests every column inside each formula. The
+difference shows on a noisier version of the same law, beside eight more
+columns that play no part in it.
         """
     ),
     code(
         """
 from sklearn.metrics import r2_score
+from sklearn.model_selection import cross_val_score
 
 law = (a * b) / c
 wide = X.assign(**{name: rng.uniform(1.0, 6.0, n) for name in "efghijkl"})
@@ -309,14 +311,27 @@ settings = {
     "default": {},
     "parsimony_alpha=0.05": {"parsimony_alpha": 0.05},
     "input_test=True": {"input_test": True},
+    "node_penalty=0.0001, beam_penalty=0.002": {"node_penalty": 0.0001, "beam_penalty": 0.002},
+    "node_penalty=0.0003, beam_penalty=0.005": {"node_penalty": 0.0003, "beam_penalty": 0.005},
 }
+rows = {}
 for label, options in settings.items():
     fitted = BeamFeatRegressor(random_state=0, **options).fit(wide, noisy)
-    terms = len(fitted.formulas())
-    score = r2_score(truth, fitted.predict(new))
-    print(f"{label}: {terms} term{'' if terms == 1 else 's'}, R^2 against the law {score:.4f}")
+    # Five-fold cross-validation on the noisy rows: what your own data allows.
+    cv = cross_val_score(BeamFeatRegressor(random_state=0, **options), wide, noisy)
+    rows[label] = {
+        "terms": len(fitted.formulas()),
+        "equation_nodes_": fitted.equation_nodes_,
+        "CV R^2, mean": cv.mean(),
+        "CV R^2, worst fold": cv.min(),
+        "R^2 against the law": r2_score(truth, fitted.predict(new)),
+        "fdr_scope_": fitted.fdr_scope_,
+    }
+    print(f"{label}:")
     for formula in fitted.formulas():
         print("   ", formula)
+
+pd.DataFrame.from_dict(rows, orient="index").round(4)
         """
     ),
     markdown(
@@ -325,16 +340,34 @@ The default keeps four terms. The first is the law; each of the others adds a
 little by fitting noise, and one of them reads `d`, a column the law does not
 use. `input_test=True` tests each column inside each formula and drops that
 term, but keeps the two built from `a`, `b` and `c`, since those columns do
-belong. `parsimony_alpha=0.05` stops at the law itself, and here, where the
-target is one compact formula, it is also the most accurate of the three.
-The screen and its guarantee are the same under all three settings; what
-differs is how much of the printed equation can be taken at face value.
+belong. The lighter size cost, `node_penalty=0.0001, beam_penalty=0.002`,
+prints the same three terms at the default's fit time, where `input_test`
+takes several times as long. `parsimony_alpha=0.05` and the stronger size
+cost stop at the law itself, and here, where the target is one compact
+formula, that is also the most accurate equation.
 
-As a rule, keep the default for prediction, use `parsimony_alpha=0.05` for an
-equation to read or report, and add `input_test=True` when every column must
-be shown to matter, at several times the fit time. On real data, whose
-targets are rarely one compact formula, `parsimony_alpha` costs some
-accuracy; the documentation's
+On your own data there is no law to score against, but the cross-validated
+R² and `equation_nodes_` are still there. Compare settings on those two: take the smallest equation whose mean score
+is within about 0.005 of the best, here the one-term law of
+`parsimony_alpha=0.05`, and check the worst fold as well as the mean, since
+on real data a size cost can lose badly on one split. One fit is not enough
+to judge a setting: the lighter size cost prints a cleaner equation than the
+default on the full data, yet scores a little lower across the folds.
+
+`fdr_scope_` is the same under all five settings. The guarantee covers the
+screened set, the certified formulas the printed terms are drawn from, not
+the shorter equation itself. `input_test` adds a guarantee of its own over
+the columns inside each term; `parsimony_alpha` and the size costs add none.
+For a guarantee on the printed terms, `parsimony_holdout` re-tests them on
+rows held back;
+[Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
+sets out what each setting covers.
+
+As a rule, keep the default for prediction, use `parsimony_alpha=0.05` or a
+size cost for an equation to read or report, and add `input_test=True` when
+every column must be shown to matter, at several times the fit time. On real
+data, whose targets are rarely one compact formula, `parsimony_alpha` and the
+size costs cost some accuracy; the documentation's
 [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page has
 the measurements.
         """
