@@ -48,6 +48,12 @@ y = 0.9999*(x0 * x1) - 0.003943   [1 of 25 certified terms; parsimony=None print
 True
 ```
 
+The same equation, typeset from `latex(note=False)`:
+
+$$
+y = 0.9999 x_{0} x_{1} - 0.003943
+$$
+
 Three things matter. `equation()` is the fitted model itself — evaluate it on
 raw feature values and you reproduce `predict()`. `fdr_controlled_` states
 whether the features carry the false-discovery-rate guarantee; check it before

@@ -5,6 +5,16 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
+## [Unreleased]
+
+### Documentation
+
+- Printed equations are also typeset, from `latex(note=False)`: every one the
+  tutorials print, and those with a constructed term on the quickstart,
+  settings, reading-a-fit, printed-equation and search pages. The comparison
+  table in Comparing settings takes the site's table style, with short row
+  labels.
+
 ## [0.10.0] - 2026-12-20
 
 Domain and extrapolation diagnostics, regression prediction policies,

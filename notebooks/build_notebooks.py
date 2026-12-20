@@ -104,6 +104,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from IPython.display import Math, display
 
 warnings.filterwarnings("ignore")
 
@@ -201,6 +202,7 @@ for formula in model.formulas()[:5]:
     code(
         """
 print(model.equation())
+display(Math(model.latex(note=False)))
         """
     ),
     markdown(
@@ -214,6 +216,9 @@ it and fitted that, so the guarantee covers the set the terms came from rather
 than the terms themselves.
 [When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/) takes
 that apart.
+
+The typeset line under the printed equation is `model.latex(note=False)`: the
+same equation as LaTeX, without the suffix.
 
 ## Comparing against a linear baseline
 
@@ -1001,6 +1006,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from IPython.display import Math, display
 
 
 # beamfeat's warnings, in order with the printed output and without this
@@ -1062,6 +1068,7 @@ Always. The defaults are `max_depth=2`, `beam_width=50`.
 model = BeamFeatRegressor(random_state=99).fit(X, y)
 
 print(model.equation())
+display(Math(model.latex(note=False)))
 print(f"R^2: {model.score(X, y):.4f}")
         """
     ),
@@ -1109,6 +1116,7 @@ deep = BeamFeatRegressor(
 
 print()
 print(deep.equation())
+display(Math(deep.latex(note=False)))
 print(f"R^2: {deep.score(X, y):.4f}")
 print(f"fdr_controlled_: {deep.fdr_controlled_}")
 print(
@@ -1188,6 +1196,7 @@ gated = BeamFeatRegressor(
 ).fit(X, y)
 
 print(gated.equation())
+display(Math(gated.latex(note=False)))
 print(f"R^2: {gated.score(X, y):.4f}")
 
 
@@ -1276,6 +1285,7 @@ for entry in caught:
 
 print()
 print(half_gated.equation())
+display(Math(half_gated.latex(note=False)))
         """
     ),
     markdown(
@@ -1406,13 +1416,11 @@ silent.
 
 `latex()` typesets `equation()`, with the same terms, coefficients and note. It
 returns a string without math delimiters, which a notebook renders with
-`IPython.display.Math`:
+`IPython.display.Math`, as under each printed equation above:
         """
     ),
     code(
         """
-from IPython.display import Math
-
 Math(model.latex())
         """
     ),
@@ -1542,6 +1550,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from IPython.display import Math, display
 from sklearn.metrics import r2_score
 from sklearn.model_selection import cross_val_score
 
@@ -1577,12 +1586,13 @@ settings, fitted, seconds = {}, {}, {}
 
 
 def fit(label, **options):
-    # Fit one setting, keep it for the comparison at the end, print its equation.
+    # Fit one setting, keep it for the comparison at the end, show its equation.
     started = time.perf_counter()
     fitted[label] = BeamFeatRegressor(random_state=0, **options).fit(X, y)
     seconds[label] = time.perf_counter() - started
     settings[label] = options
     print(fitted[label].equation())
+    display(Math(fitted[label].latex(note=False)))
         """
     ),
     markdown(
@@ -1614,7 +1624,7 @@ a guarantee.
     ),
     code(
         """
-fit("parsimony_alpha=0.05", parsimony_alpha=0.05)
+fit("parsimony_alpha", parsimony_alpha=0.05)
         """
     ),
     markdown(
@@ -1634,9 +1644,8 @@ costs rows.
     ),
     code(
         """
-fit("node_penalty=0.0001, beam_penalty=0.002", node_penalty=0.0001, beam_penalty=0.002)
-print()
-fit("node_penalty=0.0003, beam_penalty=0.005", node_penalty=0.0003, beam_penalty=0.005)
+fit("light size costs", node_penalty=0.0001, beam_penalty=0.002)
+fit("heavier size costs", node_penalty=0.0003, beam_penalty=0.005)
         """
     ),
     markdown(
@@ -1655,7 +1664,7 @@ own: false discovery rate control over the (formula, column) pairs.
     ),
     code(
         """
-fit("input_test=True", input_test=True)
+fit("input_test", input_test=True)
         """
     ),
     markdown(
@@ -1687,9 +1696,8 @@ except ValueError as error:
     ),
     code(
         """
-retest = 'parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional"'
-fit(retest, parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional")
-print(f"fdr_scope_: {fitted[retest].fdr_scope_}")
+fit("re-test", parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional")
+print(f"fdr_scope_: {fitted['re-test'].fdr_scope_}")
         """
     ),
     markdown(
@@ -1717,9 +1725,9 @@ for label, options in settings.items():
     rows[label] = {
         "terms": len(model.formulas()),
         "equation_nodes_": model.equation_nodes_,
-        "CV R^2, mean": cv.mean(),
-        "CV R^2, worst fold": cv.min(),
-        "R^2 against the law": r2_score(truth, model.predict(new)),
+        "CV R², mean": cv.mean(),
+        "CV R², worst fold": cv.min(),
+        "R² against the law": r2_score(truth, model.predict(new)),
         "fdr_scope_": model.fdr_scope_,
         "fit seconds": round(seconds[label], 1),
     }

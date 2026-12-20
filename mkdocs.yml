@@ -31,6 +31,8 @@ theme:
       toggle: {icon: material/brightness-4, name: light mode}
 extra_css:
   - stylesheets/extra.css
+extra_javascript:
+  - javascripts/mathjax.js
 exclude_docs: |
   sphinx_roles.py
   hooks/
@@ -93,6 +95,8 @@ plugins:
               - docs/sphinx_roles.py:SphinxRoles
 markdown_extensions:
   - admonition
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite

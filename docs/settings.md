@@ -85,6 +85,20 @@ y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints a
 y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 8; input_test dropped 42]
 ```
 
+The same equations, typeset from `latex(note=False)`:
+
+$$
+y = 1.052 x_{0} x_{1} - 0.4088 \frac{x_{0} x_{1}}{x_{0} + x_{6}} - 0.1452 \left(- x_{1} + \frac{x_{3}}{x_{0}}\right) + 0.1295 \left(- x_{1} + \frac{x_{5}}{x_{0}}\right) + 0.04642
+$$
+
+$$
+y = 1.013 x_{0} x_{1} - 0.1608
+$$
+
+$$
+y = 1.013 x_{0} x_{1} - 0.1608
+$$
+
 The default adds three terms to the product, and each brings in a column the
 target does not use: `x6`, `x3` or `x5`. Each adds a little to R² on the rows the
 equation was chosen on, by fitting noise. The note at the end of the line

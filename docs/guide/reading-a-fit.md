@@ -58,6 +58,12 @@ print(full.equation(max_terms=3))
 y = 0.077*(x1 * (x0 * x1)) + 0.4333*(x0 * x1) - 0.0842*((x0 * x1) / (1/(x1 - 8.17))) - 1.127
 ```
 
+The same equation, typeset from `latex(max_terms=3, note=False)`:
+
+$$
+y = 0.077 x_{0} x_{1}^{2} + 0.4333 x_{0} x_{1} - 0.0842 x_{0} x_{1} \left(x_{1} - 8.17\right) - 1.127
+$$
+
 `max_terms` shortens the display, not the model: the terms it leaves out are
 held at their training mean, and their average contribution moves into the
 constant, which is why it differs from the full equation's.

@@ -42,6 +42,16 @@ y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) +
 y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 50]
 ```
 
+The same equations, typeset from `latex(note=False)`:
+
+$$
+y = 1.052 x_{0} x_{1} - 0.4088 \frac{x_{0} x_{1}}{x_{0} + x_{6}} - 0.1452 \left(- x_{1} + \frac{x_{3}}{x_{0}}\right) + 0.1295 \left(- x_{1} + \frac{x_{5}}{x_{0}}\right) + 0.04642
+$$
+
+$$
+y = 1.013 x_{0} x_{1} - 0.1608
+$$
+
 The default's other three terms attach unrelated columns, `x6`, `x3` and
 `x5`, to the product. At a signal-to-noise ratio of 1 the default printed 18
 terms on average where one was true, and the check printed 1.1, with held-out

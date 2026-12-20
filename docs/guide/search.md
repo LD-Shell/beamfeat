@@ -285,6 +285,16 @@ y = 0.9929*((x0 / x2) * x1) + 0.1761*((x0 + x3) + (x1 - x2)) - 0.1693*(x0 + (x1 
 y = 0.9968*((x0 / x2) * x1) + 0.475*log(x3) + 0.03165   [2 of 55 certified terms; parsimony=None prints all 55]
 ```
 
+The same equations, typeset from `latex(note=False)`:
+
+$$
+y = 0.9929 \frac{x_{0} x_{1}}{x_{2}} + 0.1761 \left(x_{0} + x_{1} - x_{2} + x_{3}\right) - 0.1693 \left(x_{0} + x_{1} - x_{2}\right) - 0.02271
+$$
+
+$$
+y = 0.9968 \frac{x_{0} x_{1}}{x_{2}} + 0.475 \log{\left(x_{3} \right)} + 0.03165
+$$
+
 The logarithm carries 0.6% of the target's variance. Without the slots, two
 sums stand in for it.
 
@@ -360,6 +370,16 @@ y = 1.539*(x2 * sign(x0 - 0.7)) + 1.01*(x1 + sign(x0 - 0.7)) - 1.161*(sign(x0 - 
 y = 1.501*(x2 * sign(x0 - 0.7)) + 0.4993*(x1 + x2) + 0.4915*x1 + 0.002704   [3 of 52 certified terms; parsimony=None prints all 52]
 ```
 
+The same equations, typeset from `latex(note=False)`:
+
+$$
+y = 1.539 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + 1.01 \left(x_{1} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) - 1.161 \left(- \log{\left(x_{2} \right)} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) + 0.3139
+$$
+
+$$
+y = 1.501 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + 0.4993 \left(x_{1} + x_{2}\right) + 0.4915 x_{1} + 0.002704
+$$
+
 The slope in `x2` is 2 above the threshold and -1 below it: 0.5 plus 1.5
 times the sign. Both fits find the switch term; the rest of the law, `x1`
 and `0.5*x2`, is weaker, and a surrogate stands in for it until the
@@ -423,6 +443,16 @@ for angles in (None, [1]):
 y = - 29.93*((x0 / x1) / x1) - 26.01*(log(x0) - (x0 / x1)) + 14.56*((x0 / x1) - x0) + 21.26*log((x0 * x1)) + 2.407*((x0 * x1) - (x0 / x1)) - 28.75*sqrt(x1) + 6.467*((x0 / x1) * (x1)^(-3)) + 3.015*((x1)^(-3) - log(x0)) - 0.1024*(sqrt(x1) * (x0)^2) - 14.68*(exp(-0.351*x1) * x1) - 6.198*exp((-1/3)*(x0 * x1)) - 0.4979*(x1 / x0) - 2.842*((x1 / x0) * (x1)^(-3)) - 1.884*(1/(x1) / (x0)^2) - 0.001048*((x2 / x0) * (x1)^(-3)) + 43.42   [15 of 48 certified terms; parsimony=None prints all 48]
 y = 0.9995*(cos(x1) * x0) - 0.001426   [1 of 50 certified terms; parsimony=None prints all 50]
 ```
+
+The same equations, typeset from `latex(note=False)`:
+
+$$
+y = - 29.93 \frac{x_{0}}{x_{1}^{2}} - 26.01 \left(- \frac{x_{0}}{x_{1}} + \log{\left(x_{0} \right)}\right) + 14.56 \left(- x_{0} + \frac{x_{0}}{x_{1}}\right) + 21.26 \log{\left(x_{0} x_{1} \right)} + 2.407 \left(x_{0} x_{1} - \frac{x_{0}}{x_{1}}\right) - 28.75 \sqrt{x_{1}} + 6.467 \frac{x_{0}}{x_{1}^{4}} + 3.015 \left(- \log{\left(x_{0} \right)} + \frac{1}{x_{1}^{3}}\right) - 0.1024 x_{0}^{2} \sqrt{x_{1}} - 14.68 x_{1} e^{- 0.351 x_{1}} - 6.198 e^{- \frac{x_{0} x_{1}}{3}} - 0.4979 \frac{x_{1}}{x_{0}} - 2.842 \frac{1}{x_{0} x_{1}^{2}} - 1.884 \frac{1}{x_{0}^{2} x_{1}} - 0.001048 \frac{x_{2}}{x_{0} x_{1}^{3}} + 43.42
+$$
+
+$$
+y = 0.9995 x_{0} \cos{\left(x_{1} \right)} - 0.001426
+$$
 
 Without the name, fifteen terms stand in for the cosine. A phase needs no
 constant of its own: `cos(x + c)` is `cos(c)*cos(x) - sin(c)*sin(x)`, so the
