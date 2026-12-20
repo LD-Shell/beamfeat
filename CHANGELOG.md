@@ -5,7 +5,7 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
-## [0.10.0] - 2026-12-16
+## [0.10.0] - 2026-12-20
 
 Domain and extrapolation diagnostics, regression prediction policies,
 equation factoring, optional tree-size costs and fitted-frequency sine and
