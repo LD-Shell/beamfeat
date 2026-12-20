@@ -78,7 +78,7 @@ It runs:
 - the same suite on Windows and macOS, with Python 3.10 and 3.15;
 - the suite on the oldest supported stack (Python 3.10, numpy 1.26,
   scikit-learn 1.6, joblib 1.2) without pint;
-- the four tutorial notebooks, executed end to end;
+- the six tutorial notebooks, executed end to end;
 - the scripts the [Build your script](build-your-script.md) page writes, a
   set covering every pair of answers, run on synthetic data;
 - ruff on the package, the tests and the benchmarks.

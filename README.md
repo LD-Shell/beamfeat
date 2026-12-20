@@ -227,7 +227,9 @@ gives each procedure's assumptions and what was measured.
   the printed equation, the search options, data and prediction, and
   screening another tool's equation.
 - [Tutorials](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/):
-  four notebooks, from a first fit to reading one in detail.
+  six notebooks: a first fit, reading it in detail, choosing a setting,
+  screening another tool's equation, and how the search and the selection
+  work.
 - [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/):
   what the guarantee covers, its assumptions, and what was measured.
 - [Benchmarks](https://ld-shell.github.io/beamfeat/benchmarks/): every

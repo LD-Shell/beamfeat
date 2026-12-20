@@ -132,7 +132,8 @@ logit P(y = 1) = - 0.526*((x2 * x3) - (x0 * x1)) - 1.005*((x2 / x0) + (x3 / x1))
 - [User guide](guide/index.md): reading a fit, the printed equation, the
   search options, data and prediction, and screening another tool's
   equation.
-- [Tutorials](notebooks/01_getting_started.ipynb): four notebooks with real
-  outputs.
+- [Tutorials](notebooks/01_getting_started.ipynb): six notebooks with real
+  outputs, from a first fit to choosing a setting and screening another
+  tool's equation.
 - [Statistical guarantees](guarantees.md): what the guarantee covers, and
   what was measured.

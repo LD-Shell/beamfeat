@@ -10,6 +10,9 @@ equation with no statement about whether its terms are real.
 tool never saw, with the permutation test beamfeat's own fits use, and keeps
 the terms whose null is rejected under false discovery rate control. It needs
 sympy (`pip install 'beamfeat[display]'`, or `conda install -c conda-forge sympy`).
+The [Screening another tool's equation](../notebooks/06_screening_an_equation.ipynb)
+tutorial runs the whole workflow in a notebook, from a stand-in tool's
+equation to a refit of the kept terms.
 
 ## Hold rows out, then screen
 

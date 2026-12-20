@@ -54,6 +54,6 @@ up the data the rest of the page uses. New to beamfeat? Start with the
 `max_depth`, `beam_width` and the scorers are covered in the
 [Search and scoring](../notebooks/02_search_and_scoring.ipynb) tutorial, and
 `target_fdr`, the selectors and their corrections in
-[Selection and units](../notebooks/03_selection_and_units.ipynb) and on the
+[Selection](../notebooks/03_selection_and_units.ipynb) and on the
 [guarantees page](../guarantees.md). The [API reference](../api.md) lists
 every parameter.

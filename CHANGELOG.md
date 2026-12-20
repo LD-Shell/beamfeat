@@ -92,11 +92,14 @@ The default fit gives 0.9.0's on all 1,430 items of
   data, search, printed-equation guides and Build your script cover the
   changes above, including `mpmath` in the `display` extra and conda-forge
   install commands.
-- The Getting started tutorial compares six settings in one table of terms,
-  `equation_nodes_`, cross-validated R² and `fdr_scope_`: the default,
-  `parsimony_alpha=0.05`, `input_test=True`, two size costs, and
-  `parsimony_alpha=0.05` re-tested with `parsimony_holdout=0.3,
-  certify_test="conditional"`.
+- The tutorials are six, listed in reading order. Choosing a setting is new:
+  it fits one problem under the default, `parsimony_alpha=0.05`, two size
+  costs, `input_test=True` and `parsimony_alpha=0.05` re-tested with
+  `parsimony_holdout=0.3, certify_test="conditional"`, and compares them by
+  cross-validated R², `equation_nodes_` and `fdr_scope_`. Screening another
+  tool's equation is new: it runs `screen_equation` from a held-out split to
+  a refit of the kept terms. The units demonstration moves from Selection and
+  units, now Selection, to Search and scoring.
 
 ## [0.9.0] - 2026-12-14
 
