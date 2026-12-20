@@ -2,7 +2,7 @@
 description: "Screen the equation another symbolic regression tool reports (PySR, Operon, gplearn, PySINDy) on rows it never saw, with false discovery rate control over its terms."
 ---
 
-# Screening another tool's equation
+# Another tool's equation
 
 A symbolic regression tool such as PySR, Operon, gplearn or PySINDy reports an
 equation with no statement about whether its terms are real.

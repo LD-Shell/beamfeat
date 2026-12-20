@@ -8,7 +8,9 @@ This page says what beamfeat guarantees, under which assumptions, and what
 was measured. Every figure comes from a committed test or benchmark script,
 named beside it; the benchmark folders hold the full tables. Figures are
 means over replicates: read them at their standard error, not at the last
-digit.
+digit. The [Selection](notebooks/03_selection_and_units.ipynb) tutorial shows,
+in a notebook, the problem that false discovery rate control solves, its
+measured calibration and the knockoff selectors.
 
 ## At a glance
 

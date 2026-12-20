@@ -5,8 +5,10 @@ description: "What a fitted beamfeat model prints, what the FDR guarantee covers
 # Reading a fit
 
 What a fitted model prints, what each part means, and what to check before
-relying on it. The examples continue from the
-[quickstart](../quickstart.md)'s fit:
+relying on it. The [When a fit goes wrong](../notebooks/04_reading_a_fit.ipynb)
+tutorial works through one fit in a notebook: a pump's power law, hidden among
+unrelated columns, fitted wrong and then fixed. The examples here continue
+from the [quickstart](../quickstart.md)'s fit:
 
 ```python
 import numpy as np

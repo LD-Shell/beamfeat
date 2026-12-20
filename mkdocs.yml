@@ -58,15 +58,15 @@ nav:
       - Another tool's equation: guide/other-tools.md
   - Tutorials:
       - Getting started: notebooks/01_getting_started.ipynb
-      - Reading a fit: notebooks/04_reading_a_fit.ipynb
-      - Choosing a setting: notebooks/05_choosing_a_setting.ipynb
+      - When a fit goes wrong: notebooks/04_reading_a_fit.ipynb
+      - Comparing settings: notebooks/05_choosing_a_setting.ipynb
       - Screening another tool's equation: notebooks/06_screening_an_equation.ipynb
-      - How it works:
-          - Search and scoring: notebooks/02_search_and_scoring.ipynb
-          - Selection: notebooks/03_selection_and_units.ipynb
-  - Reference and API:
-      - API reference: api.md
+  - How it works:
       - Statistical guarantees: guarantees.md
+      - Search and scoring: notebooks/02_search_and_scoring.ipynb
+      - Selection: notebooks/03_selection_and_units.ipynb
+  - Reference:
+      - API reference: api.md
       - Benchmarks: benchmarks.md
       - Testing: testing.md
       - Citing beamfeat: citing.md
@@ -148,8 +148,9 @@ extra:
       Tutorial: FDR-controlled selection in beamfeat, its measured calibration,
       the knockoff selectors, and search and selection end to end.
     notebooks/04_reading_a_fit.ipynb: >-
-      Tutorial: reading a beamfeat fit in detail, from the certified set and the
-      equation list to units, LaTeX, export and a checklist.
+      Tutorial: a beamfeat fit that goes wrong on a known physical law, how
+      units fix it, and the fit read in detail, from the certified set and the
+      equation list to LaTeX, export and a checklist.
     notebooks/05_choosing_a_setting.ipynb: >-
       Tutorial: beamfeat's settings compared on one problem with a known answer,
       from the default to size costs, column tests and a re-test of the printed

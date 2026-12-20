@@ -92,14 +92,20 @@ The default fit gives 0.9.0's on all 1,430 items of
   data, search, printed-equation guides and Build your script cover the
   changes above, including `mpmath` in the `display` extra and conda-forge
   install commands.
-- The tutorials are six, listed in reading order. Choosing a setting is new:
-  it fits one problem under the default, `parsimony_alpha=0.05`, two size
-  costs, `input_test=True` and `parsimony_alpha=0.05` re-tested with
-  `parsimony_holdout=0.3, certify_test="conditional"`, and compares them by
-  cross-validated R², `equation_nodes_` and `fdr_scope_`. Screening another
-  tool's equation is new: it runs `screen_equation` from a held-out split to
-  a refit of the kept terms. The units demonstration moves from Selection and
-  units, now Selection, to Search and scoring.
+- Two tutorials are new. Comparing settings fits one problem under the
+  default, `parsimony_alpha=0.05`, two size costs, `input_test=True` and
+  `parsimony_alpha=0.05` re-tested with `parsimony_holdout=0.3,
+  certify_test="conditional"`, and compares them by cross-validated R²,
+  `equation_nodes_` and `fdr_scope_`. Screening another tool's equation runs
+  `screen_equation` from a held-out split to a refit of the kept terms.
+- The site's menu is regrouped. Tutorials lists Getting started, When a fit
+  goes wrong (formerly Reading a fit), Comparing settings and Screening
+  another tool's equation, in reading order. How it works holds Statistical
+  guarantees and the Search and scoring and Selection notebooks; Selection
+  was Selection and units, and its units demonstration moves to Search and
+  scoring. Reference holds the API reference, benchmarks, testing, citing
+  and the changelog. Each tutorial and the page that covers its subject as
+  reference link to each other, and the tutorials cite each other by title.
 
 ## [0.9.0] - 2026-12-14
 

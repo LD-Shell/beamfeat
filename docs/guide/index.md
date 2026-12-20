@@ -7,7 +7,9 @@ description: "The beamfeat user guide: reading a fit, the printed equation, sear
 The guide explains each part of a fit with examples you can run; the outputs
 shown are from real runs. Each page runs on its own: its first code block sets
 up the data the rest of the page uses. New to beamfeat? Start with the
-[quickstart](../quickstart.md) and [choosing a setting](../settings.md).
+[quickstart](../quickstart.md) and [choosing a setting](../settings.md). The
+[tutorials](../notebooks/01_getting_started.ipynb) work through the same
+subjects on problems with a known answer, in notebooks you can run.
 
 | page | what it covers |
 | :-- | :-- |
@@ -22,7 +24,7 @@ up the data the rest of the page uses. New to beamfeat? Start with the
 | parameter, method or attribute | where |
 | :-- | :-- |
 | `parsimony_alpha` | [A short equation](printed-equation.md#a-short-equation-parsimony_alpha) |
-| `screen_equation` | [Screening another tool's equation](other-tools.md) |
+| `screen_equation` | [Another tool's equation](other-tools.md) |
 | `input_test`, `input_report_`, `input_test_equation_` | [Every column tested](printed-equation.md#every-column-tested-input_test) |
 | `parsimony`, `parsimony_tol` | [The printed equation](printed-equation.md) |
 | `parsimony_holdout`, `certify_test` | [Re-testing the printed terms](printed-equation.md#re-testing-the-printed-terms-parsimony_holdout) |

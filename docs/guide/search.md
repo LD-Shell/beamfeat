@@ -5,7 +5,10 @@ description: "beamfeat's search options: units and dimensional analysis, constan
 # Search options
 
 How the search builds its candidates, and the options that change what it
-can find and what it costs. The examples that use `X` and `y` start from:
+can find and what it costs. The
+[Search and scoring](../notebooks/02_search_and_scoring.ipynb) tutorial shows
+the search at work in a notebook: beam width and depth, the scorers, units and
+redundancy control. The examples that use `X` and `y` start from:
 
 ```python
 import numpy as np

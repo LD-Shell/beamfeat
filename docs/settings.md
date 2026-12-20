@@ -4,7 +4,7 @@ description: "Choose regression size costs, forward stopping rules, column tests
 
 # Choosing a setting
 
-The [Choosing a setting](notebooks/05_choosing_a_setting.ipynb) tutorial
+The [Comparing settings](notebooks/05_choosing_a_setting.ipynb) tutorial
 runs the main settings on one problem with a known answer, in a notebook.
 This page measures them on real data, with the options the tutorial leaves
 out.

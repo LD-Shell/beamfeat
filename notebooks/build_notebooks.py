@@ -91,8 +91,11 @@ Two things distinguish it from exhaustive feature engineering:
    its null under false-discovery-rate control, not when it clears a heuristic
    threshold.
 
-This notebook covers the basic workflow. Later notebooks cover the search and
-selection machinery in detail.
+This notebook covers the basic workflow, with each output explained; the
+[Quickstart](https://ld-shell.github.io/beamfeat/quickstart/) covers the same ground in a few
+lines. [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+and [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+cover the search and selection machinery in detail.
         """
     ),
     code(
@@ -208,7 +211,9 @@ that `d` — the irrelevant column — should be largely absent.
 The bracketed suffix is the equation telling you that it is a subset. Screening
 certified a larger set; the parsimony step kept the compact predictive part of
 it and fitted that, so the guarantee covers the set the terms came from rather
-than the terms themselves. Notebook 04 takes that apart.
+than the terms themselves.
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/) takes
+that apart.
 
 ## Comparing against a linear baseline
 
@@ -290,32 +295,38 @@ The default is built for prediction: the forward step keeps adding certified
 formulas while each still raises R² a little, so on noisy data the equation
 grows. Other settings ask for a shorter equation, test every column inside
 each formula, or re-test the printed terms so that the guarantee covers them.
-Tutorial 05, *Choosing a setting*, fits a noisier version of this law under
-each of them and shows how to choose between them on data with no known
-answer.
+The [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+tutorial fits a noisier version of this law under each of them and shows how
+to choose between them on data with no known answer.
         """
     ),
     markdown(
         """
 ## What to read next
 
-Using beamfeat:
+Tutorials:
 
-- **04: Reading a fit** — what to do when the equation contains columns you did
-  not expect, how to read a fit in which no null was rejected, and how to list,
-  typeset and export the equation.
-- **05: Choosing a setting** — the settings that shorten the equation, test its
-  columns or re-test its terms, compared on one problem.
-- **06: Screening another tool's equation** — the terms of an equation from
-  PySR, Operon, gplearn or PySINDy, tested on rows the tool never saw.
+- [When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+  — what to do when the equation contains columns you did not expect, how to
+  read a fit in which no null was rejected, and how to list, typeset and
+  export the equation.
+- [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+  — the settings that shorten the equation, test its columns or re-test its
+  terms, compared on one problem.
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the terms of an equation from PySR, Operon, gplearn or PySINDy, tested on
+  rows the tool never saw.
 
 How it works:
 
-- **02: Search and scoring** — how the beam search works, how the scoring
-  strategies differ in what they detect and what they cost, and how units prune
-  the search.
-- **03: Selection** — how false discovery rate control works, and why the
-  default is not knockoffs.
+- [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/) — what the
+  guarantee covers, under which assumptions, and what was measured.
+- [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+  — how the beam search works, how the scoring strategies differ in what they
+  detect and what they cost, and how units prune the search.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how false discovery rate control works, and why the default is not
+  knockoffs.
         """
     ),
 ]
@@ -332,7 +343,10 @@ search_and_scoring = [
 
 This notebook covers how beamfeat explores the space of expressions, how the
 choice of scorer changes what it finds, and how physical units prune the
-search.
+search. The user guide's
+[Search options](https://ld-shell.github.io/beamfeat/guide/search/) page is the
+reference for the options that change what the search can build and what it
+costs.
 
 The core problem is that expression space is enormous. With 5 input columns, 5
 unary operators, and 4 binary operators, exhaustive expansion to depth 3
@@ -494,8 +508,9 @@ print(f"\\ndimensionally invalid sums or differences: {len(invalid)}")
         """
 Mass plus length never appears, because it was never constructible. The
 estimators take the same constraint through their `units` argument, as pint
-quantities or as strings such as `"kg"`; tutorial 04 shows it clearing
-columns that do not belong out of a fit.
+quantities or as strings such as `"kg"`;
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+shows it clearing columns that do not belong out of a fit.
         """
     ),
     markdown(
@@ -715,6 +730,11 @@ candidate is independent of the target, and selects the candidates whose nulls
 it rejects. It controls the **false discovery rate** — the expected proportion
 of rejected nulls that are true, that is, of selected features that are
 spurious.
+
+The [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
+page states what the guarantee covers, under which assumptions, and what was
+measured. This notebook demonstrates the problem, measures the calibration and
+compares the knockoff selectors.
         """
     ),
     code(
@@ -848,8 +868,9 @@ inference: they cannot prune a term out of an expression. Selection operates
 on whole candidate columns, so a candidate like `noise + (a * b) / c` is one
 column with one null, rejected or not as a whole — switching the selector does
 not reach inside it. Two levers do: constraining what gets *built*, which
-notebook 04 does with units, and testing each column inside a candidate, which
-the estimators' `input_test=True` does.
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+does with units, and testing each column inside a candidate, which the
+estimators' `input_test=True` does.
         """
     ),
     code(
@@ -939,23 +960,24 @@ for index in selection.selected:
         """
 ## What to read next
 
-- **04: Reading a fit** — where this guarantee applies in a fitted equation,
-  and where it does not.
-- **06: Screening another tool's equation** — the same test applied to the
-  terms of an equation from PySR, Operon, gplearn or PySINDy.
+- [When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+  — where this guarantee applies in a fitted equation, and where it does not.
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the same test applied to the terms of an equation from PySR, Operon,
+  gplearn or PySINDy.
         """
     ),
 ]
 
 
 # --------------------------------------------------------------------------- #
-# 04: Reading a fit
+# 04: When a fit goes wrong
 # --------------------------------------------------------------------------- #
 
 reading_a_fit = [
     markdown(
         """
-# Reading a fit
+# When a fit goes wrong
 
 Getting started plants an answer and checks that beamfeat finds it. Real fits
 do not arrive that way. They arrive as an equation you did
@@ -966,6 +988,10 @@ This notebook is about that moment. We take a problem with a known physical
 answer, hide it among noise, and then get it wrong on purpose — because the
 ways it goes wrong are more instructive than the way it goes right, and every
 one of them has a fix.
+
+The user guide's
+[Reading a fit](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/) page is
+the reference for each part of a fit's output.
         """
     ),
     code(
@@ -1471,25 +1497,28 @@ and a warning.
         """
 ## What to read next
 
-- **05: Choosing a setting** — the settings that shorten the equation, test its
-  columns or re-test its terms, compared on one problem.
-- **02: Search and scoring** — beam width, depth and the scoring strategies,
-  with the trace that shows where the cost went, and how units prune the search.
-- **03: Selection** — the calibration behind the guarantee, and why the default
-  is not knockoffs.
+- [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+  — the settings that shorten the equation, test its columns or re-test its
+  terms, compared on one problem.
+- [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+  — beam width, depth and the scoring strategies, with the trace that shows
+  where the cost went, and how units prune the search.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — the calibration behind the guarantee, and why the default is not
+  knockoffs.
         """
     ),
 ]
 
 
 # --------------------------------------------------------------------------- #
-# 05: Choosing a setting
+# 05: Comparing settings
 # --------------------------------------------------------------------------- #
 
 choosing_a_setting = [
     markdown(
         """
-# Choosing a setting
+# Comparing settings
 
 The default fit is built for prediction: its forward step keeps adding
 certified formulas while each still raises R² on the selection rows by at
@@ -1499,6 +1528,11 @@ shown to matter, or a guarantee that covers the printed terms themselves.
 Each has a setting. This notebook fits one problem under each, reads what it
 prints, and then compares them the way your own data allows, with no law to
 check against.
+
+The [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page
+measures these settings on real data, and the user guide's page on
+[the printed equation](https://ld-shell.github.io/beamfeat/guide/printed-equation/)
+describes each in full.
         """
     ),
     code(
@@ -1744,10 +1778,11 @@ Whichever you choose, check it by cross-validation as above.
         """
 ## What to read next
 
-- **06: Screening another tool's equation** — the screen applied to an equation
-  from PySR, Operon, gplearn or PySINDy.
-- **03: Selection** — how the screen's false discovery rate control works, and
-  why the default is not knockoffs.
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the screen applied to an equation from PySR, Operon, gplearn or PySINDy.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how the screen's false discovery rate control works, and why the default
+  is not knockoffs.
 - The documentation's
   [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page —
   these settings measured on real data, and the options not covered here.
@@ -1771,7 +1806,9 @@ an equation with no statement about whether its terms are real.
 permutation test beamfeat's own fits use, and keeps the terms whose null is
 rejected under false discovery rate control. This notebook runs the whole
 workflow: hold rows out, let a tool search the rest, screen its equation,
-test the columns inside each term, and refit what is kept.
+test the columns inside each term, and refit what is kept. The user guide's
+[Another tool's equation](https://ld-shell.github.io/beamfeat/guide/other-tools/)
+page is the reference for `screen_equation`.
 
 `screen_equation` reads the equation with sympy, which `beamfeat[all]` in the
 first cell installs.
@@ -1949,7 +1986,7 @@ names its columns `x0, x1, ...`; for a DataFrame, the equation uses its
 column names, and `screen_equation` reads them from the DataFrame you pass.
 sympy distributes a number over a sum, so a term such as `2*(x0 + x1)` is
 read as two; pass a list of terms to test each one whole. The guide's
-[Screening another tool's equation](https://ld-shell.github.io/beamfeat/guide/other-tools/)
+[Another tool's equation](https://ld-shell.github.io/beamfeat/guide/other-tools/)
 page has the details, including terms that cannot be tested.
         """
     ),
@@ -1957,10 +1994,11 @@ page has the details, including terms that cannot be tested.
         """
 ## What to read next
 
-- **03: Selection** — how the permutation test and its false discovery rate
-  control are calibrated.
-- **01: Getting started** — beamfeat's own search, whose candidates go through
-  the same screen.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how the permutation test and its false discovery rate control are
+  calibrated.
+- [Getting started](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/)
+  — beamfeat's own search, whose candidates go through the same screen.
         """
     ),
 ]
@@ -1977,6 +2015,6 @@ if __name__ == "__main__":
         build(HERE / "01_getting_started.ipynb", getting_started, "Getting started with beamfeat")
         build(HERE / "02_search_and_scoring.ipynb", search_and_scoring, "Search and scoring")
         build(HERE / "03_selection_and_units.ipynb", selection_and_units, "Selection")
-        build(HERE / "04_reading_a_fit.ipynb", reading_a_fit, "Reading a fit")
-        build(HERE / "05_choosing_a_setting.ipynb", choosing_a_setting, "Choosing a setting")
+        build(HERE / "04_reading_a_fit.ipynb", reading_a_fit, "When a fit goes wrong")
+        build(HERE / "05_choosing_a_setting.ipynb", choosing_a_setting, "Comparing settings")
         build(HERE / "06_screening_an_equation.ipynb", screening_an_equation, "Screening another tool's equation")

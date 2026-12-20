@@ -12,7 +12,10 @@ fit most, one at a time, and stops when the next would add less than
 penalizes equation size during forward selection without reserving extra
 rows. [Choosing a setting](../settings.md)
 compares the default with the two options most fits need, `parsimony_alpha`
-and `input_test`.
+and `input_test`. The
+[Comparing settings](../notebooks/05_choosing_a_setting.ipynb) tutorial fits
+one problem under the default and most of these options, in a notebook, and
+compares them.
 
 ## A short equation (`parsimony_alpha`)
 
