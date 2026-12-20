@@ -8,7 +8,9 @@ This page says what beamfeat guarantees, under which assumptions, and what
 was measured. Every figure comes from a committed test or benchmark script,
 named beside it; the benchmark folders hold the full tables. Figures are
 means over replicates: read them at their standard error, not at the last
-digit.
+digit. The [Selection](notebooks/03_selection_and_units.ipynb) tutorial shows,
+in a notebook, the problem that false discovery rate control solves, its
+measured calibration and the knockoff selectors.
 
 ## At a glance
 
@@ -56,7 +58,10 @@ on the observed target, such as a cross-validated lasso penalty, would break
 the test unless the tuning were repeated inside every permutation.
 
 **P-values.** The add-one estimator `(1 + #exceedances)/(B + 1)` (Phipson &
-Smyth, 2010), valid in finite samples and never zero. Its floor `1/(B+1)` must
+Smyth, 2010) gives a finite-sample p-value that is never zero. The selector
+counts a permutation as an exceedance when its statistic is at least the
+observed value, allowing a relative tolerance of `1e-12` for numerical
+ties. If all B permutations tie, the p-value is 1. Its floor `1/(B+1)` must
 reach the correction's first threshold, `q/m` for Benjamini–Hochberg and
 `q/(m c(m))` for Benjamini–Yekutieli, so B is raised to twice that bound,
 capped at `max_permutations`. When even the cap cannot meet it, the selector
@@ -132,11 +137,13 @@ modified FDR and realised 0.260. When knockoff+ selects nothing but
 ## Selective inference: why the estimators split their data
 
 The search keeps candidates *because* they correlate with the target on its
-rows, so p-values computed on those rows are too small. By default the
-estimators search on half of the training rows and screen on the other half
-(`selection_holdout=0.5`), so the screen tests a fixed set of formulas, as
-its guarantee requires. With the holdout disabled, `fdr_controlled_` is
-`False`.
+rows, so p-values computed on those rows are too small. By default the estimators search on half of the training rows and screen on
+the other half (`selection_holdout=0.5`), so the screen tests a fixed set of
+formulas, as its guarantee requires. On small tables (roughly fewer than 100
+rows) splitting reduces discovery power; below 20 rows the estimator falls
+back to shared rows automatically, and callers who prefer full-sample search
+over the guarantee can set `selection_holdout=None`. With the holdout
+disabled, `fdr_controlled_` is `False`.
 
 Measured end to end (`benchmarks/calibration_study.py`, 200 replicates at
 nominal 0.10, 500 rows, a law in two of six columns): no false discovery,
@@ -285,6 +292,11 @@ through the whole screened set, one equation per number of terms. The
 guarantee covers only the last, which is the screened set, and, under
 `parsimony_holdout`, the re-tested equation. An equation picked from the list
 after reading it is not covered; the list says so in its last line.
+
+For regression, [size costs](guide/printed-equation.md#charging-for-equation-size)
+adjust candidate ranking during search (`beam_penalty`) or the subset chosen
+by forward selection afterward (`node_penalty`). Neither gives the subset a
+new FDR guarantee; the ordinary scope rules still apply.
 
 ### What the default costs
 

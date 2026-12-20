@@ -1095,3 +1095,51 @@ class TestInputPermutationTest:
             assert gc.collect() == 0
         finally:
             gc.enable()
+
+
+@pytest.mark.parametrize("problem_type", ["regression", "classification"])
+@pytest.mark.parametrize("n", [12, 24, 30])
+def test_all_permutations_tie_on_balanced_binary_feature(problem_type, n):
+    # Moving the sole positive target changes only the sign of the
+    # correlation. Every draw ties for both |r| and eta squared.
+    x = np.repeat([-1.0, 1.0], n // 2)[:, None]
+    y = np.zeros(n)
+    y[n // 2] = 1.0
+    result = PermutationSelector(problem_type=problem_type, random_state=0).select(x, y)
+    np.testing.assert_array_equal(result.p_values, [1.0])
+    np.testing.assert_array_equal(result.q_values, [1.0])
+
+
+def test_numerical_tie_tolerance_preserves_small_statistics():
+    x = np.linspace(-1.0, 1.0, 100)
+    result = PermutationSelector(random_state=0).select((x * 1e-14)[:, None], x)
+    assert result.p_values[0] < 0.01
+
+
+def test_permutation_uses_relative_scale_for_each_column_and_target():
+    rng = np.random.default_rng(804)
+    x = rng.normal(size=(300, 3))
+    y = x[:, 0] - x[:, 2] + rng.normal(size=300)
+    selector = PermutationSelector(random_state=8)
+    original = selector.select(x, y)
+    changed = selector.select(x * [1e-14, 1e5, -1e-16], 1e-13 * y)
+    np.testing.assert_array_equal(original.p_values, changed.p_values)
+    np.testing.assert_array_equal(original.selected, changed.selected)
+    np.testing.assert_array_equal(selector.select(x, np.full(300, 1e-13)).p_values, np.ones(3))
+    np.testing.assert_array_equal(selector.select(x, 1e9 + y * 1e-7).p_values, np.ones(3))
+
+
+@pytest.mark.parametrize("scale", [1e-170, 1e200])
+def test_extreme_scales_preserve_signal_without_variance_underflow_or_overflow(scale):
+    from beamfeat import BeamFeatRegressor
+    from beamfeat.scoring import is_constant
+
+    rng = np.random.default_rng(805)
+    x = rng.uniform(1.0, 3.0, (120, 2))
+    y = scale * (x[:, 0] + 0.5 * x[:, 1])
+    assert not is_constant(y)
+    selector = PermutationSelector(random_state=8)
+    result = selector.select(x * scale, y)
+    assert set(result.selected.tolist()) == {0, 1}
+    model = BeamFeatRegressor(max_depth=1, random_state=0).fit(x, y)
+    assert len(model.features_) > 0

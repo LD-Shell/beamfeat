@@ -27,7 +27,7 @@ flowchart TD
     screen -->|"none rejected,<br/>or nothing testable"| nodisc["_no_discoveries, within _select<br/>on_no_discoveries:<br/>empty · fallback · raise"]
     choose --> finish["_finalise<br/>evaluate the kept terms on all rows;<br/>features_, equations_, fdr_scope_"]
     nodisc --> finish
-    finish --> model["back in fit()<br/>regressor: StandardScaler + ridge<br/>classifier: StandardScaler + logistic<br/>(the mean or the class prior<br/>when no term is kept)<br/>transformer: the columns, no model"]
+    finish --> model["back in fit()<br/>regressor: StandardScaler + ridge,<br/>equation_nodes_ and the training<br/>maxima of its exponentials<br/>classifier: StandardScaler + logistic<br/>(the mean or the class prior<br/>when no term is kept)<br/>transformer: the columns, no model"]
     model --> check["_holdout_fit_check,<br/>regressor and classifier:<br/>DegenerateFitWarning when the model<br/>is degenerate on the selection rows"]
 ```
 
@@ -56,7 +56,9 @@ flowchart TD
   (`_test_equation_inputs`); then, at the default
   `parsimony="forward"`, the forward step, which adds terms while each adds at
   least `parsimony_tol` to R² (and, with `parsimony_alpha`, rejects the null
-  that chance reaches its gain); then, with `parsimony_holdout`, the terms the
+  that chance reaches its gain; with a regressor's `node_penalty`, each
+  candidate's gain is first reduced by the penalty times its nodes,
+  `term_cost` in `_complexity.py`); then, with `parsimony_holdout`, the terms the
   re-test certifies on rows of their own. When the re-test certifies none,
   or the selection rows are too few to split for it (with a warning), the
   terms before the forward step are returned instead: the screened set, less
@@ -72,7 +74,21 @@ flowchart TD
   output with NaN on those rows where the output is a float (predictions,
   probabilities), and the mask of rows that are defined; the classifier's
   `predict` gives an undefined row the most frequent training class, as its
-  labels cannot be NaN.
+  labels cannot be NaN. For the regressor, `extrapolation` decides what
+  `predict` does with rows beyond the training data: the default warns, and
+  `"raise"`, `"mask"` or an `ExtrapolationPolicy` act on the per-row report of
+  `extrapolation.py` (`_row_report`, then `_apply_policy`).
+- **Reports on a fitted regression.** None of them changes the fit.
+  `domain_report` (`domain.py`) lists the conditions each term needs, such
+  as a denominator away from zero, and how close the reference rows come to
+  them; with `bounds`, `_interval.py` checks those conditions over the whole
+  box with interval arithmetic (mpmath, from the `display` extra). Its
+  `growth` field (`_growth.py`) gives each weighted term's observed and
+  enclosed range and the ranges of its exponentials' arguments, with sampled
+  slopes from `_sensitivity.py`. `extrapolation_report` gives the per-row
+  flags without acting on them, and `sympy_equation` (`_symbolic.py`) builds
+  the whole equation in SymPy, with shared factors collected under
+  `simplify=True`.
 
 ## Inside the search
 
@@ -87,7 +103,7 @@ flowchart TD
     zero --> depth{"_run_depth<br/>for depth 1 … max_depth"}
     depth --> cand["_depth_candidates<br/>_propose: transforms and pairs<br/>from the beam and pool<br/>(sin and cos of angle_columns)<br/>_fit: constants of fitted_ops"]
     cand --> score["_score_round<br/>evaluate; rank on the larger of<br/>the score against the target<br/>and against the residual"]
-    score --> keep["_prune_redundant / _prune_evaluated:<br/>keep beam_width<br/>_reserve: magnitude_slots<br/>_extra_parents: more parents<br/>for the next round's fits"]
+    score --> keep["_prune_redundant / _prune_evaluated:<br/>keep beam_width, in the order of<br/>_admission_order (beam_penalty)<br/>_reserve: magnitude_slots<br/>_extra_parents: more parents<br/>for the next round's fits"]
     keep --> record["trace and verbose report"]
     record --> depth
     depth -->|"last depth, nothing new,<br/>nothing evaluated,<br/>or an empty beam"| sib["_path_siblings (residual_slots):<br/>add the path terms' operands<br/>and their transforms"]
@@ -117,6 +133,7 @@ flowchart LR
     _base --> scoring
     estimators --> scoring
     stability --> scoring
+    _forward --> scoring
     estimators --> _base
     estimators --> _rendering
     estimators --> search
@@ -138,11 +155,37 @@ flowchart LR
     _prediction --> expression
     _operators -->|"registers the<br/>built-in operators"| expression
     stability --> search
+    search -.-> _rendering
+    _base --> _complexity
+    estimators --> _complexity
+    estimators --> domain
+    estimators --> extrapolation
+    estimators -.-> _symbolic
+    _complexity --> _rendering
+    _complexity --> expression
+    _symbolic --> _rendering
+    _symbolic --> expression
+    domain --> expression
+    domain -.-> _growth
+    domain -.-> _interval
+    extrapolation --> domain
+    extrapolation --> _prediction
+    extrapolation --> expression
+    extrapolation -.-> _base
+    _growth --> extrapolation
+    _growth --> _sensitivity
+    _growth -.-> _interval
+    _interval --> domain
+    _sensitivity --> domain
+    _sensitivity --> expression
 ```
 
-Arrows point from a module to one it imports. Not drawn: `__init__`, which
-re-exports the public names of `estimators`, `expression`, `scoring`,
-`screen`, `search`, `selection` and `stability`, and `_compat`, the shim for
+Arrows point from a module to one it imports. A dashed arrow is an import
+inside a function, made when the function first runs; `domain`'s two keep it
+out of an import cycle with `_growth` and `_interval`, which import it. Not
+drawn: `__init__`, which re-exports the public names of `domain`,
+`estimators`, `expression`, `extrapolation`, `scoring`, `screen`, `search`,
+`selection` and `stability`, and `_compat`, the shim for
 scikit-learn versions that `estimators`, `scoring`, `selection` and
 `stability` use. `expression` imports `_operators` once, at its end, so that
 the operators register in `OPERATORS` after everything they are built from
@@ -150,13 +193,20 @@ exists.
 
 | module | what it holds |
 | :-- | :-- |
-| `estimators.py` | the three public estimators: their parameters, `fit`, `predict`, `transform`, and `equation` and `latex` for the regressor and the classifier |
+| `estimators.py` | the three public estimators: their parameters, `fit`, `predict`, `transform`, `equation` and `latex` for the regressor and the classifier, and the regressor's `domain_report`, `extrapolation_report` and `sympy_equation` |
 | `_base.py` | `_BeamFeatBase`, what the three share: validation, units, the row split and the stages above, prediction on new rows (`_apply`, `_model_output`), the introspection methods (`formulas`, `to_sympy`, `latex_formulas`, `get_feature_names_out`), and the public warnings and errors |
 | `_forward.py` | the forward step's path through the screened set and its chance check (`parsimony_alpha`), where that check would stop the default step (`alpha_stop`), and the short path the search's residual slots take (`forward_order`) |
 | `_rendering.py` | number and LaTeX formatting, the equation list (`equations`, for all three estimators) and the notes on what the guarantee covers |
 | `_prediction.py` | the row-by-row evaluation of an expression that fails on some rows |
-| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), the angle columns (`ANGLE_OPS`, `_unary_for`, `_check_angles`), the categorical columns' indicators (`_inputs`), and `report`, the verbose output |
-| `parametric.py` | the constants inside `exp(a*x)`, `x^a`, `1/(x + a)`, `log(x + a)` and `sign(x + a)` |
+| `extrapolation.py` | `ExtrapolationPolicy`, `ExtrapolationReport`, the per-row report (`_row_report`) and the policies the regressor's `predict` applies (`_apply_policy`) |
+| `domain.py` | `DomainReport` and `DomainRestriction`: the conditions each term of a regression needs, how far the reference rows are from them, and the box check's verdicts |
+| `_interval.py` | the interval checks over a box of inputs (`Domain`), with mpmath |
+| `_growth.py` | the domain report's `growth` field (`growth_report`): observed and enclosed ranges of each weighted term and of the prediction, and the ranges of exponential arguments |
+| `_sensitivity.py` | sampled chain-rule slopes for the growth field, which are never bounds |
+| `_complexity.py` | `term_cost`, the nodes a term adds to the printed equation (its tree, coefficient, multiplication and addition), for `node_penalty` and `equation_nodes_` |
+| `_symbolic.py` | the whole regression equation in SymPy for `sympy_equation` (`regression_expression`), and the common-factor rewrite of `simplify=True` (`factor_equation`) |
+| `search.py` | `BeamSearch`, `SearchResult`, `SearchTrace`; the default operator sets (`DEFAULT_UNARY`, `DEFAULT_BINARY`, and `DEFAULT_FITTED`, the estimators' default; `BeamSearch` itself fits no constants unless given `fitted_ops`), `magnitude_scores`, the residual slots (`_path`, `_path_siblings`, `_add_path`), the angle columns (`ANGLE_OPS`, `_unary_for`, `_check_angles`), the categorical columns' indicators (`_inputs`), the beam's order under `beam_penalty` (`_admission_order`), and `report`, the verbose output |
+| `parametric.py` | the constants inside `exp(a*x)`, `x^a`, `1/(x + a)`, `log(x + a)`, `sign(x + a)`, `sin(a*x)` and `cos(a*x)` |
 | `expression.py` | `Node`, the expression DAG; `Evaluator`; units; the operator registry; `category_indicator`, the `[x = c]` of a categorical column |
 | `_operators.py` | the built-in operators: function, formula, unit rule, domain, constant grid |
 | `scoring.py` | the scorers that rank candidates in the search |
@@ -176,6 +226,9 @@ exists.
 | prediction on new rows | `_apply` and `_model_output` in `_base.py`, `_prediction.py`, and each estimator's `predict` in `estimators.py`; `tests/test_estimators.py` |
 | the printed equation or LaTeX | `_rendering.py`, and `equation` / `latex` in `estimators.py`; `tests/test_rendering.py` |
 | the search | `search.py`: `_depth_candidates`, `_score_round`, `_prune_redundant`; `tests/test_search.py` |
+| a size cost | `term_cost` in `_complexity.py` for `node_penalty`, `_admission_order` in `search.py` for `beam_penalty`; `tests/test_complexity.py` |
+| a report on a fitted regression, or a prediction policy | `domain.py`, `_interval.py`, `_growth.py`, `_sensitivity.py` and `extrapolation.py`; `tests/test_domain_report.py`, `tests/test_operating_bounds.py` |
+| the SymPy export of the whole equation | `_symbolic.py`; `tests/test_symbolic.py` |
 | a new estimator parameter | `_BeamFeatBase.__init__` and each public class's `__init__` (scikit-learn reads a class's parameters from its own signature), `_validate_params`, and the `Args` of `BeamFeatTransformer`'s docstring, which the other two refer to |
 | the documentation | `docs/`, with the pages listed in `mkdocs.yml`; the tutorials are generated by `notebooks/build_notebooks.py` (see `CONTRIBUTING.md`) |
 
@@ -186,7 +239,12 @@ what the guarantee covers, `tests/test_rendering.py` for the renderings,
 `tests/test_sign.py` for the sign operators, `tests/test_trig.py` for `sin`,
 `cos` and `angle_columns`, `tests/test_categorical.py` for
 `categorical_columns`, `tests/test_screen_equation.py`
-for `screen_equation`, and one file each for `expression`, `parametric`,
+for `screen_equation`, `tests/test_complexity.py` for the size costs,
+`tests/test_domain_report.py` for `domain_report`,
+`tests/test_operating_bounds.py` for the prediction policies, the growth
+field and the interval checks, `tests/test_regression_overflow.py` for
+overflow after the features are computed, `tests/test_symbolic.py` for
+`sympy_equation`, and one file each for `expression`, `parametric`,
 `scoring`, `search`, `selection`, `stability` and `_compat`. ruff
 (`pyproject.toml`) limits the complexity and the number of statements of a
 function everywhere but the tests and the benchmark scripts, so a stage that

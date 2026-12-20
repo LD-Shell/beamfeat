@@ -16,8 +16,9 @@ pip install -e ".[test]"
 pytest -q
 ```
 
-The two scikit-learn conformance tests are marked `slow`; `pytest -q -m "not slow"`
-skips them. Tests that need pint skip with a stated reason when it is not
+The two scikit-learn conformance tests are marked `slow`, as is the script
+test that runs only with `BEAMFEAT_SCRIPT_BUILDER_RUN=1`;
+`pytest -q -m "not slow"` skips them. Tests that need pint skip with a stated reason when it is not
 installed (`pytest -rs` lists them).
 
 ## What the tests check
@@ -77,7 +78,8 @@ It runs:
 - the same suite on Windows and macOS, with Python 3.10 and 3.15;
 - the suite on the oldest supported stack (Python 3.10, numpy 1.26,
   scikit-learn 1.6, joblib 1.2) without pint;
-- the four tutorial notebooks, executed end to end;
+- the six notebooks of the Tutorials and How it works sections, executed
+  end to end;
 - the scripts the [Build your script](build-your-script.md) page writes, a
   set covering every pair of answers, run on synthetic data;
 - ruff on the package, the tests and the benchmarks.

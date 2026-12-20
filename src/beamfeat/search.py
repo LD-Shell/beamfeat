@@ -126,8 +126,7 @@ _LR_CRITICAL = (SNAP_LR, 13.82, 16.27, 18.47, 20.52, 22.46, 24.32, 26.12)
 
 DEFAULT_UNARY = ("log", "sqrt", "reciprocal", "square", "abs")
 DEFAULT_BINARY = ("mul", "div", "add", "sub")
-# The estimators' default fitted_ops: every built-in parametric operator but
-# sign_shift, which is opt-in. BeamSearch itself defaults to none.
+# The estimators leave switches and fitted frequencies off by default.
 DEFAULT_FITTED = ("exp_scaled", "pow", "inv_shift", "log_shift")
 # Applied to the input columns named in angle_columns, and to no other
 # expression unless unary_ops lists them too.
@@ -334,6 +333,8 @@ class BeamSearch:
         max_depth: Maximum expression depth. Depth 1 permits single transforms
             and pairwise combinations of inputs; each further depth composes on
             the results of the last.
+        beam_penalty: Subtract this amount per expression node for beam
+            admission. The reported association scores remain unpenalized.
         beam_width: Expressions retained at each depth. This is the parameter
             that bounds cost: each depth applies the operators to the beam and
             pairs it with every expression kept so far, so the work grows
@@ -393,7 +394,8 @@ class BeamSearch:
         fitted_ops: Parametric operators whose constant is fitted to the
             data, from ``"exp_scaled"`` (``exp(a*x)``), ``"pow"`` (``x^a``,
             for positive ``x``), ``"inv_shift"`` (``1/(x + a)``),
-            ``"log_shift"`` (``log(x + a)``) and ``"sign_shift"``
+            ``"log_shift"`` (``log(x + a)``), ``"sin_scaled"`` (``sin(a*x)``),
+            ``"cos_scaled"`` (``cos(a*x)``) and ``"sign_shift"``
             (``sign(x + a)``, the threshold between the operand's 5% and 95%
             quantiles). Empty by default, which leaves
             every expression free of constants. At each depth, each operator
@@ -509,7 +511,16 @@ class BeamSearch:
         residual_slots: int = 0,
         angle_columns: Sequence[str] = (),
         categorical_columns: Sequence[str] = (),
+        beam_penalty: float = 0.0,
     ) -> None:
+        if (
+            not isinstance(beam_penalty, numbers.Real)
+            or isinstance(beam_penalty, bool)
+            or not math.isfinite(beam_penalty)
+            or beam_penalty < 0
+        ):
+            raise ValueError("beam_penalty must be finite and non-negative")
+        self.beam_penalty = beam_penalty
         if max_depth < 0:
             raise ValueError(f"max_depth must be non-negative, got {max_depth}")
         if beam_width < 1:
@@ -528,28 +539,7 @@ class BeamSearch:
             isinstance(max_inputs, bool) or not isinstance(max_inputs, numbers.Integral) or max_inputs < 1
         ):
             raise ValueError(f"max_inputs must be an integer of at least 1 or None, got {max_inputs!r}")
-        if (
-            isinstance(magnitude_slots, bool)
-            or not isinstance(magnitude_slots, numbers.Integral)
-            or magnitude_slots < 0
-        ):
-            raise ValueError(f"magnitude_slots must be a non-negative integer, got {magnitude_slots!r}")
-        if magnitude_slots and problem_type == "classification":
-            raise ValueError(
-                "magnitude_slots is for regression only: a class label has no magnitude for a "
-                "candidate's to track. Leave it at 0 for classification."
-            )
-        if (
-            isinstance(residual_slots, bool)
-            or not isinstance(residual_slots, numbers.Integral)
-            or residual_slots < 0
-        ):
-            raise ValueError(f"residual_slots must be a non-negative integer, got {residual_slots!r}")
-        if residual_slots and problem_type == "classification":
-            raise ValueError(
-                "residual_slots is for regression only: the forward path fits the target by "
-                "least squares. Leave it at 0 for classification."
-            )
+        _check_slots(magnitude_slots, residual_slots, problem_type)
 
         unknown = [op for op in (*unary_ops, *binary_ops) if op not in OPERATORS]
         if unknown:
@@ -915,6 +905,14 @@ class BeamSearch:
 
     # -- redundancy --------------------------------------------------------- #
 
+    def _admission_order(self, nodes, scores):
+        """Apply a size cost only to admission. Preserve the actual scores."""
+        if self.beam_penalty:
+            from beamfeat._rendering import _tree_size
+
+            scores = scores - self.beam_penalty * np.array([_tree_size(node) for node in nodes])
+        return _rank(nodes, scores)
+
     def _prune_redundant(
         self,
         nodes: list[Node],
@@ -936,7 +934,7 @@ class BeamSearch:
         if not nodes:
             return [], np.empty((values.shape[0], 0)), np.empty(0), 0
 
-        order = _rank(nodes, scores)
+        order = self._admission_order(nodes, scores)
         standardised = _standardise_columns(values)
         kept_indices, n_dropped = self._admit(
             order, lambda index: standardised[:, index], limit, values.shape[0], _fitted_mask(nodes, shield)
@@ -962,7 +960,7 @@ class BeamSearch:
         if not nodes:
             return [], np.empty((n_samples, 0)), np.empty(0), 0
 
-        order = _rank(nodes, scores)
+        order = self._admission_order(nodes, scores)
         columns = _RankedColumns(order, nodes, evaluator, block=max(2, min(limit, 256)))
         kept_indices, n_dropped = self._admit(
             order, columns.standardised, limit, n_samples, _fitted_mask(nodes, shield)
@@ -1945,6 +1943,31 @@ def _counts(node: Node, memo: dict[str, tuple[int, int]]) -> tuple[int, int]:
             counts = (operators, constants)
         memo[node.key] = counts
     return counts
+
+
+def _check_slots(magnitude_slots: int, residual_slots: int, problem_type: ProblemType) -> None:
+    if (
+        isinstance(magnitude_slots, bool)
+        or not isinstance(magnitude_slots, numbers.Integral)
+        or magnitude_slots < 0
+    ):
+        raise ValueError(f"magnitude_slots must be a non-negative integer, got {magnitude_slots!r}")
+    if magnitude_slots and problem_type == "classification":
+        raise ValueError(
+            "magnitude_slots is for regression only: a class label has no magnitude for a "
+            "candidate's to track. Leave it at 0 for classification."
+        )
+    if (
+        isinstance(residual_slots, bool)
+        or not isinstance(residual_slots, numbers.Integral)
+        or residual_slots < 0
+    ):
+        raise ValueError(f"residual_slots must be a non-negative integer, got {residual_slots!r}")
+    if residual_slots and problem_type == "classification":
+        raise ValueError(
+            "residual_slots is for regression only: the forward path fits the target by "
+            "least squares. Leave it at 0 for classification."
+        )
 
 
 def _check_fitted_ops(fitted_ops: Sequence[str]) -> tuple[str, ...]:

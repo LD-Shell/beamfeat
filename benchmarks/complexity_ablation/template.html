@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beamfeat · Paired equation study</title>
+<style>
+:root{color-scheme:light;--ink:#172a3c;--fade:#526575;--line:#d9e2e8;--paper:#fff;--lake:#006558;--rust:#ab3828}
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4.5%;max-width:1540px;background:#f3f6f6;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.04em;line-height:1.12}
+h2{font-weight:650;font-size:18px}p,small,label{color:var(--fade)}small{letter-spacing:.05em;font-weight:650}
+nav,section,.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:17px}
+nav,.cards{display:grid;gap:12px;margin:18px 0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{font-size:13px;font-weight:600;min-width:0}
+select{font:inherit;color:var(--ink);background:#fff;border:1px solid #b6c5ce;border-radius:6px;padding:9px;margin-top:4px;width:100%}
+strong{display:block;font-size:23px;letter-spacing:-.025em}main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+section{min-width:0}.scroll{max-height:580px;overflow:auto}table{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;z-index:2;background:#e9f0f2}th:first-child,td:first-child{text-align:left}
+button{font:inherit;color:#164e78;font-weight:600;border:none;background:transparent;cursor:pointer;text-align:left;padding:0}
+button:hover{text-decoration:underline}tr.active{background:#e2f2ed}tr.selected{background:#e9f1fb}
+td small{display:block;letter-spacing:0;font-weight:400}.plus{color:var(--lake)}.minus{color:var(--rust)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#203c48;padding:10px;background:#f4f7f8;border-radius:6px}
+#split{font-weight:650;margin-bottom:4px}#caption,footer{font-size:13px;margin:14px 0;color:var(--fade)}
+.track{position:relative;display:block;height:7px;width:96px;background:linear-gradient(to right,#eef2f5 49%,#6e8191 49%,#6e8191 51%,#eef2f5 51%);margin:auto}
+.bar{position:absolute;top:0;bottom:0}details{margin-top:14px}summary{cursor:pointer}
+@media(max-width:980px){main{display:block}section{margin-bottom:16px}.scroll{max-height:400px}body{padding:20px 3%}}
+</style>
+<header><h1>Which step changed the fit?</h1><small>BEAMFEAT 0.9.1 · PAIRED SPLITS</small></header>
+<p>Compare two fits trained on the same outer split. Select any row to inspect the stages of that fit.</p>
+<nav>
+<label>Study<select id="stage"></select></label><label>Family or dataset<select id="family"></select></label>
+<label>Training rows<select id="n"></select></label><label>Inputs<select id="p"></select></label>
+<label>Reference<select id="base"></select></label><label>Comparison<select id="arm"></select></label>
+</nav>
+<div class="cards" id="cards"></div>
+<main>
+<section><h2>Paired changes in test R²</h2>
+<p id="caption"></p><div class="scroll" id="rows"></div></section>
+<section><h2>Individual split</h2><div id="split"></div><p id="detail"></p><div class="scroll" id="comparison"></div><div id="features"></div></section>
+</main>
+<footer>Changes subtract the reference. R² uses the training target mean for undefined predictions. The simulated panels use full-precision unevaluated equations. Earlier studies count automatically evaluated expressions. Sizes are comparable within a study. Medians here are over the displayed individual splits. Repeated splits of one pool are dependent. See the report for cluster intervals and the predeclared decision.</footer>
+<script>
+const studies=/*RECORDS*/null
+const display=/*DISPLAY*/{}
+const names={A:'Default',B:'Reserve only',C:'Forward path',D:'Backward',E:'Light node cost',F:'Strong node cost',G:'Beam cost',H:'Joint',R:'Reassignment',S:'Less search data',T:'Less screening data',J:'Light + beam',K:'Light + backward',L:'Beam + backward',AD:'Adaptive reserve',SE:'One standard error',PF:'Pareto',NP:'Adaptive cost',XF:'Cross-fitted cap'}
+const titles={final:'Final synthetic',validation:'Validation',development:'Development',control:'Controls',wide:'Wide · 75/25',highdim:'Wide · 70/30',independent:'Independent real',suite:'Release real',black_box:'SRBench · black box',first_principles:'SRBench · laws'}
+if(studies.fresh){
+ titles.fresh='Eight new laws'
+ Object.assign(names,{Q:'Costs + reserve',P:'Costs + path',H:'Costs + backward',J:'Costs only'})
+}
+Object.assign(titles,display.titles)
+const labelFor=k=>names[k]?k+' · '+names[k]:k
+const el=id=>document.getElementById(id)
+const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
+function median(xs){xs.sort((a,b)=>a-b);return (xs[Math.floor(xs.length/2)]+xs[Math.ceil(xs.length/2)-1])/2}
+function fmt(x,plus=false){return (plus&&x>0?'+':'')+(Math.abs(x)>999?x.toExponential(2):x.toFixed(4))}
+function cell(row,value,tag='td'){const c=document.createElement(tag);c.textContent=value;row.appendChild(c);return c}
+function table(id,labels){
+ const t=document.createElement('table'),head=t.createTHead().insertRow()
+ for(const label of labels)cell(head,label,'th')
+ el(id).replaceChildren(t);return t.createTBody()
+}
+function select(id,values,choice){
+ const menu=el(id);menu.replaceChildren(...values.map(([key,value])=>new Option(value,key)))
+ if(values.some(([v])=>v===choice))menu.value=choice
+}
+function study(){
+ const data=studies[el('stage').value]
+ for(const [key,i] of [['family',0],['n',3],['p',4]]){
+  const keys=[...new Set(data.map(r=>r[i]))].filter(v=>v!=null).sort((a,b)=>i?a-b:a.localeCompare(b))
+  select(key,[['','All'],...keys.map(k=>[String(k),k])]);el(key).disabled=!keys.length
+ }
+ const arms=Object.keys(data[0][5]).map(k=>[k,labelFor(k)])
+ const paired='P' in data[0][5]
+ select('base',arms,display.base||(paired?'H':'A'));select('arm',arms,display.arm||(paired?'P':'D'));draw()
+}
+function inspect(record,row){
+ const [family,label,detail,n,p,fits]=record
+ el('rows').querySelectorAll('tr.active').forEach(r=>r.classList.remove('active'));row.classList.add('active')
+ el('split').textContent=family+' · '+label;el('detail').textContent=detail
+ const fields=Object.values(fits)[0].length,features=fields>=7,audit=fields>7
+ const t=table('comparison',['Method','R²','Nodes',...(features?['Factored','Terms','Undefined','Structure']:[]),...(audit?['Basis']:[])])
+ if(audit)el('detail').textContent+=' · Basis checks whether different coefficients could reproduce the law. A dash marks fits outside the audit.'
+ const a=el('base').value,b=el('arm').value
+ el('features').replaceChildren()
+ for(const [k,result] of Object.entries(fits)){
+  const tr=t.insertRow();if(k===a)tr.className='selected';if(k===b)tr.className='active'
+  cell(tr,labelFor(k));cell(tr,fmt(result[0]));cell(tr,result[1])
+  if(!features)continue
+  for(const v of result.slice(2,5))cell(tr,v)
+  cell(tr,result[5]==null?'—':result[5]?'Yes':'No')
+  if(audit)cell(tr,result[7]==null?'—':result[7]?'Yes':'Unproven')
+  if(k===a||k===b){
+   const d=document.createElement('details'),s=document.createElement('summary'),pre=document.createElement('pre')
+   s.textContent=k+' · Selected features';pre.textContent=result[6].join('\n')||'Intercept only'
+   d.append(s,pre);el('features').appendChild(d)
+  }
+ }
+}
+function draw(){
+ const a=el('base').value,b=el('arm').value,data=studies[el('stage').value]
+ const change=r=>r[5][b][0]-r[5][a][0]
+ const shown=data.filter(r=>[['family',0],['n',3],['p',4]].every(([k,i])=>!el(k).value||el(k).value===String(r[i]))).sort((a,b)=>change(a)-change(b))
+ const delta=shown.map(change)
+ if(!shown.length){
+  for(const id of ['cards','rows','split','detail','comparison','features'])el(id).replaceChildren()
+  el('caption').textContent='No splits match these filters. Choose a different sample size or number of inputs.'
+  return
+ }
+ const cards=[['Splits',shown.length],['Mean change',fmt(mean(delta),true)],['Median change',fmt(median([...delta]),true)],['Loss over 0.005',delta.filter(x=>x<-.005).length],['Median nodes',[a,b].map(k=>median(shown.map(r=>r[5][k][1]))).join(' → ')]]
+ el('cards').replaceChildren()
+ for(const [label,value] of cards){const div=document.createElement('div');div.className='card';const name=document.createElement('small'),v=document.createElement('strong');name.textContent=label;v.textContent=value;div.append(name,v);el('cards').appendChild(div)}
+ el('caption').textContent='Worst first. The bars stop at ±0.05. The numbers show the full change.'
+ const body=table('rows',['Problem',a,b,'Δ R²','−   /   +','Nodes'])
+ for(const r of shown){
+  const tr=body.insertRow(),title=cell(tr,''),button=document.createElement('button'),sub=document.createElement('small')
+  button.textContent=r[0];sub.textContent=r[1];title.append(button,sub);button.onclick=()=>inspect(r,tr)
+  const x=r[5][a],y=r[5][b],d=change(r)
+  cell(tr,fmt(x[0]));cell(tr,fmt(y[0]));cell(tr,fmt(d,true)).className=d<-.005?'minus':d>.005?'plus':''
+  const track=document.createElement('span'),bar=document.createElement('span'),w=Math.min(50,Math.abs(d)*1000)
+  track.className='track';bar.className='bar';bar.style.width=w+'%';bar.style.left=(d<0?50-w:50)+'%';bar.style.background=d<0?'var(--rust)':'var(--lake)'
+  track.appendChild(bar);cell(tr,'').appendChild(track);cell(tr,x[1]+' → '+y[1])
+ }
+ inspect(shown[0],body.rows[0])
+}
+select('stage',Object.keys(studies).map(k=>[k,titles[k]||k]),display.stage||(studies.fresh?'fresh':'final'))
+el('stage').onchange=study
+for(const key of ['family','n','p','base','arm'])el(key).onchange=draw
+study()
+</script>
+</html>

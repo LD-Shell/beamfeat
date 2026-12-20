@@ -31,11 +31,13 @@ records its rejections in the log.
 from __future__ import annotations
 
 import math
+import operator
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from fractions import Fraction
+from functools import partial
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -343,15 +345,19 @@ class Node:
     @property
     def name(self) -> str:
         """Human-readable formula for this node."""
+        return self._format_name()
+
+    def _format_name(self, names: Mapping[str, str] | None = None) -> str:
+        """Render with optional input names, substituting only at leaves."""
         if self.is_leaf:
-            return str(self.column)
+            return str(self.column) if names is None else names[str(self.column)]
+        children = [child._format_name(names) for child in self.children]
         spec = OPERATORS.get(self.op)
         if spec is None:  # pragma: no cover - defensive
-            child_names = ", ".join(c.name for c in self.children)
-            return f"{self.op}({child_names})"
+            return f"{self.op}({', '.join(children)})"
         if self.const is not None:
-            return spec.formula(*(c.name for c in self.children), self.const)
-        return spec.formula(*(c.name for c in self.children))
+            return spec.formula(*children, self.const)
+        return spec.formula(*children)
 
     @property
     def size(self) -> int:
@@ -394,13 +400,15 @@ class Node:
             symbols = _sympy_symbols(self.columns())
         return self._to_sympy(symbols)
 
-    def _to_sympy(self, symbols: Mapping[str, Any]) -> Any:
+    def _to_sympy(self, symbols: Mapping[str, Any], builders=None) -> Any:
         if self.is_leaf:
             return symbols[str(self.column)]
-        args = [c._to_sympy(symbols) for c in self.children]
+        if builders is None:
+            builders = _SYMPY_BUILDERS
+        args = [c._to_sympy(symbols, builders) for c in self.children]
         if self.const is not None:
             args.append(_sympy_constant(self.const))
-        builder = _SYMPY_BUILDERS.get(self.op)
+        builder = builders.get(self.op)
         if builder is None:  # pragma: no cover - defensive
             sympy = _import_sympy()
 
@@ -533,7 +541,7 @@ def _import_sympy() -> Any:
         import sympy
     except ImportError:
         raise ImportError(
-            "to_sympy(), latex() and latex_formulas() render with sympy, which is "
+            "to_sympy(), sympy_equation(), latex() and latex_formulas() render with sympy, which is "
             "not installed. Install it with pip install 'beamfeat[display]'."
         ) from None
     return sympy
@@ -858,31 +866,45 @@ def _read_only(values: np.ndarray) -> np.ndarray:
     return view
 
 
-def _sympy_builders() -> dict[str, Callable[..., Any]]:
-    """Lazily construct sympy builders so sympy is imported only on demand."""
+def _sympy_builders(*, evaluate: bool = True) -> dict[str, Callable[..., Any]]:
+    """Build the same operators with or without automatic SymPy evaluation.
+
+    Unevaluated arithmetic keeps poles and nested functions in a whole
+    equation, even when an eager conversion would cancel them. Pass the
+    flag to each constructor instead of changing global SymPy settings.
+    """
     sympy = _import_sympy()
 
+    def function(fn):
+        return fn if evaluate else partial(fn, evaluate=False)
+
+    add = operator.add if evaluate else function(sympy.Add)
+    mul = operator.mul if evaluate else function(sympy.Mul)
+    power = operator.pow if evaluate else function(sympy.Pow)
+    exp, log, sin, cos, sign = map(function, (sympy.exp, sympy.log, sympy.sin, sympy.cos, sympy.sign))
     return {
-        "reciprocal": lambda x: 1 / x,
-        "log": sympy.log,
-        "sqrt": sympy.sqrt,
-        "abs": sympy.Abs,
-        "sign": sympy.sign,
-        "square": lambda x: x**2,
-        "cube": lambda x: x**3,
-        "exp": sympy.exp,
-        "sin": sympy.sin,
-        "cos": sympy.cos,
-        "exp_scaled": lambda x, a: sympy.exp(a * x),
-        "pow": lambda x, a: x**a,
-        "inv_shift": lambda x, a: 1 / (x + a),
-        "log_shift": lambda x, a: sympy.log(x + a),
-        "sign_shift": lambda x, a: sympy.sign(x + a),
+        "reciprocal": lambda x: power(x, -1),
+        "log": log,
+        "sqrt": function(sympy.sqrt),
+        "abs": function(sympy.Abs),
+        "sign": sign,
+        "square": lambda x: power(x, 2),
+        "cube": lambda x: power(x, 3),
+        "exp": exp,
+        "sin": sin,
+        "cos": cos,
+        "sin_scaled": lambda x, a: sin(mul(a, x)),
+        "cos_scaled": lambda x, a: cos(mul(a, x)),
+        "exp_scaled": lambda x, a: exp(mul(a, x)),
+        "pow": power,
+        "inv_shift": lambda x, a: power(add(x, a), -1),
+        "log_shift": lambda x, a: log(add(x, a)),
+        "sign_shift": lambda x, a: sign(add(x, a)),
         CATEGORY_OP: lambda x, a: sympy.Piecewise((1, sympy.Eq(x, a)), (0, True)),
-        "add": lambda x, y: x + y,
-        "sub": lambda x, y: x - y,
-        "mul": lambda x, y: x * y,
-        "div": lambda x, y: x / y,
+        "add": add,
+        "sub": operator.sub if evaluate else lambda x, y: add(x, mul(-1, y)),
+        "mul": mul,
+        "div": operator.truediv if evaluate else lambda x, y: mul(x, power(y, -1)),
     }
 
 
@@ -1002,6 +1024,8 @@ def transform(op: str, child: Node, const: float | None = None) -> Node:
 # operand itself (None). The rewrites follow the rule in `transform`: the
 # plain form is defined wherever the parametric one is, and equal there.
 _PLAIN_FORMS: dict[tuple[str, float], str | None] = {
+    ("sin_scaled", 1.0): "sin",
+    ("cos_scaled", 1.0): "cos",
     ("exp_scaled", 1.0): "exp",
     ("pow", 1.0): None,
     ("pow", 2.0): "square",
@@ -1014,7 +1038,9 @@ _PLAIN_FORMS: dict[tuple[str, float], str | None] = {
 }
 
 # Constants at which a built-in parametric operator is constant in its operand.
-_DEGENERATE: frozenset[tuple[str, float]] = frozenset({("exp_scaled", 0.0), ("pow", 0.0)})
+_DEGENERATE: frozenset[tuple[str, float]] = frozenset(
+    {("exp_scaled", 0.0), ("pow", 0.0), ("sin_scaled", 0.0), ("cos_scaled", 0.0)}
+)
 
 
 def _transform_parametric(spec: OperatorSpec, child: Node, const: float) -> Node:

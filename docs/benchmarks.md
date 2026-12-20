@@ -4,8 +4,12 @@ description: "beamfeat's measured results: high-dimensional data, tecator agains
 
 # Benchmarks
 
-**All beamfeat results use the 0.9.0 defaults unless stated otherwise.**
-The [run records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
+**All beamfeat results use the defaults unless stated otherwise.** The
+release comparison and SRBench 2021's problems were run on 0.10.0; the other
+beamfeat figures were rerun on 0.9.0, or checked against a 0.9.0 run, and
+0.10.0's default fit gives 0.9.0's on all 1,430 items of the
+[release comparison](#release-comparison). The
+[run records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
 document each study. [Reading the paper today](#reading-the-paper-today)
 compares these results with the paper (TMLR 2026, beamfeat 0.4.2).
 
@@ -176,6 +180,17 @@ under which assumptions.
   space: a depth-3 rational (a weighted mean) and depth-4 nesting (a
   distance). The paper, without constants inside expressions, also solved
   10, with the exact form on 8 of 9.
+- **SRBench 2021's ground-truth problems**
+  ([`benchmarks/srbench_2021_gt/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/srbench_2021_gt)).
+  SRBench 2021's protocol, run on its 130 Feynman and Strogatz datasets at
+  all ten of its seeds with one fixed setting (`max_depth=3` with the fitted
+  sine and cosine) and set beside the results SRBench published for its 14
+  methods; SRBench itself has not run beamfeat. The exact formula was
+  found on 43.3% of laws at noise 0, second to AI Feynman's 52.6%; on 42.6%
+  and 40.7% at noise 0.001 and 0.01, ahead of every published method at all
+  ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
+  level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
+  above 0.999, two to six published methods are ahead.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
   is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test is
   distribution-free, so heavy tails do not affect its validity.
@@ -226,9 +241,9 @@ a hundredth are within the spread between splits.
 
 - **Piecewise targets** suit trees: on a threshold problem, LightGBM reaches
   0.998 and beamfeat 0.845. When a tree model beats beamfeat by a wide margin,
-  the signal is likely piecewise rather than algebraic. `sign_shift=True`
-  builds the switch itself: over the release comparison's five splits it
-  raises beamfeat's mean from 0.84 to 0.999
+  the signal is likely piecewise rather than algebraic. Adding `sign_shift`
+  to `fitted_ops` builds the switch itself: over the release comparison's
+  five splits it raises beamfeat's mean from 0.84 to 0.999
   ([release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)).
   In the paper's run OpenFE also records 0.998, but bit-identically to raw
   LightGBM and from a feature touching only an irrelevant column, so the
@@ -277,8 +292,8 @@ forest 0.810, beamfeat 0.803, LightGBM 0.798, OpenFE 0.736, ridge 0.704,
 featuretools 0.461 and autofeat −1.561. The worst of each method's 45 fits:
 beamfeat 0.355, autofeat −103.2 and featuretools −12.9; no beamfeat fit fell
 below zero. beamfeat ran at about 60 times autofeat's speed, and
-`fdr_controlled_` was true on 45 of 45 fits. On the same splits, the
-current release's mean is 0.804 ([three settings](#three-settings)).
+`fdr_controlled_` was true on 45 of 45 fits. On the same splits, 0.9.0's
+mean is 0.804 ([three settings](#three-settings)).
 
 [`PROVENANCE.md`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/independent/PROVENANCE.md)
 records what reproduces and what does not. beamfeat's selections reproduce
@@ -321,11 +336,11 @@ comparison study's mean R² is 0.804 at the default, 0.783 with
 ## Release comparison
 
 [`benchmarks/release_comparison/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/release_comparison)
-runs the same benchmarks, data, splits and seeds through nine releases, from
-0.4.2, the paper's, to 0.9.0, on one software stack: about 41,000 fits. The
+runs the same benchmarks, data, splits and seeds through ten releases, from
+0.4.2, the paper's, to 0.10.0, on one software stack: about 46,000 fits. The
 paper's release against the current one, at their defaults:
 
-| measure | 0.4.2 (the paper's) | 0.9.0 |
+| measure | 0.4.2 (the paper's) | 0.10.0 |
 | :-- | --: | --: |
 | Feynman panel, fits solved of 60 | 47 | 50 |
 | search stress laws, exact recovery | 0.883 | 1.000 |
@@ -340,8 +355,8 @@ default.
 
 ## Test suite
 
-1,162 tests at 97% statement coverage, with a 90% floor enforced in CI,
-including scikit-learn's full estimator-conformance checks.
+The 1,356 tests include scikit-learn's full estimator-conformance checks.
+CI enforces a 90% statement coverage floor.
 
 <a id="corrections-since-the-paper"></a>
 
@@ -416,4 +431,4 @@ The [changelog](changelog.md) lists every change.
 The paper's timings and memory figures describe 0.4.2. Over the eight timing
 items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.9.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory.
+0.10.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory.

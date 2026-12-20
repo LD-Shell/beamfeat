@@ -18,8 +18,9 @@ import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_is_fitted
 
+from beamfeat._complexity import term_cost
 from beamfeat._forward import alpha_stop, forward_path
-from beamfeat._prediction import _evaluate_by_row
+from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regression_output
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
 from beamfeat.scoring import Scorer, is_constant
@@ -117,6 +118,17 @@ class _Rows(NamedTuple):
     use_holdout: bool
     use_certify: bool
     fell_back_to_screened: bool
+
+
+def _is_positive_int(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, numbers.Integral) and value >= 1
+
+
+def _check_unit_interval(name: str, value: Any, label: str = "fraction") -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, numbers.Real) or not 0.0 < float(value) < 1.0:
+        raise ValueError(f"{name} must be None or a {label} strictly between 0 and 1, got {value!r}")
 
 
 def _check_angle_entries(angle_columns: Any, setting: str = "angle_columns") -> None:
@@ -259,7 +271,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         return sorted(order[:stop])
 
     def _forward_path(
-        self, matrix: np.ndarray, target: np.ndarray, screened: list[int]
+        self, matrix: np.ndarray, target: np.ndarray, screened: list[int], penalties=None
     ) -> tuple[list[int], list[float], int]:
         """The greedy forward path through the whole screened set.
 
@@ -280,6 +292,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             parsimony_tol=self.parsimony_tol,
             parsimony_alpha=self.parsimony_alpha,
             random_state=self.random_state,
+            penalties=penalties,
         )
 
     def _validate_params(self) -> None:
@@ -289,16 +302,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         than fail, which removes the guarantee the split exists for; an
         unrecognised ``on_no_discoveries`` fell through to the default.
         """
+        if not _is_positive_int(self.beam_width):
+            raise ValueError(f"beam_width must be a positive integer, got {self.beam_width!r}")
         if self.on_no_discoveries not in ("empty", "fallback", "raise"):
             raise ValueError(
                 "on_no_discoveries must be 'empty', 'fallback' or 'raise', "
                 f"got {self.on_no_discoveries!r}"
             )
-        if self.max_search_rows is not None and (
-            isinstance(self.max_search_rows, bool)
-            or not isinstance(self.max_search_rows, numbers.Integral)
-            or self.max_search_rows < 1
-        ):
+        if self.max_search_rows is not None and not _is_positive_int(self.max_search_rows):
             raise ValueError(
                 f"max_search_rows must be None or a positive integer, got {self.max_search_rows!r}"
             )
@@ -306,33 +317,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             raise ValueError(
                 f"magnitude_slots must be 'auto' or a non-negative integer, got {self.magnitude_slots!r}"
             )
-        for name in ("selection_holdout", "parsimony_holdout"):
-            value = getattr(self, name)
-            if value is None:
-                continue
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, numbers.Real)
-                or not 0.0 < float(value) < 1.0
-            ):
-                raise ValueError(
-                    f"{name} must be None or a fraction strictly between 0 and 1, got {value!r}"
-                )
+        _check_unit_interval("selection_holdout", self.selection_holdout)
+        _check_unit_interval("parsimony_holdout", self.parsimony_holdout)
         if self.selection_correction not in ("bh", "by"):
             raise ValueError(
                 f"selection_correction must be 'bh' or 'by', got {self.selection_correction!r}"
             )
         if self.parsimony not in ("forward", None):
             raise ValueError(f"parsimony must be 'forward' or None, got {self.parsimony!r}")
-        if self.parsimony_alpha is not None and (
-            isinstance(self.parsimony_alpha, bool)
-            or not isinstance(self.parsimony_alpha, numbers.Real)
-            or not 0.0 < float(self.parsimony_alpha) < 1.0
-        ):
-            raise ValueError(
-                "parsimony_alpha must be None or a level strictly between 0 and 1, "
-                f"got {self.parsimony_alpha!r}"
-            )
+        _check_unit_interval("parsimony_alpha", self.parsimony_alpha, label="level")
         if not isinstance(self.certify_test, str) or self.certify_test not in ("marginal", "conditional"):
             raise ValueError(
                 f"certify_test must be 'marginal' or 'conditional', got {self.certify_test!r}"
@@ -651,7 +644,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if not self.fdr_controlled_:
             self.fdr_scope_ = None
             return
-        if self.certification_result_ is not None and self.certification_result_.n_selected:
+        # A term can still drop out on final evaluation, for example if
+        # it has no value on the separate validation sample.
+        if (
+            self.certification_result_ is not None
+            and self.certification_result_.n_selected
+            and self.certification_result_.n_selected == self.n_features_out_
+        ):
             self.fdr_scope_ = "printed equation"
             return
         screened = (
@@ -730,7 +729,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 message="X does not have valid feature names",
                 category=UserWarning,
             )
-            holdout_score = float(self.score(X[rows], y[rows]))
+            if self._problem_type == "regression" and getattr(self, "extrapolation", "warn") != "warn":
+                # A prediction policy must never affect the fitted equation's diagnostic.
+                from sklearn.metrics import r2_score
+
+                raw, _ = self._model_output(X[rows], "predict", "are predicted as NaN")
+                holdout_score = float(r2_score(y[rows], raw))
+            else:
+                holdout_score = float(self.score(X[rows], y[rows]))
         if self._problem_type == "classification":
             _, counts = np.unique(y[rows], return_counts=True)
             floor = float(np.max(counts)) / len(rows)
@@ -956,7 +962,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             scorer=self.scorer,
             problem_type=self._problem_type,
             max_depth=self.max_depth,
-            beam_width=self.beam_width,
+            beam_width=int(self.beam_width),
             max_features=self.max_features,
             unary_ops=tuple(self.unary_ops),
             binary_ops=tuple(self.binary_ops),
@@ -969,6 +975,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             fitted_ops=self.fitted_ops,
             magnitude_slots=self._magnitude_slots(),
             residual_slots=self.residual_slots,
+            beam_penalty=float(getattr(self, "beam_penalty", 0.0)),
             angle_columns=self._angle_names(feature_names),
             categorical_columns=self._angle_names(feature_names, "categorical_columns"),
         )
@@ -1152,11 +1159,18 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
-        forward_path = self._forward_path(matrix, selection_target, eligible)
+        penalty = float(getattr(self, "node_penalty", 0.0))
+        penalties = penalty * np.array([term_cost(n) for n in candidate_nodes]) if penalty else None
+        forward_path = self._forward_path(matrix, selection_target, eligible, penalties)
         keep_order = self._parsimonious_subset(
             matrix, selection_target, eligible, forward_path
         )
-        if self.parsimony is not None and self.parsimony_alpha is None and not rows.use_certify:
+        if (
+            self.parsimony is not None
+            and self.parsimony_alpha is None
+            and not rows.use_certify
+            and penalties is None
+        ):
             self._alpha_stop_ = alpha_stop(
                 matrix, selection_target, forward_path[0], forward_path[2],
                 classification=self._problem_type == "classification",
@@ -1290,7 +1304,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             certified = self.certification_result_
             base = (
                 certified.n_selected
-                if certified is not None and certified.n_selected
+                if certified is not None and certified.n_selected == len(kept_nodes)
                 else self.selection_result_.n_selected
             )
             self.fdp_inflation_ = float(base) / len(kept_nodes)
@@ -1436,7 +1450,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
     # -- transform ---------------------------------------------------------- #
 
-    def _apply(self, X: np.ndarray, outcome: str = "are NaN in the output") -> np.ndarray:
+    def _apply(self, X: np.ndarray, outcome: str = "are NaN in the output", *, warn=True) -> np.ndarray:
         """Evaluate the stored expressions on new data.
 
         An expression that cannot be evaluated on some row — a logarithm of a
@@ -1479,6 +1493,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             columns.append(values)
 
         matrix = np.column_stack(columns)
+        if not warn:
+            return matrix
         if failures:
             n_rows = int(np.count_nonzero(np.isnan(matrix).any(axis=1)))
             warnings.warn(
@@ -1493,16 +1509,26 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             warnings.warn(extrapolating, ExtrapolationWarning, stacklevel=4)
         return matrix
 
-    def _extrapolation_message(self, matrix: np.ndarray) -> str | None:
-        """The text of :class:`ExtrapolationWarning` for ``matrix``, or ``None`` when no feature goes that far."""
+    def _feature_excursions(self, matrix: np.ndarray):
+        """Range distances shared by the warning and explicit prediction contracts."""
         ranges = getattr(self, "feature_ranges_", None)  # absent from a model saved before 0.7.0
         if ranges is None or not len(ranges):
             return None
         low, high = ranges[:, 0], ranges[:, 1]
-        width = np.where(high > low, high - low, np.inf)
-        with np.errstate(invalid="ignore"):
+        with np.errstate(invalid="ignore", over="ignore"):
+            # A constant feature has no scale for this test. Dividing by
+            # infinity gives zero distance even with roundoff on new rows.
+            width = np.where(high > low, high - low, np.inf)
             beyond = np.nan_to_num(np.maximum(matrix - high, low - matrix) / width, nan=-np.inf)
         limits = self._extrapolation_limits(len(ranges))
+        return beyond, limits
+
+    def _extrapolation_message(self, matrix: np.ndarray) -> str | None:
+        """The text of the feature warning, if any."""
+        excursions = self._feature_excursions(matrix)
+        if excursions is None:
+            return None
+        beyond, limits = excursions
         far = beyond > limits
         if not far.any():
             return None
@@ -1552,7 +1578,30 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         defined = ~np.isnan(matrix).any(axis=1)
         if not defined.all():
             matrix = np.where(defined[:, None], matrix, self.scaler_.mean_)
-        output = getattr(self.model_, method)(self.scaler_.transform(matrix))
+        if self._problem_type == "regression":
+            output = _regression_output(matrix, self.scaler_, self.model_)
+            failed = defined & ~np.isfinite(output)
+            if failed.any():
+                defined[failed] = False
+                warnings.warn(
+                    f"beamfeat: the fitted regression prediction is outside the finite float64 range "
+                    f"on {failed.sum()} of {len(matrix)} rows. Those rows {outcome}.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+        else:
+            output = _classifier_output(matrix, self.scaler_, self.model_, method)
+            if method == "decision_function":
+                nonfinite = ~np.isfinite(output) if output.ndim == 1 else ~np.isfinite(output).all(axis=1)
+                failed = defined & nonfinite
+                if failed.any():
+                    defined[failed] = False
+                    warnings.warn(
+                        f"beamfeat: the fitted decision score is outside the finite float64 range "
+                        f"on {failed.sum()} of {len(matrix)} rows. Those rows {outcome}.",
+                        UserWarning,
+                        stacklevel=3,
+                    )
         if not defined.all() and output.dtype.kind == "f":
             output[~defined] = np.nan
         return output, defined
@@ -1560,9 +1609,23 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
     # -- introspection ------------------------------------------------------ #
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:
-        """Return the formula strings of the constructed features."""
+        """Return formula strings with the fitted input names.
+
+        For array fits, optional names label the inputs in column order.
+        For named inputs, they must match the names and order seen at fit.
+        """
         check_is_fitted(self, ["feature_formulas_"])
-        return np.asarray(self.feature_formulas_, dtype=object)
+        if input_features is None:
+            return np.asarray(self.feature_formulas_, dtype=object)
+        names = np.asarray(input_features, dtype=object)
+        if names.shape != (self.n_features_in_,) or not all(isinstance(name, str) for name in names):
+            raise ValueError(f"input_features must contain {self.n_features_in_} string names in column order")
+        if hasattr(self, "feature_names_in_"):
+            if not np.array_equal(names, self.feature_names_in_):
+                raise ValueError("input_features is not equal to feature_names_in_")
+            return np.asarray(self.feature_formulas_, dtype=object)
+        mapping = {f"x{i}": name for i, name in enumerate(names)}
+        return np.asarray([node._format_name(mapping) for node in self.features_], dtype=object)
 
     def formulas(self) -> list[str]:
         """Return the selected expressions as readable formula strings."""

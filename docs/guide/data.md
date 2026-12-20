@@ -17,6 +17,16 @@ y = X[:, 0] * X[:, 1] + rng.normal(0, 0.05, 400)
 model = BeamFeatRegressor(max_depth=2, beam_width=25, random_state=0).fit(X, y)
 ```
 
+## Input names and refitting
+
+`get_feature_names_out()` returns the selected formulas. For an array,
+`model.get_feature_names_out(["mass", "speed"])` labels the two inputs
+by position. For a DataFrame with string column names, the names and
+their order must match the fitted columns.
+
+If fitting raises an exception, the estimator restores its previous
+fitted attributes. A failed first fit leaves it unfitted.
+
 ## Columns that carry no data
 
 A column with no variation cannot be selected: it standardises to zeros, so
@@ -36,10 +46,10 @@ They are ignored and cost nothing, but check whether they are meant to carry
 data.
 ```
 
-Constancy is relative to the column's magnitude, not an absolute floor on the
-spread — a column varying over 0 to 1e-9 has a smaller variance than a stuck
-sensor reading 9.81, and only the second is constant. Use `is_constant` to
-apply the same test when screening a table before fitting.
+The search, permutation screen and forward step assess variation relative
+to magnitude. A target ranging from 0 to 1e-13 still varies. A sensor
+that always reads 9.81 is constant. Use `is_constant` to apply the same
+test before fitting.
 
 A constant with a genuine unit is a different matter: gravity is m/s² whether
 or not it varies, and expressions built from it are unit-checked, so label it.
@@ -123,6 +133,219 @@ Fitted constants do not change this. `(x0)^1.5` is NaN for a negative
 far enough outside them can still reach it: `(x1)^(-0.5)`, fitted where
 `x1` lies between 1 and 3, is infinite at `x1 = 0`, as `1/(x1)` would be.
 
+An expression can be finite even when standardizing its value or
+multiplying by a regression coefficient overflows. For example,
+`exp(709)` fits in a float64, but dividing it by a training standard
+deviation of 0.01 does not. On those rows the regressor retries the
+linear calculation using exact fractions of the stored numbers and
+rounds the final result once. If the result still exceeds the float64
+range, it warns and returns NaN on those rows. This retry cannot recover
+a feature that already overflowed during expression evaluation.
+
+## Checking the domain of a regression equation
+
+Call `model.domain_report()` to list the conditions on a fitted
+equation, including operations inside larger terms. Pass the original
+training inputs to measure the gaps to their boundaries. The report
+uses the stored constants and leaves the fit and predictions unchanged.
+The estimator does not save a copy of the inputs for this check.
+
+Suppose a future value of the divisor in a ratio could be zero.
+Install `beamfeat[display]` to check a continuous range with `bounds`.
+Listing conditions and measuring gaps need only the base installation.
+
+```python
+X_train = np.random.default_rng(19).uniform(1, 4, (250, 2))
+ratio = BeamFeatRegressor(max_depth=1, random_state=2).fit(
+    X_train, X_train[:, 0] / X_train[:, 1]
+)
+report = ratio.domain_report(X_train, bounds={"x1": (0, 6)})
+print(report)
+print(report.restrictions[0].n_violations)  # 0 training rows
+print(report.status)                       # violation at x1 = 0
+```
+
+The smallest observed `x1` is 1.021. All 250 ratios are defined.
+The proposed interval includes zero. Restricting it to [1, 6]
+gives `clear`. The two numbers in each pair are **inclusive**.
+Use the fitted column names for a DataFrame or `x0`, `x1`, … for an array.
+
+| `report.status` | What the check established |
+| :-- | :-- |
+| `None` | No bounds supplied. |
+| `"clear"` | The conditions checked hold throughout the box. |
+| `"possible"` | Some inputs lack bounds or the interval check could not settle a condition. |
+| `"violation"` | At least one condition fails somewhere in the box. |
+
+Choose bounds from the intended use. The box includes **every**
+combination of values in the intervals. For `1/(x0-x1)`, overlapping
+intervals admit `x0 = x1` even if the two measurements always differ
+in practice. A clear check still allows very large values, numerical
+overflow and poor predictions.
+
+### How close is a pole?
+
+For a divisor `cos(0.72*x1)`, the nearest zeros to [−2, 2] are at
+approximately ±2.18166. Extending both ends to ±2.2 includes both
+zeros, even though the cosine has the same sign at the two ends.
+Multiplying by the cosine introduces no such restriction.
+
+Each entry in `report.restrictions` gives the boundary values in
+`boundaries`, the gap from the observed range in `distance` and the
+same gap divided by the operand's population standard deviation in
+`distance_sd`. For a uniform input on [−2, 2] the gap is 0.18166,
+about 0.157 standard deviations. For `x0-x1` the report uses the
+observed differences. The standardized gap is unavailable for a
+constant operand. It does not estimate a probability of failure.
+
+A zero gap can mean that a boundary falls between observations.
+`n_violations` counts reference rows that break the condition in
+floating-point evaluation. If an inner calculation fails on any
+row, measurements that depend on that calculation are unavailable.
+
+The conditions follow the operations used by `predict`. For example,
+search fits a power on positive bases. At prediction time a positive
+fractional power allows zero, a negative power excludes zero and an
+integer power allows negative bases. A fitted exponent of one third
+uses NumPy's real power operation, which returns NaN for a negative
+base.
+
+### How large can a defined expression become?
+
+A positive denominator can make an exponential very large without
+ever reaching zero. For example, if `x0` ranges from 0.5 to 1.5 and
+`x1` from 0.014 to 1.5, the argument of `exp(0.5*x0/x1)` can reach
+53.57. With the opposite sign the exponential stays below one.
+
+Pass the reference rows and a continuous operating range to the
+regressor. The earlier ratio example also works with the following
+smaller positive lower limit.
+
+```python
+box = {"x0": (1, 4), "x1": (0.05, 6)}
+growth = ratio.domain_report(X_train, bounds=box).growth
+print(growth.prediction_bounds)
+for term in growth.terms:
+    print(term.feature, term.patterns, term.excursion_sd)
+    for arg in term.exponents:
+        print(arg.training_max, arg.reference_box, arg.bounds)
+        print(arg.upper_by_input, arg.largest_extension)
+for slope in growth.sensitivities:
+    print(slope.variable, slope.observed_sd, slope.boundary_sd)
+```
+
+- `training_max` is the largest signed argument of that exponential
+  on actual fitting rows. The estimator keeps one number per exponential.
+  `observed_max` refers to the rows supplied to the report.
+- `reference_box` encloses the independent combinations of the reference
+  ranges. `bounds` encloses the proposed operating box. `increase`
+  subtracts the training maximum from the proposed upper limit. When
+  supplied together, the boxes also allow changing one input range at
+  a time. `largest_extension` identifies a unique largest increase
+  in the upper enclosure where available. Several inputs can act jointly.
+- Each term's ranges include its fitted weight, center and scale.
+  `excursion_sd` measures the largest extension past the observed
+  contribution range in training response standard deviations.
+  `prediction_bounds` sums the enclosures with the intercept.
+  These are bounds on the raw equation. Dependencies and cancellation
+  can make the enclosure much wider than the attained range.
+- The local sensitivities differentiate the original expression trees.
+  The full equation adds the signed derivatives before taking absolute
+  values. The SD figures multiply each absolute slope by the reference
+  input SD and divide by the training response SD. A zero or missing
+  scale leaves that figure unavailable.
+
+The report checks reference observations and samples the corners of
+each box through five active inputs. With more inputs it samples one
+axis at a time at the midpoint of the other ranges. The reported
+derivative maxima cover these finite samples only. They can miss
+interior peaks. Counts give the number of usable slopes. Derivatives
+at unsupported operators or kinks may be unavailable.
+
+The interval check bisects unresolved pieces, up to 31 splits per
+check. An enclosure that merely contains zero is insufficient evidence
+of a pole. Missing bounds, unsupported operations and numerical limits
+can leave a range unavailable. In particular, the interval evaluator
+can still report an exponent's argument when the resulting exponential
+is too large to enclose. Never treat `None` as a finite guarantee.
+
+## Choosing how to handle extrapolation
+
+The default `extrapolation="warn"` keeps every finite value, however
+large. It checks the [range of each fitted feature](#new-rows-beyond-the-training-data).
+It issues one `ExtrapolationWarning` per affected batch, counting a
+row once even if several features cross their thresholds. Undefined
+expressions cause a separate warning and give NaN on the affected rows.
+To locate the rows, inspect `extrapolation_report(X)`. Each array
+follows the input order.
+
+```python
+from beamfeat import ExtrapolationPolicy
+
+future = np.array([[2.0, 1.5], [2.0, 0.02]])
+ratio.set_params(extrapolation=ExtrapolationPolicy("mask", input_bounds=box))
+audit = ratio.extrapolation_report(future)
+print(audit.raw, audit.outside_input, audit.flagged)
+print(ratio.predict(future))  # the second entry is NaN
+ratio.set_params(extrapolation="warn")
+```
+
+| Setting | Result |
+| :-- | :-- |
+| `"warn"` | Warn for an extrapolating feature and retain large finite values |
+| `"raise"` | Raise `ValueError` if any row is flagged |
+| `"mask"` | Return NaN on the flagged rows |
+| `ExtrapolationPolicy("clip", output_bounds=(0, 1))` | Restrict finite predictions to a known physical interval |
+
+With no explicit limits the trigger is the existing feature warning.
+For warn, raise or mask, supplying limits replaces that trigger. A row
+is flagged if it exceeds **any** supplied limit. The report still shows
+`feature_warning` independently. Input and output endpoints are inclusive.
+For example, `ExtrapolationPolicy("raise", max_exponent_shift=5)`
+rejects a batch if any signed argument exceeds its own training maximum
+by more than five. That corresponds to a factor of about 148 in that
+exponential alone. Such growth can be correct. Choose a limit from
+the application. Older saved fits require refitting for this check.
+
+### Counting clipped predictions
+
+Use clipping only when the application supplies physical limits.
+For example, a fraction must lie between zero and one. A linear fit
+on a narrow input range can predict values outside that interval.
+
+```python
+x = np.linspace(0, 1, 128)[:, None]
+fraction = BeamFeatRegressor(max_depth=1, random_state=0).fit(x, 0.25 + 0.5 * x[:, 0])
+fraction.set_params(extrapolation=ExtrapolationPolicy("clip", output_bounds=(0, 1)))
+new = np.array([[-1.0], [0.5], [2.0]])
+audit = fraction.extrapolation_report(new)
+print(fraction.equation())
+print(audit.raw.round(2), fraction.predict(new))
+print(audit.clipped, audit.n_clipped, f"{audit.clipped_fraction:.1%}")
+```
+
+```text
+y = 0.5*x0 + 0.25   (predict() clips finite outputs to [0.0, 1.0])
+[-0.25  0.5   1.25] [0.  0.5 1. ]
+[ True False  True] 2 66.7%
+```
+
+Both outer rows reach exactly one width beyond the training range of
+`x0`. Neither crosses the warning threshold. Both predictions exceed
+the physical limits. Beamfeat never infers those limits from training
+extrema.
+
+`clipped_fraction` divides the number of changed finite predictions by
+all input rows. Values on a bound stay unchanged. Undefined predictions
+stay NaN and count only toward the denominator. Outside clip mode the
+clipping count is zero, even when `outside_output` flags a row.
+
+`score` uses the configured predictions and raises if any are missing.
+Use `audit.raw` to evaluate the fitted equation separately. The text and
+LaTeX displays describe the prediction policy alongside the raw equation.
+`equation(note=False)` and `latex(note=False)` omit the notes.
+`sympy_equation()` always exports the raw expression.
+
 ## Predicting with the original columns as well
 
 The regressor predicts from the certified features alone, so the fitted model
@@ -193,11 +416,12 @@ does reach zero on new rows, beyond what the training rows show, can still
 make a quotient take any size there; the warning below flags such rows when
 the quotient goes far beyond its training range.
 
-`predict`, `transform` and the probability methods compare each feature on
+By default, `predict`, `transform` and the probability methods compare each feature on
 the new rows with its range on the training rows, kept in `feature_ranges_`,
 and raise `ExtrapolationWarning` when a row takes a feature more than one
 width of that range beyond it, or half a width for a feature that divides by
-an input column:
+an input column. A constant fitted feature has zero range width, so this
+relative check skips it. The remaining features still contribute.
 
 ```python
 import numpy as np
@@ -235,6 +459,14 @@ fits the training range. It says how many rows to check, and
 `feature_ranges_` holds the ranges to find them. A row a little beyond the
 training range does not raise it, and a model saved with an earlier release
 has no `feature_ranges_` and predicts without the check.
+
+A small denominator can also amplify an exponential while the whole
+expression stays finite. For `exp(x0 / (3 * x1))` at `x0 = 1.8`,
+changing `x1` from 0.2 to 0.02 changes the exponent from 3 to 30.
+The feature grows by a factor of about 532 billion. A domain check can
+correctly find no pole on [0.02, 0.2]. Check the size of the exponent
+and how much the weighted term contributes to the prediction. The
+regressor leaves large finite results intact.
 
 A feature that divides by an input column gets half the room. Such a column
 needs a smaller margin from zero in the search than a computed denominator,

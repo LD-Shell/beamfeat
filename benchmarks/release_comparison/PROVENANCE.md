@@ -17,6 +17,7 @@ from `REPORT.md` or `TABLES.md`.
 | 0.8.2 | its branch as 0.8.2.dev0, from commit f7410e3, which has the code of the release (later commits change documentation, comments and benchmarks only) |
 | 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI; the re-test settings, added later, used 0.8.3 from PyPI |
 | 0.9.0 | its branch as 0.9.0.dev0, from commit ddf5435, which has the code of the release (later commits change comments, documentation and benchmarks only), in `venvs/0.9.0-gaps`; its records have the settings `gaps`, its default, and `gaps_whole_conditional` and `gaps_alpha_conditional`, its re-test; the seventh timing pass used 0.8.3 from PyPI |
+| 0.10.0 | its branch as 0.10.0.dev0, from commit 1293707, which has the code of the release (later commits change documentation, benchmarks and the version string only), in `venvs/0.10.0`; its records have `default`, `size_light` (`node_penalty=0.0001, beam_penalty=0.002`) and `frequency` (`sin_scaled`, `cos_scaled` in `fitted_ops`); the eighth timing pass used 0.9.0 from `venvs/0.9.0-gaps` |
 
 Each release has its own environment with the same stack: Python 3.12,
 numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, sympy 1.14.0.
@@ -44,6 +45,9 @@ done
 uv venv --python 3.12 venvs/0.9.0-gaps
 uv pip install --python venvs/0.9.0-gaps "beamfeat==0.9.0" numpy==2.5.4 scipy==1.18.1 \
   scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0
+uv venv --python 3.12 venvs/0.10.0
+uv pip install --python venvs/0.10.0 "beamfeat==0.10.0" numpy==2.5.4 scipy==1.18.1 \
+  scikit-learn==1.9.1 pandas==3.1.0 sympy==1.14.0 joblib==1.6.0 mpmath==1.3.0
 ./run_all.sh
 ```
 
@@ -74,11 +78,17 @@ with `sin` and `cos` among the unary operators; 0.8.3 at its default,
 since it adds no option; and 0.9.0 at its default and, beside 0.8.3, with
 the conditional re-test whose statistic it changes: re-testing the whole
 screened set (`parsimony=None`) and with `parsimony_alpha=0.05`, both with
-`parsimony_holdout=0.3, certify_test="conditional"`. 0.9.0's options,
+`parsimony_holdout=0.3, certify_test="conditional"`; and 0.10.0 at its
+default, with `size_light` (`node_penalty=0.0001, beam_penalty=0.002`) and
+with `frequency` (`sin_scaled`, `cos_scaled` added to `fitted_ops`). 0.9.0's options,
 `categorical_columns` and `input_test="equation"`, have their own studies
-(`benchmarks/categorical_columns/`, `benchmarks/equation_default/`). A positive
-`magnitude_slots`, the conditional re-test and the residual slots are
-regression only, so breast_cancer has no entry for them.
+(`benchmarks/categorical_columns/`, `benchmarks/equation_default/`), as do
+0.10.0's `domain_report`, `extrapolation` policies and equation factoring
+(`benchmarks/domain_stability/`, `benchmarks/operating_bounds/`,
+`benchmarks/symbolic_simplification/`). A positive
+`magnitude_slots`, the conditional re-test, the residual slots and
+`node_penalty`/`beam_penalty` are regression only, so breast_cancer has no
+entry for them.
 
 ## Procedure
 
@@ -196,6 +206,18 @@ data are loaded.
   `parsimony_alpha`. Its seconds in REPORT.md are 0.8.3's there times its
   ratio to 0.8.3 in that pass, and its memory is that pass's. The knockoff
   selector is unchanged, so 0.9.0 was not run on the knockoff designs.
+- **0.10.0** was added the same way, on a frozen install of its branch at
+  commit 1293707 (`venvs/0.10.0`), at its default, `size_light` and
+  `frequency`. Its default gives 0.9.0's records on all 1,430 items. On the
+  three re-scored splits, its default predicts every held-out row identically
+  to 0.9.0's default; `frequency` leaves one row of communities 0 and
+  `size_light` leaves two rows of communities 2 without a prediction, rows
+  already excluded by earlier settings, so none of the earlier re-scored
+  records moved. It was timed in an eighth pass, alternating with 0.9.0
+  (`venvs/0.9.0-gaps`) by the same protocol, at its default, `size_light` and
+  `frequency`. Its seconds in REPORT.md are 0.9.0's there times its ratio to
+  0.9.0 in that pass, and its memory is that pass's. The knockoff selector is
+  unchanged, so 0.10.0 was not run on the knockoff designs.
 - **Other 0.9.0.dev0 records** (`results/*_0.9.0_*`, the settings not named
   `gaps`) are not the release's: they are the split study's, 0.8.4's code
   with the training rows split between the search and the screen at 30/70
@@ -265,7 +287,7 @@ between releases carry over better than the seconds.
 | `run_all.sh` | the whole run |
 | `results/<study>.jsonl.gz`, `results/<study>_<release>_<part>.jsonl` | one record per fit: release, setting, item, measures, printed formulas; the first run's records, and those of each release added since, one file per job |
 | `results/knockoff_<release>.json` | selector-level trials |
-| `results/perf.jsonl`, `results/perf_042.jsonl`, `results/perf_070.jsonl`, `results/perf_080.jsonl`, `results/perf_082.jsonl`, `results/perf_083.jsonl`, `results/perf_084.jsonl` | the seven speed and memory passes |
+| `results/perf.jsonl`, `results/perf_042.jsonl`, `results/perf_070.jsonl`, `results/perf_080.jsonl`, `results/perf_082.jsonl`, `results/perf_083.jsonl`, `results/perf_090.jsonl`, `results/perf_0100.jsonl` | the eight speed and memory passes |
 | `results/rescore.json` | the re-scored splits |
 | `REPORT.md` | what the results say |
 | `TABLES.md` | every table |

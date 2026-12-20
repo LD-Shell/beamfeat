@@ -1,5 +1,6 @@
 """beamfeat: scalable symbolic feature construction with calibrated selection."""
 
+from beamfeat.domain import DomainReport
 from beamfeat.estimators import (
     BeamFeatClassifier,
     BeamFeatRegressor,
@@ -23,6 +24,7 @@ from beamfeat.expression import (
     leaf,
     transform,
 )
+from beamfeat.extrapolation import ExtrapolationPolicy, ExtrapolationReport
 from beamfeat.scoring import (
     CorrelationScorer,
     GradientBoostingScorer,
@@ -44,12 +46,12 @@ from beamfeat.selection import (
 )
 from beamfeat.stability import StabilityReport, stability_report
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 __all__ = [
     "BeamFeatClassifier", "BeamFeatRegressor", "BeamFeatTransformer",
-    "DegenerateFitWarning",
-    "ExtrapolationWarning",
+    "DegenerateFitWarning", "DomainReport",
+    "ExtrapolationPolicy", "ExtrapolationReport", "ExtrapolationWarning",
     "NoDiscoveriesError",
     "NoDiscoveriesWarning",
     "BeamSearch", "CorrelationScorer", "EquationScreen", "EvaluationLog", "Evaluator",

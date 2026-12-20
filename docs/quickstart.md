@@ -14,15 +14,15 @@ same ground in a notebook.
 ```bash
 pip install beamfeat              # core: numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for dimensional analysis
-pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
+pip install "beamfeat[display]"   # SymPy for equations, mpmath for domain bounds
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
 Or from conda-forge:
 
 ```bash
-conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
-conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
+conda install -c conda-forge beamfeat                     # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy mpmath   # + pint, sympy and mpmath, as with [units] and [display]
 ```
 
 See [Installation](installation.md) for running the test suite or
@@ -133,6 +133,9 @@ logit P(y = 1) = - 0.526*((x2 * x3) - (x0 * x1)) - 1.005*((x2 / x0) + (x3 / x1))
   search options, data and prediction, and screening another tool's
   equation.
 - [Tutorials](notebooks/01_getting_started.ipynb): four notebooks with real
-  outputs.
+  outputs, from a first fit to comparing settings and screening another
+  tool's equation.
 - [Statistical guarantees](guarantees.md): what the guarantee covers, and
-  what was measured.
+  what was measured. [Search and scoring](notebooks/02_search_and_scoring.ipynb)
+  and [Selection](notebooks/03_selection_and_units.ipynb) show how the search
+  and the selection work.

@@ -11,20 +11,20 @@ Three levels, depending on what you need. Most people only need the first.
 ```bash
 pip install beamfeat              # numpy, scikit-learn, joblib
 pip install "beamfeat[units]"     # + pint, for dimensional analysis
-pip install "beamfeat[display]"   # + sympy, for to_sympy() and latex()
+pip install "beamfeat[display]"   # SymPy for equations, mpmath for domain bounds
 pip install "beamfeat[all]"       # + both, pandas and the test dependencies
 ```
 
 Or from conda-forge:
 
 ```bash
-conda install -c conda-forge beamfeat              # core: numpy, scikit-learn, joblib
-conda install -c conda-forge beamfeat pint sympy   # + pint and sympy, as with [units] and [display]
+conda install -c conda-forge beamfeat                     # core: numpy, scikit-learn, joblib
+conda install -c conda-forge beamfeat pint sympy mpmath   # + pint, sympy and mpmath, as with [units] and [display]
 ```
 
 Python 3.10 or newer, on Linux, macOS or Windows. There are no upper version
 pins. The test suite is run against the newest releases on Python 3.10 to
-3.15, where all 1,162 tests pass (scikit-learn 1.9.1 from Python 3.11, and
+3.15 (scikit-learn 1.9.1 from Python 3.11, and
 1.7.2, the newest that supports it, on 3.10; numpy 2.2 to 2.5), and against
 the oldest supported stack (scikit-learn 1.6.1, numpy 1.26, joblib 1.2),
 which leaves pint and pandas out so that the tests that need them show they
@@ -44,8 +44,10 @@ pip install -e ".[all]"
 pytest
 ```
 
-1,162 tests, a few minutes, including scikit-learn's `check_estimator`
-conformance suite. `pytest --cov=beamfeat` reports 97% statement coverage.
+The 1,356 tests include scikit-learn's `check_estimator` conformance
+suite and one optional script test. Set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`
+to run the latter with Node installed. Run `pytest --cov=beamfeat`
+to measure statement coverage.
 
 The `units` extra matters here: without `pint`, every unit-aware test skips
 (listed with its reason by `pytest -rs`) and coverage reads about 95%.

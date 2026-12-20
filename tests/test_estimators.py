@@ -1207,3 +1207,81 @@ class TestInputColumnDenominators:
         v = np.clip(S / (2.7 + S) + rng.normal(0, 0.02, 120), 1e-3, None)
         model = BeamFeatRegressor(max_depth=2, beam_width=40, random_state=0).fit(S.reshape(-1, 1), 1 / v)
         assert "1/(x0)" in model.formulas()
+
+
+@pytest.mark.parametrize("cls", ESTIMATORS)
+def test_failed_refit_restores_names_and_fitted_state(cls, rng, monkeypatch):
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(rng.normal(size=(160, 2)), columns=["a", "b"])
+    target = frame.a.to_numpy()
+    if cls is BeamFeatClassifier:
+        target = target > 0
+    model = _fast(cls, max_depth=1, beam_width=5).fit(frame, target)
+    original = model.formulas()
+    apply = model.transform if cls is BeamFeatTransformer else model.predict
+    before = apply(frame)
+    finalise = cls._finalise
+
+    def failed(*args, **kwargs):
+        finalise(*args, **kwargs)
+        raise RuntimeError("after selection")
+
+    monkeypatch.setattr(cls, "_finalise", failed)
+    with pytest.raises(RuntimeError, match="after selection"):
+        model.fit(rng.normal(size=(160, 3)), target)
+    assert model.formulas() == original
+    assert model.n_features_in_ == 2
+    assert list(model.feature_names_in_) == ["a", "b"]
+    np.testing.assert_array_equal(before, apply(frame))
+    fresh = _fast(cls, max_depth=1)
+    with pytest.raises(RuntimeError):
+        fresh.fit(frame, target)
+    assert not hasattr(fresh, "features_")
+    assert not hasattr(fresh, "n_features_in_")
+
+
+@pytest.mark.parametrize("strength", ["typo", -1, False, np.nan, np.inf, None])
+def test_regularisation_checked_even_without_discoveries(strength):
+    X = np.arange(80.0).reshape(-1, 1)
+    with pytest.raises(ValueError, match="alpha"):
+        BeamFeatRegressor(alpha=strength).fit(X, np.ones(len(X)))
+    with pytest.raises(ValueError, match="C must"):
+        BeamFeatClassifier(C=strength).fit(X, np.ones(len(X)))
+
+
+def test_zero_regularisation_boundaries(rng):
+    X = rng.normal(size=(120, 2))
+    with pytest.raises(ValueError, match="C must"):
+        BeamFeatClassifier(C=0).fit(X, X[:, 0] > 0)
+    assert BeamFeatRegressor(alpha=0, max_depth=1).fit(X, X[:, 0]).alpha_ == 0
+
+
+def test_formula_names_for_arrays_and_named_columns(rng):
+    pd = pytest.importorskip("pandas")
+    X = rng.normal(size=(400, 2))
+    y = X[:, 0] * X[:, 1]
+    model = BeamFeatTransformer(random_state=3, max_depth=1).fit(X, y)
+    original = model.formulas()
+    assert original == ["(x0 * x1)"]
+    assert list(model.get_feature_names_out(["x1", "temperature"])) == ["(x1 * temperature)"]
+    assert model.formulas() == original
+    for labels in (["a"], ["a", "b", "c"], [1, 2], "ab", [["a", "b"]]):
+        with pytest.raises(ValueError, match="input_features"):
+            model.get_feature_names_out(labels)
+    frame = pd.DataFrame(X, columns=["mass", "speed"])
+    model.fit(frame, y)
+    np.testing.assert_array_equal(model.get_feature_names_out(frame.columns), model.formulas())
+    with pytest.raises(ValueError, match="feature_names_in_"):
+        model.get_feature_names_out(["speed", "mass"])
+
+
+@pytest.mark.parametrize("input_test", [False, True, "equation"])
+def test_small_target_units_preserve_selection_and_predictions(rng, input_test):
+    X = rng.uniform(0.4, 1.2, (500, 3))
+    y = X[:, 0] * X[:, 1] + 0.1 * X[:, 2]
+    settings = dict(random_state=0, max_depth=1, input_test=input_test, parsimony_alpha=0.05)
+    base = BeamFeatRegressor(**settings).fit(X, y)
+    small = BeamFeatRegressor(**settings).fit(X, 1e-13 * y)
+    assert base.formulas() and base.formulas() == small.formulas()
+    assert small.score(X, 1e-13 * y) > 0.99
+    np.testing.assert_allclose(small.predict(X) / 1e-13, base.predict(X), rtol=1e-6, atol=1e-8)

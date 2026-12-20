@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSIONS = ("0.4.2", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.8.2", "0.8.3", "0.8.4")
+VERSIONS = ("0.4.2", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.8.2", "0.8.3", "0.8.4", "0.10.0")
 PY = {v: HERE / "venvs" / v / "bin" / "python" for v in VERSIONS}
 # 0.9.0's settings named gaps* run on the release's code (harness.py, CONFIGS["0.9.0"]).
 PY_090 = HERE / "venvs" / "0.9.0-gaps" / "bin" / "python"

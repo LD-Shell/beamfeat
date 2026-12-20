@@ -1,24 +1,65 @@
 ---
-description: "Choose between beamfeat's default, a short equation (parsimony_alpha) and every column tested (input_test), and when to use the options for tall data, switches, weak terms and angles: what each prints, what it costs, what was measured."
+description: "Choose regression size costs, forward stopping rules, column tests and advanced search settings."
 ---
 
 # Choosing a setting
 
-Every fit runs the same search and the same screen, and the screen's FDR
-guarantee covers the same certified set whatever the setting. What changes is
-which certified formulas the printed equation uses. The default and these
-options cover what most fits need:
+The [Comparing settings](notebooks/05_choosing_a_setting.ipynb) tutorial
+runs the main settings on one problem with a known answer, in a notebook.
+This page measures them on real data, with the options the tutorial leaves
+out.
+
+## Shorter equations with size costs
+
+Start with `BeamFeatRegressor()` for prediction. To shorten the display
+of an existing fit without changing predictions, use
+`model.sympy_equation(simplify=True)` with the `display` extra.
+
+When fewer fitted terms matter without reserving extra rows for another
+split, set `node_penalty` (R² cost per equation node in forward selection)
+and `beam_penalty` (score cost per expression node during beam admission).
+Both default to `0.0`. Compare them against the default on training folds
+and score the chosen setting once on a separate test set.
+
+| Setting | `node_penalty` | `beam_penalty` | Measured size reduction | Measured mean ΔR² |
+| :-- | --: | --: | :-- | :-- |
+| Default | 0 | 0 | — | — |
+| Light (`benchmarks/complexity_ablation/`) | 0.0001 | 0.002 | 69 → 46.5 median nodes (−32.1% total, 6 laws) | −0.00081 (6 laws) |
+| Stronger (`benchmarks/presets/`) | 0.0003 | 0.005 | 82 → 34 nodes (8 laws), 76 → 35 (8 real) | −0.0036 (laws), −0.033 (real) |
+
+```python
+from beamfeat import BeamFeatRegressor
+
+model = BeamFeatRegressor(node_penalty=0.0001, beam_penalty=0.002)
+model.fit(X_train, y_train)
+print(model.equation_nodes_, model.equation())
+```
+
+On the eight real datasets in `benchmarks/presets/`, one topography split
+lost 1.94 R² under the stronger costs; omitting that split reverses the
+sign of the mean real change, while median paired ΔR² was −0.0039.
+
+`node_penalty > 0` requires a selector and `parsimony="forward"`.
+`beam_penalty` changes which candidates reach the screen; `node_penalty`
+changes forward ranking and stopping afterward. The
+[FDR guarantee](guarantees.md) still applies to the screened set under its
+assumptions. Check `fdr_scope_` before interpreting a shorter equation.
+
+## Stopping rules and column tests
+
+These options work with the default search or with size costs.
 
 | you want | write | the printed equation | the cost |
 | :-- | :-- | :-- | :-- |
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
-| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2 to 7 times the fit time, and some accuracy on real data |
+| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2.5 to 7 times the fit time, and some accuracy on real data |
 | every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 2 times the fit time, and a little accuracy on some real data |
 
-The same parameters work on `BeamFeatClassifier` and `BeamFeatTransformer`,
-except `input_test="equation"`, which is for regression, and the options
-combine.
+The stopping rules and column tests also work on `BeamFeatClassifier`
+and `BeamFeatTransformer`, except for `input_test="equation"`.
+Only `BeamFeatRegressor` takes `node_penalty`, `beam_penalty` and
+`extrapolation`.
 
 ## The three on one dataset
 
@@ -171,6 +212,16 @@ so a law such as `x0*x1*sin(x2)` can be built. On 12 AI Feynman laws with an
 angle it printed the exact law in 27 of 60 fits, the default in none. A
 named column with values beyond 2π draws a warning that it is likely in
 degrees. [Angles](guide/search.md#angles) has the details.
+
+## An unknown frequency
+
+Add `"sin_scaled"` and `"cos_scaled"` to the default `fitted_ops` to try
+`sin(a·x)` and `cos(a·x)`, including on products. On 20 Friedman #1
+splits, median test R² rose from 0.796 to 0.911 and median equation
+length rose from 11 to 15 terms. Use this option when a periodic term
+is plausible. [Fitted frequencies](guide/search.md#fitted-frequencies)
+gives an example and the grid limits.
+[Study and records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/fitted_frequency)
 
 ## Category codes: `categorical_columns`
 

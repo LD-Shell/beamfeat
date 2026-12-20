@@ -1,0 +1,522 @@
+{
+  "feynman_III_10_19": {
+    "data_group": "Feynman",
+    "true_model": "mom*sqrt(Bx**2 + By**2 + Bz**2)"
+  },
+  "feynman_III_12_43": {
+    "data_group": "Feynman",
+    "true_model": "0.159*h*n"
+  },
+  "feynman_III_13_18": {
+    "data_group": "Feynman",
+    "true_model": "12.6*E_n*d**2*k/h"
+  },
+  "feynman_III_14_14": {
+    "data_group": "Feynman",
+    "true_model": "I_0*(exp(Volt*q/(T*kb)) - 1)"
+  },
+  "feynman_III_15_12": {
+    "data_group": "Feynman",
+    "true_model": "2*U*(1 - cos(d*k))"
+  },
+  "feynman_III_15_14": {
+    "data_group": "Feynman",
+    "true_model": "0.013*h**2/(E_n*d**2)"
+  },
+  "feynman_III_15_27": {
+    "data_group": "Feynman",
+    "true_model": "6.28*alpha/(d*n)"
+  },
+  "feynman_III_17_37": {
+    "data_group": "Feynman",
+    "true_model": "beta*(alpha*cos(theta) + 1)"
+  },
+  "feynman_III_19_51": {
+    "data_group": "Feynman",
+    "true_model": "-0.125*m*q**4/(epsilon**2*h**2*n**2)"
+  },
+  "feynman_III_21_20": {
+    "data_group": "Feynman",
+    "true_model": "-A_vec*q*rho_c_0/m"
+  },
+  "feynman_III_4_32": {
+    "data_group": "Feynman",
+    "true_model": "1/(exp(0.159*h*omega/(T*kb)) - 1)"
+  },
+  "feynman_III_4_33": {
+    "data_group": "Feynman",
+    "true_model": "0.159*h*omega/(exp(0.159*h*omega/(T*kb)) - 1)"
+  },
+  "feynman_III_7_38": {
+    "data_group": "Feynman",
+    "true_model": "12.6*B*mom/h"
+  },
+  "feynman_III_8_54": {
+    "data_group": "Feynman",
+    "true_model": "sin(6.28*E_n*t/h)**2"
+  },
+  "feynman_III_9_52": {
+    "data_group": "Feynman",
+    "true_model": "25.133*Ef*p_d*sin(t*(omega - omega_0)/2)**2/(h*t*(omega - omega_0)**2)"
+  },
+  "feynman_II_10_9": {
+    "data_group": "Feynman",
+    "true_model": "sigma_den/(epsilon*(chi + 1))"
+  },
+  "feynman_II_11_20": {
+    "data_group": "Feynman",
+    "true_model": "Ef*n_rho*p_d**2/(3*T*kb)"
+  },
+  "feynman_II_11_27": {
+    "data_group": "Feynman",
+    "true_model": "Ef*alpha*epsilon*n/(-alpha*n/3 + 1)"
+  },
+  "feynman_II_11_28": {
+    "data_group": "Feynman",
+    "true_model": "alpha*n/(-alpha*n/3 + 1) + 1"
+  },
+  "feynman_II_11_3": {
+    "data_group": "Feynman",
+    "true_model": "Ef*q/(m*(-omega**2 + omega_0**2))"
+  },
+  "feynman_II_13_17": {
+    "data_group": "Feynman",
+    "true_model": "0.159*I/(c**2*epsilon*r)"
+  },
+  "feynman_II_13_23": {
+    "data_group": "Feynman",
+    "true_model": "rho_c_0/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_II_13_34": {
+    "data_group": "Feynman",
+    "true_model": "rho_c_0*v/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_II_15_4": {
+    "data_group": "Feynman",
+    "true_model": "-B*mom*cos(theta)"
+  },
+  "feynman_II_15_5": {
+    "data_group": "Feynman",
+    "true_model": "-Ef*p_d*cos(theta)"
+  },
+  "feynman_II_21_32": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q/(epsilon*r*(1 - v/c))"
+  },
+  "feynman_II_24_17": {
+    "data_group": "Feynman",
+    "true_model": "3.14*sqrt(-1/d**2 + 0.101*omega**2/c**2)"
+  },
+  "feynman_II_27_16": {
+    "data_group": "Feynman",
+    "true_model": "Ef**2*c*epsilon"
+  },
+  "feynman_II_27_18": {
+    "data_group": "Feynman",
+    "true_model": "Ef**2*epsilon"
+  },
+  "feynman_II_2_42": {
+    "data_group": "Feynman",
+    "true_model": "A*kappa*(-T1 + T2)/d"
+  },
+  "feynman_II_34_11": {
+    "data_group": "Feynman",
+    "true_model": "B*g_*q/(2*m)"
+  },
+  "feynman_II_34_2": {
+    "data_group": "Feynman",
+    "true_model": "q*r*v/2"
+  },
+  "feynman_II_34_29a": {
+    "data_group": "Feynman",
+    "true_model": "0.08*h*q/m"
+  },
+  "feynman_II_34_29b": {
+    "data_group": "Feynman",
+    "true_model": "6.28*B*Jz*g_*mom/h"
+  },
+  "feynman_II_34_2a": {
+    "data_group": "Feynman",
+    "true_model": "0.159*q*v/r"
+  },
+  "feynman_II_35_18": {
+    "data_group": "Feynman",
+    "true_model": "n_0/(exp(B*mom/(T*kb)) + exp(-B*mom/(T*kb)))"
+  },
+  "feynman_II_35_21": {
+    "data_group": "Feynman",
+    "true_model": "mom*n_rho*tanh(B*mom/(T*kb))"
+  },
+  "feynman_II_36_38": {
+    "data_group": "Feynman",
+    "true_model": "H*mom/(T*kb) + M*alpha*mom/(T*c**2*epsilon*kb)"
+  },
+  "feynman_II_37_1": {
+    "data_group": "Feynman",
+    "true_model": "B*mom*(chi + 1)"
+  },
+  "feynman_II_38_14": {
+    "data_group": "Feynman",
+    "true_model": "Y/(2*sigma + 2)"
+  },
+  "feynman_II_38_3": {
+    "data_group": "Feynman",
+    "true_model": "A*Y*x/d"
+  },
+  "feynman_II_3_24": {
+    "data_group": "Feynman",
+    "true_model": "0.08*Pwr/r**2"
+  },
+  "feynman_II_4_23": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q/(epsilon*r)"
+  },
+  "feynman_II_6_11": {
+    "data_group": "Feynman",
+    "true_model": "0.08*p_d*cos(theta)/(epsilon*r**2)"
+  },
+  "feynman_II_6_15a": {
+    "data_group": "Feynman",
+    "true_model": "0.239*p_d*z*sqrt(x**2 + y**2)/(epsilon*r**5)"
+  },
+  "feynman_II_6_15b": {
+    "data_group": "Feynman",
+    "true_model": "0.239*p_d*sin(theta)*cos(theta)/(epsilon*r**3)"
+  },
+  "feynman_II_8_31": {
+    "data_group": "Feynman",
+    "true_model": "Ef**2*epsilon/2"
+  },
+  "feynman_II_8_7": {
+    "data_group": "Feynman",
+    "true_model": "0.048*q**2/(d*epsilon)"
+  },
+  "feynman_I_10_7": {
+    "data_group": "Feynman",
+    "true_model": "m_0/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_I_11_19": {
+    "data_group": "Feynman",
+    "true_model": "x1*y1 + x2*y2 + x3*y3"
+  },
+  "feynman_I_12_1": {
+    "data_group": "Feynman",
+    "true_model": "Nn*mu"
+  },
+  "feynman_I_12_11": {
+    "data_group": "Feynman",
+    "true_model": "q*(B*v*sin(theta) + Ef)"
+  },
+  "feynman_I_12_2": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q1*q2/(epsilon*r**2)"
+  },
+  "feynman_I_12_4": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q1/(epsilon*r**2)"
+  },
+  "feynman_I_12_5": {
+    "data_group": "Feynman",
+    "true_model": "Ef*q2"
+  },
+  "feynman_I_13_12": {
+    "data_group": "Feynman",
+    "true_model": "G*m1*m2*(1/r2 - 1/r1)"
+  },
+  "feynman_I_13_4": {
+    "data_group": "Feynman",
+    "true_model": "m*(u**2 + v**2 + w**2)/2"
+  },
+  "feynman_I_14_3": {
+    "data_group": "Feynman",
+    "true_model": "g*m*z"
+  },
+  "feynman_I_14_4": {
+    "data_group": "Feynman",
+    "true_model": "k_spring*x**2/2"
+  },
+  "feynman_I_15_10": {
+    "data_group": "Feynman",
+    "true_model": "m_0*v/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_I_15_3t": {
+    "data_group": "Feynman",
+    "true_model": "(t - u*x/c**2)/sqrt(1 - u**2/c**2)"
+  },
+  "feynman_I_15_3x": {
+    "data_group": "Feynman",
+    "true_model": "(-t*u + x)/sqrt(1 - u**2/c**2)"
+  },
+  "feynman_I_16_6": {
+    "data_group": "Feynman",
+    "true_model": "(u + v)/(1 + u*v/c**2)"
+  },
+  "feynman_I_18_12": {
+    "data_group": "Feynman",
+    "true_model": "F*r*sin(theta)"
+  },
+  "feynman_I_18_14": {
+    "data_group": "Feynman",
+    "true_model": "m*r*v*sin(theta)"
+  },
+  "feynman_I_18_4": {
+    "data_group": "Feynman",
+    "true_model": "(m1*r1 + m2*r2)/(m1 + m2)"
+  },
+  "feynman_I_24_6": {
+    "data_group": "Feynman",
+    "true_model": "m*x**2*(omega**2 + omega_0**2)/4"
+  },
+  "feynman_I_25_13": {
+    "data_group": "Feynman",
+    "true_model": "q/C"
+  },
+  "feynman_I_27_6": {
+    "data_group": "Feynman",
+    "true_model": "1/(n/d2 + 1/d1)"
+  },
+  "feynman_I_29_16": {
+    "data_group": "Feynman",
+    "true_model": "sqrt(x1**2 - 2*x1*x2*cos(theta1 - theta2) + x2**2)"
+  },
+  "feynman_I_29_4": {
+    "data_group": "Feynman",
+    "true_model": "omega/c"
+  },
+  "feynman_I_30_3": {
+    "data_group": "Feynman",
+    "true_model": "Int_0*sin(n*theta/2)**2/sin(theta/2)**2"
+  },
+  "feynman_I_32_17": {
+    "data_group": "Feynman",
+    "true_model": "4.19*Ef**2*c*epsilon*omega**4*r**2/(omega**2 - omega_0**2)**2"
+  },
+  "feynman_I_32_5": {
+    "data_group": "Feynman",
+    "true_model": "0.053*a**2*q**2/(c**3*epsilon)"
+  },
+  "feynman_I_34_1": {
+    "data_group": "Feynman",
+    "true_model": "omega_0/(1 - v/c)"
+  },
+  "feynman_I_34_14": {
+    "data_group": "Feynman",
+    "true_model": "omega_0*(1 + v/c)/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_I_34_27": {
+    "data_group": "Feynman",
+    "true_model": "0.159*h*omega"
+  },
+  "feynman_I_34_8": {
+    "data_group": "Feynman",
+    "true_model": "B*q*v/p"
+  },
+  "feynman_I_37_4": {
+    "data_group": "Feynman",
+    "true_model": "I1 + I2 + 2*sqrt(I1*I2)*cos(delta)"
+  },
+  "feynman_I_38_12": {
+    "data_group": "Feynman",
+    "true_model": "0.318*epsilon*h**2/(m*q**2)"
+  },
+  "feynman_I_39_1": {
+    "data_group": "Feynman",
+    "true_model": "3*V*pr/2"
+  },
+  "feynman_I_39_11": {
+    "data_group": "Feynman",
+    "true_model": "V*pr/(gamma - 1)"
+  },
+  "feynman_I_39_22": {
+    "data_group": "Feynman",
+    "true_model": "T*kb*n/V"
+  },
+  "feynman_I_40_1": {
+    "data_group": "Feynman",
+    "true_model": "n_0*exp(-g*m*x/(T*kb))"
+  },
+  "feynman_I_41_16": {
+    "data_group": "Feynman",
+    "true_model": "0.016*h*omega**3/(c**2*(exp(0.159*h*omega/(T*kb)) - 1))"
+  },
+  "feynman_I_43_16": {
+    "data_group": "Feynman",
+    "true_model": "Volt*mu_drift*q/d"
+  },
+  "feynman_I_43_31": {
+    "data_group": "Feynman",
+    "true_model": "T*kb*mob"
+  },
+  "feynman_I_43_43": {
+    "data_group": "Feynman",
+    "true_model": "kb*v/(A*(gamma - 1))"
+  },
+  "feynman_I_44_4": {
+    "data_group": "Feynman",
+    "true_model": "T*kb*n*log(V2/V1)"
+  },
+  "feynman_I_47_23": {
+    "data_group": "Feynman",
+    "true_model": "sqrt(gamma*pr/rho)"
+  },
+  "feynman_I_48_2": {
+    "data_group": "Feynman",
+    "true_model": "c**2*m/sqrt(1 - v**2/c**2)"
+  },
+  "feynman_I_50_26": {
+    "data_group": "Feynman",
+    "true_model": "x1*(alpha*cos(omega*t)**2 + cos(omega*t))"
+  },
+  "feynman_I_6_2": {
+    "data_group": "Feynman",
+    "true_model": "0.399*exp(-theta**2/(2*sigma**2))/sigma"
+  },
+  "feynman_I_6_2a": {
+    "data_group": "Feynman",
+    "true_model": "0.399*exp(-theta**2/2)"
+  },
+  "feynman_I_6_2b": {
+    "data_group": "Feynman",
+    "true_model": "0.399*exp(-(theta - theta1)**2/(2*sigma**2))/sigma"
+  },
+  "feynman_I_8_14": {
+    "data_group": "Feynman",
+    "true_model": "sqrt((-x1 + x2)**2 + (-y1 + y2)**2)"
+  },
+  "feynman_I_9_18": {
+    "data_group": "Feynman",
+    "true_model": "G*m1*m2/((-x1 + x2)**2 + (-y1 + y2)**2 + (-z1 + z2)**2)"
+  },
+  "feynman_test_1": {
+    "data_group": "Feynman",
+    "true_model": "Z_1**2*Z_2**2*alpha**2*c**2*hbar**2/(16*E_n**2*sin(theta/2)**4)"
+  },
+  "feynman_test_11": {
+    "data_group": "Feynman",
+    "true_model": "4*I_0*sin(alpha/2)**2*sin(delta*n/2)**2/(alpha**2*sin(delta/2)**2)"
+  },
+  "feynman_test_12": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q*(12.6*Volt*d*epsilon - d*q*y**3/(-d**2 + y**2)**2)/(epsilon*y**2)"
+  },
+  "feynman_test_13": {
+    "data_group": "Feynman",
+    "true_model": "0.08*q/(epsilon*sqrt(d**2 - 2*d*r*cos(alpha) + r**2))"
+  },
+  "feynman_test_14": {
+    "data_group": "Feynman",
+    "true_model": "Ef*(d**3*(alpha - 1)/(r**2*(alpha + 2)) - r)*cos(theta)"
+  },
+  "feynman_test_15": {
+    "data_group": "Feynman",
+    "true_model": "omega*sqrt(1 - v**2/c**2)/(1 + v*cos(theta)/c)"
+  },
+  "feynman_test_16": {
+    "data_group": "Feynman",
+    "true_model": "Volt*q + sqrt(c**4*m**2 + c**2*(-A_vec*q + p)**2)"
+  },
+  "feynman_test_17": {
+    "data_group": "Feynman",
+    "true_model": "(m**2*omega**2*x**2*(alpha*x/y + 1) + p**2)/(2*m)"
+  },
+  "feynman_test_18": {
+    "data_group": "Feynman",
+    "true_model": "0.119*(H_G**2 + c**2*k_f/r**2)/G"
+  },
+  "feynman_test_19": {
+    "data_group": "Feynman",
+    "true_model": "-0.04*(H_G**2*c**2*(1 - 2*alpha) + c**4*k_f/r**2)/G"
+  },
+  "feynman_test_2": {
+    "data_group": "Feynman",
+    "true_model": "k_G*m*(sqrt(2*E_n*L**2/(k_G**2*m) + 1)*cos(theta1 - theta2) + 1)/L**2"
+  },
+  "feynman_test_20": {
+    "data_group": "Feynman",
+    "true_model": "0.08*alpha**2*h**2*omega_0**2*(omega/omega_0 - sin(beta)**2 + omega_0/omega)/(c**2*m**2*omega**2)"
+  },
+  "feynman_test_3": {
+    "data_group": "Feynman",
+    "true_model": "d*(1 - alpha**2)/(alpha*cos(theta1 - theta2) + 1)"
+  },
+  "feynman_test_4": {
+    "data_group": "Feynman",
+    "true_model": "sqrt(2)*sqrt((E_n - L**2/(2*m*r**2) - U)/m)"
+  },
+  "feynman_test_5": {
+    "data_group": "Feynman",
+    "true_model": "6.28*d**(3/2)/sqrt(G*(m1 + m2))"
+  },
+  "feynman_test_6": {
+    "data_group": "Feynman",
+    "true_model": "sqrt(2*E_n*L**2*epsilon**2/(Z_1**2*Z_2**2*m*q**4) + 1)"
+  },
+  "feynman_test_7": {
+    "data_group": "Feynman",
+    "true_model": "2.894*sqrt(G*rho - 0.119*alpha*c**2/d**2)"
+  },
+  "feynman_test_8": {
+    "data_group": "Feynman",
+    "true_model": "E_n/(E_n*(1 - cos(theta))/(c**2*m) + 1)"
+  },
+  "feynman_test_9": {
+    "data_group": "Feynman",
+    "true_model": "-32*G**4*m1**2*m2**2*(m1 + m2)/(5*c**5*r**5)"
+  },
+  "strogatz_bacres1": {
+    "data_group": "Strogatz",
+    "true_model": "-x*y/(0.5*x**2 + 1) - x + 20"
+  },
+  "strogatz_bacres2": {
+    "data_group": "Strogatz",
+    "true_model": "-x*y/(0.5*x**2 + 1) + 10"
+  },
+  "strogatz_barmag1": {
+    "data_group": "Strogatz",
+    "true_model": "-sin(x) + 0.5*sin(x - y)"
+  },
+  "strogatz_barmag2": {
+    "data_group": "Strogatz",
+    "true_model": "-sin(y) - 0.5*sin(x - y)"
+  },
+  "strogatz_glider1": {
+    "data_group": "Strogatz",
+    "true_model": "-0.05*x**2 - sin(y)"
+  },
+  "strogatz_glider2": {
+    "data_group": "Strogatz",
+    "true_model": "x - cos(y)/x"
+  },
+  "strogatz_lv1": {
+    "data_group": "Strogatz",
+    "true_model": "-x**2 - 2*x*y + 3*x"
+  },
+  "strogatz_lv2": {
+    "data_group": "Strogatz",
+    "true_model": "-x*y - y**2 + 2*y"
+  },
+  "strogatz_predprey1": {
+    "data_group": "Strogatz",
+    "true_model": "x*(-x - y/(x + 1) + 4)"
+  },
+  "strogatz_predprey2": {
+    "data_group": "Strogatz",
+    "true_model": "y*(x/(x + 1) - 0.075*y)"
+  },
+  "strogatz_shearflow1": {
+    "data_group": "Strogatz",
+    "true_model": "cos(x)*cot(y)"
+  },
+  "strogatz_shearflow2": {
+    "data_group": "Strogatz",
+    "true_model": "(0.1*sin(y)**2 + cos(y)**2)*sin(x)"
+  },
+  "strogatz_vdp1": {
+    "data_group": "Strogatz",
+    "true_model": "-10*x**3/3 + 10*x/3 + 10*y"
+  },
+  "strogatz_vdp2": {
+    "data_group": "Strogatz",
+    "true_model": "-x/10"
+  }
+}

@@ -138,9 +138,16 @@ CONFIGS = {
         "gaps_whole_conditional": {"parsimony": None, "parsimony_holdout": 0.3, "certify_test": "conditional"},
         "gaps_alpha_conditional": {"parsimony_alpha": 0.05, "parsimony_holdout": 0.3, "certify_test": "conditional"},
     },
+    "0.10.0": {
+        # Default must reproduce 0.9.0's fits; size_light and frequency are opt-in.
+        "default": {},
+        "size_light": {"node_penalty": 0.0001, "beam_penalty": 0.002},
+        "frequency": {"fitted_ops": ("exp_scaled", "pow", "inv_shift", "log_shift", "sin_scaled", "cos_scaled")},
+    },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",
-                   "residual_alpha", "equation", "alpha_equation", "gaps_whole_conditional", "gaps_alpha_conditional"}
+                   "residual_alpha", "equation", "alpha_equation", "gaps_whole_conditional", "gaps_alpha_conditional",
+                   "size_light"}
 COLUMN = re.compile(r"x(\d+)")
 
 

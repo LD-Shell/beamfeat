@@ -5,6 +5,108 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
+## [0.10.0] - 2026-12-20
+
+Domain and extrapolation diagnostics, regression prediction policies,
+equation factoring, optional tree-size costs and fitted-frequency sine and
+cosine operators, plus per-row overflow isolation and numerical hardening.
+The default fit gives 0.9.0's on all 1,430 items of
+`benchmarks/release_comparison/`, at 1.03 times its time and the same memory.
+
+### Added
+
+- `BeamFeatRegressor.domain_report()` lists where fitted terms are defined,
+  measures distances to boundaries in operand units and standard deviations,
+  and (with the `display` extra) checks continuous input boxes for signed
+  exponent ranges, weighted term enclosures and sampled sensitivities. For
+  `1/cos(0.72*x)` the two nearest poles lie 0.18166 beyond [−2, 2]; on
+  1,515 release splits the report ran in a median of 0.56 ms without
+  changing predictions (`benchmarks/domain_stability/`,
+  `benchmarks/operating_bounds/`).
+- `BeamFeatRegressor` adds `extrapolation` policies (`"warn"`, `"raise"`,
+  `"mask"` and `ExtrapolationPolicy`, including physical output clipping)
+  and `extrapolation_report(X)` with per-row flags and clipped counts. Text
+  and LaTeX equations note active prediction policies. On four bounded
+  families, clipping to known physical limits cut severe shifted errors
+  from 2,185 to 0 and raised median shifted R² from 0.4155 to 0.8481
+  (`benchmarks/operating_bounds/`).
+- `sympy_equation()` exports the full fitted regression equation. With
+  `simplify=True`, factoring shortened 987 of 3,030 equations without
+  changing predictions (`benchmarks/symbolic_simplification/`).
+- `BeamFeatRegressor` adds optional `node_penalty` and `beam_penalty` costs
+  (both `0.0` by default) and records full arithmetic tree size on
+  `equation_nodes_`, with no extra data split. At `node_penalty=0.0001,
+  beam_penalty=0.002`, total nodes fell by 32.1% on six new laws at a mean
+  R² change of −0.00081 (`benchmarks/complexity_ablation/`), and in the
+  release comparison junk-column equations fell from 27 to 4 of 40 and mean
+  terms on real data from 12.6 to 9.3, while 5 of 11 real regression
+  datasets lost more than 0.005 R² (`benchmarks/release_comparison/`).
+- `sin_scaled` and `cos_scaled` fit a frequency inside an expression when
+  added to `fitted_ops` (off by default). On 20 Friedman #1 splits median
+  test R² rose from 0.796 to 0.911, with 15 terms instead of 11 at the
+  median (`benchmarks/fitted_frequency/`); in the release comparison 3 of
+  12 real datasets rose and 1 fell at 1.10 times fit time.
+
+### Changed
+
+- Permutation tests count numerical ties. Scoring, screening and forward
+  selection use prescaled relative variation so extreme target or feature
+  units retain their signal.
+- Estimators validate parameters and regularisation before search and
+  restore the previous fitted state if a refit fails.
+- `get_feature_names_out` validates fitted column names and labels array
+  inputs by position.
+
+### Fixed
+
+- Standardization and linear-model overflow are isolated per row for both
+  `BeamFeatRegressor` and `BeamFeatClassifier`, with exact/extended-precision
+  retries for finite regression outputs and cached slopes within a batch.
+  Median CPU time for 4,096 distinct overflowing inputs fell from 90.9 to
+  45.2 ms with identical outputs (`benchmarks/composite_growth/`,
+  `benchmarks/operating_bounds/`). `equation()`, `latex()` and
+  `sympy_equation()` stay finite when raw de-standardized coefficients
+  overflow float64.
+
+### Benchmarks
+
+- New: `domain_stability/`, `operating_bounds/`, `composite_growth/`,
+  `symbolic_simplification/`, `complexity_ablation/`, `fitted_frequency/`,
+  `structural_probes/`, `parsimony_cost_defaults/`, `equation_complexity/`,
+  `backward_elimination/`, `penalized_path/`, `presets/`, `refit_size/`,
+  `single_fit/`, `srbench_versions/` and `paper_versions/`.
+- Studies run during development call the release 0.9.1 or 0.9.1.dev0.
+  Several measure options removed before release (`preset`,
+  `equation_selection`, `validation_fraction`, `equation_tolerance` and
+  `growth_penalty`); their READMEs say so, and their tests run on the
+  source revisions they used.
+- `srbench_2021_gt/`: SRBench 2021's 130 ground-truth problems at its ten
+  seeds and four noise levels, with one fixed setting, beside the published
+  methods. Exact formulas: first at noise 0.001 and 0.01, level with DSR
+  and gplearn at 0.1, second to AI Feynman at 0.
+- `release_comparison/` rerun on 0.10.0.
+
+### Documentation
+
+- Installation, quickstart, API reference, settings, guarantees, benchmarks,
+  data, search, printed-equation guides and Build your script cover the
+  changes above, including `mpmath` in the `display` extra and conda-forge
+  install commands.
+- Two tutorials are new. Comparing settings fits one problem under the
+  default, `parsimony_alpha=0.05`, two size costs, `input_test=True` and
+  `parsimony_alpha=0.05` re-tested with `parsimony_holdout=0.3,
+  certify_test="conditional"`, and compares them by cross-validated R²,
+  `equation_nodes_` and `fdr_scope_`. Screening another tool's equation runs
+  `screen_equation` from a held-out split to a refit of the kept terms.
+- The site's menu is regrouped. Tutorials lists Getting started, When a fit
+  goes wrong (formerly Reading a fit), Comparing settings and Screening
+  another tool's equation, in reading order. How it works holds Statistical
+  guarantees and the Search and scoring and Selection notebooks; Selection
+  was Selection and units, and its units demonstration moves to Search and
+  scoring. Reference holds the API reference, benchmarks, testing, citing
+  and the changelog. Each tutorial and the page that covers its subject as
+  reference link to each other, and the tutorials cite each other by title.
+
 ## [0.9.0] - 2026-12-14
 
 Two new options, both off by default: `categorical_columns` and

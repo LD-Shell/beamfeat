@@ -1,0 +1,2 @@
+arm,eligible,mean,lower_bound,median,family,family_n,tails,size,recovery,coverage,calibration,cpu,memory,higher_than_H,retains_H_recovery,smaller_than_J,median_no_larger_than_J,passes_against_A,supported
+P,True,False,False,False,False,False,False,True,True,True,True,True,True,True,True,True,True,False,False

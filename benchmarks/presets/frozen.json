@@ -1,0 +1,10 @@
+{
+  "compact": {
+    "beam_width": 25
+  },
+  "default": {},
+  "minimal": {
+    "beam_penalty": 0.005,
+    "node_penalty": 0.0003
+  }
+}

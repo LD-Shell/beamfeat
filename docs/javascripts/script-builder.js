@@ -92,7 +92,7 @@
   function choices(name, state, data) {
     const control = data.parameters[name].control;
     const hidden = targetKind(state) === "class" ? [...(control.number_only || [])] : [];
-    // input_test="equation" tests the equation the forward step chooses, so it needs one.
+    // Whole-equation testing needs a forward step.
     if (name === "parsimony" && state.priority === "equation") hidden.push(null);
     return control.choices.filter((choice) => !hidden.includes(choice));
   }

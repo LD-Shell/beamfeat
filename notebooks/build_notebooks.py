@@ -91,8 +91,11 @@ Two things distinguish it from exhaustive feature engineering:
    its null under false-discovery-rate control, not when it clears a heuristic
    threshold.
 
-This notebook covers the basic workflow. Later notebooks cover the search and
-selection machinery in detail.
+This notebook covers the basic workflow, with each output explained; the
+[Quickstart](https://ld-shell.github.io/beamfeat/quickstart/) covers the same ground in a few
+lines. [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+and [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+cover the search and selection machinery in detail.
         """
     ),
     code(
@@ -208,7 +211,9 @@ that `d` — the irrelevant column — should be largely absent.
 The bracketed suffix is the equation telling you that it is a subset. Screening
 certified a larger set; the parsimony step kept the compact predictive part of
 it and fitted that, so the guarantee covers the set the terms came from rather
-than the terms themselves. Notebook 04 takes that apart.
+than the terms themselves.
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/) takes
+that apart.
 
 ## Comparing against a linear baseline
 
@@ -286,70 +291,42 @@ for formula in classifier.formulas():
         """
 ## Choosing a setting
 
-The default prints the equation that predicts best. Two options change what
-the equation is for: `parsimony_alpha=0.05` asks for a short equation, and
-`input_test=True` tests every column inside each formula. The difference
-shows on a noisier version of the same law, beside eight more columns that
-play no part in it.
-        """
-    ),
-    code(
-        """
-from sklearn.metrics import r2_score
-
-law = (a * b) / c
-wide = X.assign(**{name: rng.uniform(1.0, 6.0, n) for name in "efghijkl"})
-noisy = law + rng.normal(0, 0.75 * law.std(), n)
-
-# New rows, to score each equation against the law rather than the noise.
-new = pd.DataFrame(rng.uniform(1.0, 6.0, (2000, 12)), columns=wide.columns)
-truth = new["a"] * new["b"] / new["c"]
-
-settings = {
-    "default": {},
-    "parsimony_alpha=0.05": {"parsimony_alpha": 0.05},
-    "input_test=True": {"input_test": True},
-}
-for label, options in settings.items():
-    fitted = BeamFeatRegressor(random_state=0, **options).fit(wide, noisy)
-    terms = len(fitted.formulas())
-    score = r2_score(truth, fitted.predict(new))
-    print(f"{label}: {terms} term{'' if terms == 1 else 's'}, R^2 against the law {score:.4f}")
-    for formula in fitted.formulas():
-        print("   ", formula)
-        """
-    ),
-    markdown(
-        """
-The default keeps four terms. The first is the law; each of the others adds a
-little by fitting noise, and one of them reads `d`, a column the law does not
-use. `input_test=True` tests each column inside each formula and drops that
-term, but keeps the two built from `a`, `b` and `c`, since those columns do
-belong. `parsimony_alpha=0.05` stops at the law itself, and here, where the
-target is one compact formula, it is also the most accurate of the three.
-The screen and its guarantee are the same under all three settings; what
-differs is how much of the printed equation can be taken at face value.
-
-As a rule, keep the default for prediction, use `parsimony_alpha=0.05` for an
-equation to read or report, and add `input_test=True` when every column must
-be shown to matter, at several times the fit time. On real data, whose
-targets are rarely one compact formula, `parsimony_alpha` costs some
-accuracy; the documentation's
-[Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page has
-the measurements.
+The default is built for prediction: the forward step keeps adding certified
+formulas while each still raises R² a little, so on noisy data the equation
+grows. Other settings ask for a shorter equation, test every column inside
+each formula, or re-test the printed terms so that the guarantee covers them.
+The [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+tutorial fits a noisier version of this law under each of them and shows how
+to choose between them on data with no known answer.
         """
     ),
     markdown(
         """
 ## What to read next
 
-- **02: Search and scoring** — how the beam search works, and how the scoring
-  strategies differ in what they detect and what they cost.
-- **03: Selection and units** — how false discovery rate control works, why the
-  default is not knockoffs, and how dimensional analysis constrains the search.
-- **04: Reading a fit** — what to do when the equation contains columns you did
-  not expect, how to read a fit in which no null was rejected, and how to list,
-  typeset and export the equation.
+Tutorials:
+
+- [When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+  — what to do when the equation contains columns you did not expect, how to
+  read a fit in which no null was rejected, and how to list, typeset and
+  export the equation.
+- [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+  — the settings that shorten the equation, test its columns or re-test its
+  terms, compared on one problem.
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the terms of an equation from PySR, Operon, gplearn or PySINDy, tested on
+  rows the tool never saw.
+
+How it works:
+
+- [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/) — what the
+  guarantee covers, under which assumptions, and what was measured.
+- [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+  — how the beam search works, how the scoring strategies differ in what they
+  detect and what they cost, and how units prune the search.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how false discovery rate control works, and why the default is not
+  knockoffs.
         """
     ),
 ]
@@ -364,8 +341,12 @@ search_and_scoring = [
         """
 # Search and scoring
 
-This notebook covers how beamfeat explores the space of expressions, and how
-the choice of scorer changes what it finds.
+This notebook covers how beamfeat explores the space of expressions, how the
+choice of scorer changes what it finds, and how physical units prune the
+search. The user guide's
+[Search options](https://ld-shell.github.io/beamfeat/guide/search/) page is the
+reference for the options that change what the search can build and what it
+costs.
 
 The core problem is that expression space is enormous. With 5 input columns, 5
 unary operators, and 4 binary operators, exhaustive expansion to depth 3
@@ -471,6 +452,65 @@ for depth in (0, 1, 2, 3):
     found = any(all(token in name for token in "abc") for name in outcome.names)
     print(f"depth {depth}: {len(outcome):>3} features, "
           f"three-way interaction found: {found}")
+        """
+    ),
+    markdown(
+        """
+## Units prune the search
+
+If your columns carry physical units, supplying them restricts the search to
+dimensionally valid expressions. Adding a mass to a length is ruled out at
+construction time, before any numerical work happens, so the constraint is a
+correctness feature and a performance one at once: it prunes large parts of
+the search space for free.
+        """
+    ),
+    code(
+        """
+import pint
+
+ureg = pint.UnitRegistry()
+
+# A generator of its own, so that this cell leaves the draws of the cells
+# below unchanged.
+unit_rng = np.random.default_rng(2)
+physical = {name: unit_rng.uniform(1.0, 5.0, n) for name in ("mass", "length", "time")}
+units = {
+    "mass": 1.0 * ureg.kilogram,
+    "length": 1.0 * ureg.meter,
+    "time": 1.0 * ureg.second,
+}
+
+momentum = physical["mass"] * physical["length"] / physical["time"]
+physical_target = momentum + unit_rng.normal(0, 0.05, n)
+
+unconstrained = BeamSearch(max_depth=2, beam_width=25, random_state=0).run(physical, physical_target)
+constrained = BeamSearch(max_depth=2, beam_width=25, random_state=0).run(
+    physical, physical_target, units=units
+)
+
+print(f"without units: {unconstrained.n_proposed_total} candidates proposed")
+print(f"with units:    {constrained.n_proposed_total} candidates proposed")
+print(f"reduction:     {100 * (1 - constrained.n_proposed_total / unconstrained.n_proposed_total):.0f}%")
+        """
+    ),
+    code(
+        """
+print("top features with units enforced:")
+for name in constrained.names[:5]:
+    print(f"  {name}")
+
+invalid = [name for name in constrained.names if " + " in name or " - " in name]
+print(f"\\ndimensionally invalid sums or differences: {len(invalid)}")
+        """
+    ),
+    markdown(
+        """
+Mass plus length never appears, because it was never constructible. The
+estimators take the same constraint through their `units` argument, as pint
+quantities or as strings such as `"kg"`;
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+shows it clearing columns that do not belong out of a fit.
         """
     ),
     markdown(
@@ -671,13 +711,13 @@ for record in list(outcome.evaluation_log)[:5]:
 
 
 # --------------------------------------------------------------------------- #
-# 03: Selection and units
+# 03: Selection
 # --------------------------------------------------------------------------- #
 
 selection_and_units = [
     markdown(
         """
-# Selection and units
+# Selection
 
 Feature construction proposes far more candidates than any dataset can support.
 Selection decides which of them are reported, and it is where most automated
@@ -690,6 +730,11 @@ candidate is independent of the target, and selects the candidates whose nulls
 it rejects. It controls the **false discovery rate** — the expected proportion
 of rejected nulls that are true, that is, of selected features that are
 spurious.
+
+The [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
+page states what the guarantee covers, under which assumptions, and what was
+measured. This notebook demonstrates the problem, measures the calibration and
+compares the knockoff selectors.
         """
     ),
     code(
@@ -823,8 +868,9 @@ inference: they cannot prune a term out of an expression. Selection operates
 on whole candidate columns, so a candidate like `noise + (a * b) / c` is one
 column with one null, rejected or not as a whole — switching the selector does
 not reach inside it. Two levers do: constraining what gets *built*, which
-notebook 04 does with units, and testing each column inside a candidate, which
-the estimators' `input_test=True` does.
+[When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+does with units, and testing each column inside a candidate, which the
+estimators' `input_test=True` does.
         """
     ),
     code(
@@ -912,120 +958,29 @@ for index in selection.selected:
     ),
     markdown(
         """
-## Dimensional analysis
+## What to read next
 
-If your columns carry physical units, supplying them restricts the search to
-dimensionally valid expressions. Adding a mass to a length is ruled out at
-construction time, before any numerical work happens.
-
-This is both a correctness feature and a performance one: it prunes large parts
-of the search space for free.
-        """
-    ),
-    code(
-        """
-import pint
-
-ureg = pint.UnitRegistry()
-
-n = 400
-physical = {
-    "mass": rng.uniform(1.0, 5.0, n),
-    "length": rng.uniform(1.0, 5.0, n),
-    "time": rng.uniform(1.0, 5.0, n),
-}
-units = {
-    "mass": 1.0 * ureg.kilogram,
-    "length": 1.0 * ureg.meter,
-    "time": 1.0 * ureg.second,
-}
-
-momentum = physical["mass"] * physical["length"] / physical["time"]
-physical_target = momentum + rng.normal(0, 0.05, n)
-
-unconstrained = BeamSearch(max_depth=2, beam_width=25, random_state=0).run(physical, physical_target)
-constrained = BeamSearch(max_depth=2, beam_width=25, random_state=0).run(
-    physical, physical_target, units=units
-)
-
-print(f"without units: {unconstrained.n_proposed_total} candidates proposed")
-print(f"with units:    {constrained.n_proposed_total} candidates proposed")
-print(f"reduction:     {100 * (1 - constrained.n_proposed_total / unconstrained.n_proposed_total):.0f}%")
-        """
-    ),
-    code(
-        """
-print("top features with units enforced:")
-for name in constrained.names[:5]:
-    print(f"  {name}")
-
-invalid = [name for name in constrained.names if " + " in name or " - " in name]
-print(f"\\ndimensionally invalid sums or differences: {len(invalid)}")
-        """
-    ),
-    markdown(
-        """
-Mass plus length never appears, because it was never constructible.
-
-## Units through the estimator API
-
-The same constraint is available on the estimators via the `units` argument.
-The fitted equation is compact because, after FDR screening, the estimator
-keeps a parsimonious forward-selected subset of the screened features by
-default (`parsimony="forward"`); the equation's suffix records how many of the
-certified terms it printed, and the full screened set with per-candidate p- and
-q-values is available in `selection_report_`.
-        """
-    ),
-    code(
-        """
-from beamfeat import BeamFeatRegressor
-
-# Rebuild from a fresh generator so this cell does not depend on how many
-# draws earlier cells happened to consume.
-cell_rng = np.random.default_rng(7)
-physical = {
-    "mass": cell_rng.uniform(1.0, 5.0, n),
-    "length": cell_rng.uniform(1.0, 5.0, n),
-    "time": cell_rng.uniform(1.0, 5.0, n),
-}
-physical_target = (
-    physical["mass"] * physical["length"] / physical["time"] + cell_rng.normal(0, 0.05, n)
-)
-
-# Units are keyed by column name, so a DataFrame lets the mapping read as
-# physics rather than as indices.
-X_physical = pd.DataFrame(physical)
-# Units may be pint quantities or plain strings; strings are parsed with
-# pint at fit time. Cover every column: one left unlabelled is dimensionally
-# unconstrained and combines freely with the rest, so partial coverage stops
-# the check binding where it matters (beamfeat warns when that happens).
-estimator_units = {"mass": "kg", "length": "meter", "time": "second"}
-
-model = BeamFeatRegressor(
-    max_depth=2, beam_width=25, units=estimator_units, selector="permutation",
-    random_state=0,
-).fit(X_physical, physical_target)
-
-print(f"R^2: {model.score(X_physical, physical_target):.4f}")
-print(f"features retained: {model.n_features_out_}")
-print(model.equation())
+- [When a fit goes wrong](https://ld-shell.github.io/beamfeat/notebooks/04_reading_a_fit/)
+  — where this guarantee applies in a fitted equation, and where it does not.
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the same test applied to the terms of an equation from PySR, Operon,
+  gplearn or PySINDy.
         """
     ),
 ]
 
 
 # --------------------------------------------------------------------------- #
-# 04: Reading a fit
+# 04: When a fit goes wrong
 # --------------------------------------------------------------------------- #
 
 reading_a_fit = [
     markdown(
         """
-# Reading a fit
+# When a fit goes wrong
 
-The three notebooks before this one plant an answer and check that beamfeat
-finds it. Real fits do not arrive that way. They arrive as an equation you did
+Getting started plants an answer and checks that beamfeat finds it. Real fits
+do not arrive that way. They arrive as an equation you did
 not write, containing columns you did not expect, with `fdr_controlled_`
 reporting `True` and no obvious way to tell a triumph from a coincidence.
 
@@ -1033,6 +988,10 @@ This notebook is about that moment. We take a problem with a known physical
 answer, hide it among noise, and then get it wrong on purpose — because the
 ways it goes wrong are more instructive than the way it goes right, and every
 one of them has a fix.
+
+The user guide's
+[Reading a fit](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/) page is
+the reference for each part of a fit's output.
         """
     ),
     code(
@@ -1538,10 +1497,508 @@ and a warning.
         """
 ## What to read next
 
-- **02: Search and scoring** — beam width, depth and the scoring strategies,
-  with the trace that shows where the cost went.
-- **03: Selection and units** — the calibration behind the guarantee, why the
-  default is not knockoffs, and the dimensional analysis used above.
+- [Comparing settings](https://ld-shell.github.io/beamfeat/notebooks/05_choosing_a_setting/)
+  — the settings that shorten the equation, test its columns or re-test its
+  terms, compared on one problem.
+- [Search and scoring](https://ld-shell.github.io/beamfeat/notebooks/02_search_and_scoring/)
+  — beam width, depth and the scoring strategies, with the trace that shows
+  where the cost went, and how units prune the search.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — the calibration behind the guarantee, and why the default is not
+  knockoffs.
+        """
+    ),
+]
+
+
+# --------------------------------------------------------------------------- #
+# 05: Comparing settings
+# --------------------------------------------------------------------------- #
+
+choosing_a_setting = [
+    markdown(
+        """
+# Comparing settings
+
+The default fit is built for prediction: its forward step keeps adding
+certified formulas while each still raises R² on the selection rows by at
+least `parsimony_tol`, so on noisy data the equation runs to many terms. An
+equation to read or report wants other things: fewer terms, every column
+shown to matter, or a guarantee that covers the printed terms themselves.
+Each has a setting. This notebook fits one problem under each, reads what it
+prints, and then compares them the way your own data allows, with no law to
+check against.
+
+The [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page
+measures these settings on real data, and the user guide's page on
+[the printed equation](https://ld-shell.github.io/beamfeat/guide/printed-equation/)
+describes each in full.
+        """
+    ),
+    code(
+        """
+import time
+import warnings
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import r2_score
+from sklearn.model_selection import cross_val_score
+
+warnings.filterwarnings("ignore")
+
+from beamfeat import BeamFeatRegressor
+
+rng = np.random.default_rng(0)
+        """
+    ),
+    markdown(
+        """
+## The problem
+
+The law from Getting started, `y = (a * b) / c`, with noise at three quarters
+of the law's own spread, beside nine columns that play no part in it. That
+much noise leaves about a third of the target's variance unexplained even by
+the law, so each fit is also scored on 2,000 new rows against the law itself.
+        """
+    ),
+    code(
+        """
+n = 500
+X = pd.DataFrame(rng.uniform(1.0, 6.0, (n, 12)), columns=list("abcdefghijkl"))
+law = X["a"] * X["b"] / X["c"]
+y = law + rng.normal(0, 0.75 * law.std(), n)
+
+# New rows, to score each equation against the law rather than the noise.
+new = pd.DataFrame(rng.uniform(1.0, 6.0, (2000, 12)), columns=X.columns)
+truth = new["a"] * new["b"] / new["c"]
+
+settings, fitted, seconds = {}, {}, {}
+
+
+def fit(label, **options):
+    # Fit one setting, keep it for the comparison at the end, print its equation.
+    started = time.perf_counter()
+    fitted[label] = BeamFeatRegressor(random_state=0, **options).fit(X, y)
+    seconds[label] = time.perf_counter() - started
+    settings[label] = options
+    print(fitted[label].equation())
+        """
+    ),
+    markdown(
+        """
+## The default
+
+No options beyond the seed.
+        """
+    ),
+    code(
+        """
+fit("default")
+        """
+    ),
+    markdown(
+        """
+The first term is the law. The six after it each add a little by fitting
+noise, and four of them read a column the law does not use: `e`, `i`, `j` or
+`k`. The suffix says the equation is 7 of the 50 certified formulas, and it
+already names the next setting.
+
+## A short equation: `parsimony_alpha`
+
+`parsimony_alpha=0.05` gives the forward step a stopping rule: it stops at
+the first term whose gain a wild-bootstrap test cannot tell from the best
+gain the remaining terms reach against noise. It is a rule for stopping, not
+a guarantee.
+        """
+    ),
+    code(
+        """
+fit("parsimony_alpha=0.05", parsimony_alpha=0.05)
+        """
+    ),
+    markdown(
+        """
+The law alone, with a coefficient near 1.
+
+## Charging for size: `node_penalty` and `beam_penalty`
+
+The size costs charge a formula for the nodes of its expression tree.
+`beam_penalty=0.002` subtracts 0.002 per node from a candidate's score when
+the search decides what enters the beam, so smaller candidates survive.
+`node_penalty=0.0001` subtracts 0.001 from a term's gain in R² for every ten
+nodes it adds, in the forward step. `node_penalty=0.0003, beam_penalty=0.005`
+prunes harder than that light pair. Both are regression options, and neither
+costs rows.
+        """
+    ),
+    code(
+        """
+fit("node_penalty=0.0001, beam_penalty=0.002", node_penalty=0.0001, beam_penalty=0.002)
+print()
+fit("node_penalty=0.0003, beam_penalty=0.005", node_penalty=0.0003, beam_penalty=0.005)
+        """
+    ),
+    markdown(
+        """
+Five terms and four, against the default's seven. A size cost charges for
+size, not for irrelevance: both equations still read `i` and `j`, inside
+terms short enough to pay their way.
+
+## Every column tested: `input_test`
+
+`input_test=True` tests each column inside each formula, by permuting that
+column's rows inside the formula alone, and drops a certified formula when
+the null for any of its columns is not rejected. It adds a guarantee of its
+own: false discovery rate control over the (formula, column) pairs.
+        """
+    ),
+    code(
+        """
+fit("input_test=True", input_test=True)
+        """
+    ),
+    markdown(
+        """
+Every term is now built from `a`, `b` and `c`: the suffix says the test
+dropped 27 of the 50 certified formulas. The equation is not short, though.
+The forward step still keeps six terms, the law among five others built from
+the same columns, and the test takes several times the default's fit time.
+
+## The printed terms re-tested: `parsimony_holdout` and `certify_test`
+
+Under every setting so far, the guarantee on the terms covers the screened
+set, the certified formulas the equation is drawn from, rather than the
+equation itself. `parsimony_holdout=0.3` holds back 30% of the selection rows
+from the screen and the forward step, then re-tests the printed terms on
+those rows, so that the guarantee covers what is printed.
+`certify_test="conditional"` makes the re-test ask of each term whether it
+adds anything given the other printed terms, so a term that only rides on
+another is dropped. After the forward step it needs `parsimony_alpha`:
+        """
+    ),
+    code(
+        """
+try:
+    BeamFeatRegressor(parsimony_holdout=0.3, certify_test="conditional").fit(X, y)
+except ValueError as error:
+    print(f"ValueError: {error}")
+        """
+    ),
+    code(
+        """
+retest = 'parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional"'
+fit(retest, parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional")
+print(f"fdr_scope_: {fitted[retest].fdr_scope_}")
+        """
+    ),
+    markdown(
+        """
+The law again, now with no suffix, and `fdr_scope_` says why: the guarantee
+covers the printed equation. The conditional test had nothing to drop here,
+since `parsimony_alpha` had stopped at one term; it matters when several
+terms reach the re-test. Its p-values are approximate, and it is for
+regression only. `certify_test` acts only in this re-test, so without
+`parsimony_holdout` it changes nothing.
+
+## Side by side
+
+Each setting again under five-fold cross-validation on the noisy rows, which
+is what your own data allows, beside the score against the law, which only a
+known answer allows.
+        """
+    ),
+    code(
+        """
+rows = {}
+for label, options in settings.items():
+    model = fitted[label]
+    cv = cross_val_score(BeamFeatRegressor(random_state=0, **options), X, y)
+    rows[label] = {
+        "terms": len(model.formulas()),
+        "equation_nodes_": model.equation_nodes_,
+        "CV R^2, mean": cv.mean(),
+        "CV R^2, worst fold": cv.min(),
+        "R^2 against the law": r2_score(truth, model.predict(new)),
+        "fdr_scope_": model.fdr_scope_,
+        "fit seconds": round(seconds[label], 1),
+    }
+
+pd.DataFrame.from_dict(rows, orient="index").round(4)
+        """
+    ),
+    markdown(
+        """
+## Choosing without a known law
+
+On your own data there is no law to score against, but the cross-validated
+R² and `equation_nodes_` are still there. Compare settings on those two: take
+the smallest equation whose mean score is within about 0.005 of the best, and
+check the worst fold as well as the mean, since on real data a setting can
+lose badly on one split. Here that is the one-term law of
+`parsimony_alpha=0.05`, which also has the best worst fold. The default's six
+extra terms buy nothing on these rows: its mean score is below the law's. On
+real data, whose targets carry many modest effects, the default usually
+predicts better, and the documentation's
+[Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page
+measures by how much.
+
+`input_test` also comes within 0.005 of the best, at 52 nodes against 9. The
+re-test matches `parsimony_alpha` fold for fold: the rows it held back still
+left enough to choose the same law each time. With fewer rows to choose on, a
+hold-back can cost the first term, so use it when the selection rows number a
+few hundred or more.
+
+## What each setting guarantees
+
+`fdr_scope_` names the set the false discovery rate guarantee covers. Under
+the first five settings it is the screened set: pruning to a shorter equation
+cannot add false discoveries, but it can raise their share. `input_test` adds
+a guarantee of its own over the columns inside each term; `parsimony_alpha`
+and the size costs add none, since they only change which candidates reach
+the screen or which certified formulas are printed. The re-test moves the
+guarantee onto the printed terms, and with `certify_test="conditional"` a
+term's null is that it adds nothing given the other printed terms, so a term
+that rides on another counts as a false discovery.
+[Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
+sets out each one.
+
+## A rule of thumb
+
+Keep the default for prediction. For an equation to read or report, use
+`parsimony_alpha=0.05` or a size cost, and add `input_test=True` when every
+column must be shown to matter, at several times the fit time. When the
+printed terms themselves must carry the guarantee, add
+`parsimony_holdout=0.3, certify_test="conditional"` to
+`parsimony_alpha=0.05`, if the selection rows number a few hundred or more.
+Whichever you choose, check it by cross-validation as above.
+        """
+    ),
+    markdown(
+        """
+## What to read next
+
+- [Screening another tool's equation](https://ld-shell.github.io/beamfeat/notebooks/06_screening_an_equation/)
+  — the screen applied to an equation from PySR, Operon, gplearn or PySINDy.
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how the screen's false discovery rate control works, and why the default
+  is not knockoffs.
+- The documentation's
+  [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page —
+  these settings measured on real data, and the options not covered here.
+        """
+    ),
+]
+
+
+# --------------------------------------------------------------------------- #
+# 06: Screening another tool's equation
+# --------------------------------------------------------------------------- #
+
+screening_an_equation = [
+    markdown(
+        """
+# Screening another tool's equation
+
+A symbolic regression tool such as PySR, Operon, gplearn or PySINDy reports
+an equation with no statement about whether its terms are real.
+`screen_equation` tests each term on rows the tool never saw, with the
+permutation test beamfeat's own fits use, and keeps the terms whose null is
+rejected under false discovery rate control. This notebook runs the whole
+workflow: hold rows out, let a tool search the rest, screen its equation,
+test the columns inside each term, and refit what is kept. The user guide's
+[Another tool's equation](https://ld-shell.github.io/beamfeat/guide/other-tools/)
+page is the reference for `screen_equation`.
+
+`screen_equation` reads the equation with sympy, which `beamfeat[all]` in the
+first cell installs.
+        """
+    ),
+    code(
+        """
+import warnings
+
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+
+from beamfeat import screen_equation
+
+rng = np.random.default_rng(0)
+        """
+    ),
+    markdown(
+        """
+## Hold rows out first
+
+The guarantee needs rows the tool did not search, so the split comes before
+the tool sees anything. The target is `1.5*a + 0.8*b**2` plus noise; `c` to
+`f` play no part in it.
+        """
+    ),
+    code(
+        """
+from sklearn.model_selection import train_test_split
+
+n = 600
+X = pd.DataFrame(rng.uniform(1.0, 3.0, (n, 6)), columns=list("abcdef"))
+y = 1.5 * X["a"] + 0.8 * X["b"] ** 2 + rng.normal(0, 0.5, n)
+
+# The tool searches one half; the screen tests its equation on the other.
+X_search, X_held, y_search, y_held = train_test_split(X, y, test_size=0.5, random_state=0)
+        """
+    ),
+    markdown(
+        """
+## Another tool's equation
+
+PySR needs Julia, so a stand-in plays the tool here: lasso regression over
+every product of up to two columns, a sparse regression over a polynomial
+library like PySINDy's. It sees `X_search` only, and its equation is written
+out as text, the way a tool reports one.
+        """
+    ),
+    code(
+        """
+from sklearn.linear_model import LassoCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures
+
+tool = make_pipeline(PolynomialFeatures(2, include_bias=False), LassoCV(cv=5))
+tool.fit(X_search, y_search)
+
+# The equation as text: each nonzero coefficient times its product of columns.
+names = tool[0].get_feature_names_out()
+lasso = tool[-1]
+terms = [
+    f"{coefficient:.4g}*{name.replace(' ', '*').replace('^', '**')}"
+    for coefficient, name in zip(lasso.coef_, names)
+    if coefficient != 0
+]
+reported = " + ".join(terms + [f"{lasso.intercept_:.4g}"]).replace("+ -", "- ")
+print(reported)
+        """
+    ),
+    markdown(
+        """
+Five terms. `a*f` and `c**2` read columns the target does not use, and there
+is no `a` term: `a**2` and `a*b` stand in for it.
+
+## Screening on the held-out rows
+        """
+    ),
+    code(
+        """
+found = screen_equation(reported, X_held, y_held)
+print(found.summary())
+        """
+    ),
+    markdown(
+        """
+Each term of the sum is one candidate, and the constant is not a term. A
+term's null is that it is independent of the target on these rows, and BY is
+the Benjamini–Yekutieli step-up, which controls the false discovery rate
+among the kept terms under any dependence between them. `c**2` is removed.
+`a*f` is kept, although `f` has nothing to do with `y`: the term rides on
+`a`, and is related to the target through it.
+
+## Every column tested
+
+`input_test=True` also tests each column inside each term of more than one,
+by permuting that column's rows inside the term alone. A column's null is
+that it is independent of the target and of the term's other columns
+together.
+        """
+    ),
+    code(
+        """
+found = screen_equation(reported, X_held, y_held, input_test=True)
+print(found.summary())
+        """
+    ),
+    markdown(
+        """
+`a*f` goes, since the null for `f` inside it is not rejected. `a*b` stays:
+both of its columns belong to the target, although the product does not. A
+screen keeps terms related to the target, which is not the same as finding
+the law; no test of association can tell a stand-in from the term it stands
+in for.
+
+## Refitting what is kept
+
+`found.kept_terms` holds the kept terms as the tool wrote them, coefficients
+and all. To use them, refit the coefficients on the rows the tool searched,
+never on `X_held`: those rows have done their job, and a refit on them would
+use them twice.
+        """
+    ),
+    code(
+        """
+import sympy
+from sklearn.linear_model import LinearRegression
+
+symbols = sympy.symbols(list(X.columns))
+# Each kept term without its coefficient, as a function of the columns.
+shapes = [term.as_coeff_Mul()[1] for term in found.kept_terms]
+functions = [sympy.lambdify(symbols, shape, "numpy") for shape in shapes]
+
+
+def design(frame):
+    values = frame.to_numpy().T
+    return np.column_stack([function(*values) for function in functions])
+
+
+refit = LinearRegression().fit(design(X_search), y_search)
+print(" + ".join(f"{c:.4g}*{s}" for c, s in zip(refit.coef_, shapes)) + f" + {refit.intercept_:.4g}")
+        """
+    ),
+    markdown(
+        """
+New rows from the same source show what the screen cost:
+        """
+    ),
+    code(
+        """
+from sklearn.metrics import r2_score
+
+X_new = pd.DataFrame(rng.uniform(1.0, 3.0, (2000, 6)), columns=X.columns)
+law = 1.5 * X_new["a"] + 0.8 * X_new["b"] ** 2
+
+for label, predicted in (
+    (f"the tool's {len(found.terms)} terms", tool.predict(X_new)),
+    (f"the {len(shapes)} kept terms, refitted", refit.predict(design(X_new))),
+):
+    print(f"{label:>28}: R^2 against the law {r2_score(law, predicted):.4f}")
+        """
+    ),
+    markdown(
+        """
+Two fewer terms, and the same accuracy against the law. A term the screen
+removes has no support on the held-out rows, which is not a finding that it
+is false: with a few dozen rows a real term of modest effect is often removed.
+
+## With a real tool
+
+With PySR, pass the model's equation as it is:
+`screen_equation(model.sympy(), X_held, y_held)`. A model fitted on an array
+names its columns `x0, x1, ...`; for a DataFrame, the equation uses its
+column names, and `screen_equation` reads them from the DataFrame you pass.
+sympy distributes a number over a sum, so a term such as `2*(x0 + x1)` is
+read as two; pass a list of terms to test each one whole. The guide's
+[Another tool's equation](https://ld-shell.github.io/beamfeat/guide/other-tools/)
+page has the details, including terms that cannot be tested.
+        """
+    ),
+    markdown(
+        """
+## What to read next
+
+- [Selection](https://ld-shell.github.io/beamfeat/notebooks/03_selection_and_units/)
+  — how the permutation test and its false discovery rate control are
+  calibrated.
+- [Getting started](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/)
+  — beamfeat's own search, whose candidates go through the same screen.
         """
     ),
 ]
@@ -1557,5 +2014,7 @@ if __name__ == "__main__":
     else:
         build(HERE / "01_getting_started.ipynb", getting_started, "Getting started with beamfeat")
         build(HERE / "02_search_and_scoring.ipynb", search_and_scoring, "Search and scoring")
-        build(HERE / "03_selection_and_units.ipynb", selection_and_units, "Selection and units")
-        build(HERE / "04_reading_a_fit.ipynb", reading_a_fit, "Reading a fit")
+        build(HERE / "03_selection_and_units.ipynb", selection_and_units, "Selection")
+        build(HERE / "04_reading_a_fit.ipynb", reading_a_fit, "When a fit goes wrong")
+        build(HERE / "05_choosing_a_setting.ipynb", choosing_a_setting, "Comparing settings")
+        build(HERE / "06_screening_an_equation.ipynb", screening_an_equation, "Screening another tool's equation")

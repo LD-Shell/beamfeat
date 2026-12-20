@@ -44,6 +44,7 @@ round, which is how the search keeps its memory bounded.
 
 from __future__ import annotations
 
+import math
 import warnings
 from abc import ABC, abstractmethod
 from typing import Any, Literal, NamedTuple
@@ -73,6 +74,18 @@ def _check_problem_type(problem_type: str) -> ProblemType:
     return problem_type  # type: ignore[return-value]
 
 
+def _scaled_std(centred: np.ndarray) -> float:
+    """Population SD of an already-centred 1-D vector without underflow or overflow."""
+    with np.errstate(over="ignore", under="ignore"):
+        scale = float(np.sqrt(np.mean(centred**2)))
+    if math.isfinite(scale) and scale > 0.0:
+        return scale
+    peak = float(np.max(np.abs(centred))) if centred.size else 0.0
+    if not math.isfinite(peak) or peak == 0.0:
+        return 0.0
+    return float(np.sqrt(np.mean((centred / peak) ** 2))) * peak
+
+
 def is_constant(values: np.ndarray) -> bool:
     """Whether a column carries no variation a scorer can use.
 
@@ -89,7 +102,7 @@ def is_constant(values: np.ndarray) -> bool:
     cannot drift from the behaviour it describes.
     """
     centred = values - values.mean()
-    scale = float(np.sqrt(np.mean(centred**2)))
+    scale = _scaled_std(centred)
     magnitude = float(np.mean(np.abs(values)))
     if np.isfinite(magnitude) and magnitude > 0.0:
         return scale <= 1e-12 * magnitude
@@ -106,7 +119,14 @@ def _standardise(values: np.ndarray) -> np.ndarray:
     centred = values - values.mean()
     if is_constant(values):
         return np.zeros_like(centred)
-    return centred / float(np.sqrt(np.mean(centred**2)))
+    scale = _scaled_std(centred)
+    with np.errstate(over="ignore", under="ignore"):
+        result = centred / scale
+    if np.all(np.isfinite(result)):
+        return result
+    peak = float(np.max(np.abs(centred)))
+    scaled = centred / peak
+    return scaled / float(np.sqrt(np.mean(scaled**2)))
 
 
 # Columns standardised together at most this many bytes at a time, so that
@@ -156,9 +176,13 @@ def _standardise_block(values: np.ndarray, stats: ColumnStats) -> np.ndarray:
     """
     with np.errstate(all="ignore"):
         scale = np.sqrt(stats.variance)
+        standardised = np.asfortranarray(values) - stats.mean
+        bad = ~np.isfinite(scale) | (scale == 0.0)
+        if bad.any():
+            for j in np.flatnonzero(bad):
+                scale[j] = _scaled_std(standardised[:, j])
         bounded = np.isfinite(stats.magnitude) & (stats.magnitude > 0.0)
         constant = np.where(bounded, scale <= 1e-12 * stats.magnitude, scale == 0.0)
-        standardised = np.asfortranarray(values) - stats.mean
         np.divide(standardised, scale, out=standardised)
     standardised[:, constant] = 0.0
     return standardised
@@ -342,8 +366,8 @@ class Scorer(ABC):
         residual = numeric_target - design @ coefficients
         if not np.all(np.isfinite(residual)):  # pragma: no cover - defensive
             return numeric_target
-        spread = float(np.sqrt(np.mean((numeric_target - numeric_target.mean()) ** 2)))
-        if float(np.sqrt(np.mean(residual**2))) <= 1e-9 * spread:
+        spread = _scaled_std(numeric_target - numeric_target.mean())
+        if _scaled_std(residual) <= 1e-9 * spread:
             # The incumbent reproduces the target to float precision; what is
             # left is rounding dust, and standardising dust would hand the
             # scorers a unit-variance noise vector to chase. The comparison is

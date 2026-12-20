@@ -10,6 +10,11 @@ benchmarks/independent/results_fresh_run/
 benchmarks/release_comparison/venvs/
 benchmarks/release_comparison/logs/
 benchmarks/release_comparison/results/rescore/
+benchmarks/srbench_2021_gt/data/
+benchmarks/srbench_2021_gt/runs/
+benchmarks/srbench_2021_gt/pub_2021_gt.csv
+benchmarks/srbench_2021_gt/gt2021_sym_cache.json
+benchmarks/srbench_2021_gt/size_cache_*.json
 build/
 # Byte-compiled / cache
 .cache/

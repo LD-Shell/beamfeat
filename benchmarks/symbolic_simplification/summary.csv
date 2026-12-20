@@ -1,0 +1,17 @@
+study,method,fits,raw,short,shorter,total_saved
+designs,default,1000,62.5,52.75,631,13605
+designs,backward,1000,9.0,9.0,218,1809
+feynman,default,60,10.0,10.0,2,10
+feynman,backward,60,10.0,10.0,3,15
+highdim,default,25,148,126,16,293
+highdim,backward,25,42,42,6,49
+independent,default,45,78,78,15,252
+independent,backward,45,34,34,12,66
+junk,default,40,17.0,17.0,4,5
+junk,backward,40,10.75,10.75,0,0
+stress,default,180,7.0,7.0,0,0
+stress,backward,180,7.0,7.0,0,0
+suite,default,120,22.0,22.0,28,176
+suite,backward,120,13.0,13.0,14,29
+wide,default,45,152,124,26,448
+wide,backward,45,42,42,12,53

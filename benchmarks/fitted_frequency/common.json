@@ -1,0 +1,38 @@
+[
+  {
+    "study": "highdim",
+    "item": "communities:0",
+    "config": "default",
+    "total": 598,
+    "shared": 597,
+    "undefined": 0,
+    "score": 0.661290372492596
+  },
+  {
+    "study": "highdim",
+    "item": "communities:0",
+    "config": "alpha",
+    "total": 598,
+    "shared": 597,
+    "undefined": 0,
+    "score": 0.6586313486261015
+  },
+  {
+    "study": "highdim",
+    "item": "communities:0",
+    "config": "frequency",
+    "total": 598,
+    "shared": 597,
+    "undefined": 1,
+    "score": 0.6661330928936897
+  },
+  {
+    "study": "highdim",
+    "item": "communities:0",
+    "config": "frequency_alpha",
+    "total": 598,
+    "shared": 597,
+    "undefined": 0,
+    "score": 0.6564284194442136
+  }
+]

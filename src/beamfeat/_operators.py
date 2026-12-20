@@ -386,6 +386,42 @@ def _shift_text(x: str, a: float) -> str:
     return f"{x} - {_const_text(-a)}" if a < 0 else f"{x} + {_const_text(a)}"
 
 
+def _frequency_grid(x: np.ndarray) -> list[np.ndarray]:
+    """Scan positive frequencies up to two cycles at the largest magnitude.
+
+    Negating the frequency only changes the sign of sine, which the
+    regression coefficient already handles. Cosine is even.
+    """
+    largest = float(np.max(np.abs(x)))
+    if not math.isfinite(largest) or largest < 1e-300:
+        return []
+    return [np.arange(1, 33) * (math.pi / 8 / largest)]
+
+
+register_operator(
+    OperatorSpec(
+        name="sin_scaled",
+        arity=1,
+        fn=lambda x, a: np.sin(a * x),
+        formula=lambda x, a: f"sin({_const_factor(a)}*{x})",
+        unit_fn=_dimensionless_unit("sin_scaled"),
+        constant_grid=_frequency_grid,
+    )
+)
+
+
+register_operator(
+    OperatorSpec(
+        name="cos_scaled",
+        arity=1,
+        fn=lambda x, a: np.cos(a * x),
+        formula=lambda x, a: f"cos({_const_factor(a)}*{x})",
+        unit_fn=_dimensionless_unit("cos_scaled"),
+        constant_grid=_frequency_grid,
+    )
+)
+
+
 register_operator(
     OperatorSpec(
         name="exp_scaled",

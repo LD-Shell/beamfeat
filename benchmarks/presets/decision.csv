@@ -1,0 +1,7 @@
+panel,preset,size,median,mean,individual,undefined,recovery,calibration,cpu,memory,null_rate,null_low,null_high,all_met
+synthetic,compact,False,True,False,False,True,True,True,True,True,0.008333333333333333,0.0014725557333421467,0.04569629124504798,False
+synthetic,default,True,True,True,True,True,True,True,True,True,0.016666666666666666,0.004582564565921283,0.05873596297215716,True
+synthetic,minimal,True,True,True,True,True,True,True,True,True,0.025,0.008538174769902462,0.07093003332786428,True
+real,compact,False,True,False,False,True,True,True,True,True,0.008333333333333333,0.0014725557333421467,0.04569629124504798,False
+real,default,True,True,True,True,True,True,True,True,True,0.016666666666666666,0.004582564565921283,0.05873596297215716,True
+real,minimal,True,True,False,False,True,True,True,True,True,0.025,0.008538174769902462,0.07093003332786428,False

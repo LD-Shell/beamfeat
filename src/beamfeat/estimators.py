@@ -25,8 +25,11 @@ leak.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
-from typing import Any
+import math
+import numbers
+from collections.abc import Mapping, Sequence
+from functools import wraps
+from typing import Any, Literal
 
 import numpy as np
 from sklearn.base import ClassifierMixin, RegressorMixin, TransformerMixin
@@ -41,6 +44,7 @@ from beamfeat._base import (
     _BeamFeatBase,
 )
 from beamfeat._compat import logistic_regression
+from beamfeat._complexity import term_cost
 from beamfeat._rendering import (
     _check_equation_format,
     _format_coefficient,
@@ -50,6 +54,16 @@ from beamfeat._rendering import (
     _latex_text,
     _render_linear_equation,
     _render_linear_latex,
+)
+from beamfeat.domain import DomainReport, _report, _stats
+from beamfeat.extrapolation import (
+    ExtrapolationPolicy,
+    ExtrapolationReport,
+    _apply_policy,
+    _is_default_policy,
+    _policy,
+    _row_report,
+    _training_maxima,
 )
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
@@ -74,6 +88,30 @@ logger = logging.getLogger(__name__)
 
 
 _UNSET = object()
+
+
+def _preserve_fit_on_error(fit):
+    """Restore the previous fitted attributes if any stage of a fit fails.
+
+    Fit stages assign fresh arrays and models. A shallow snapshot also
+    covers the names and dimensions that validate_data sets before search.
+    """
+
+    @wraps(fit)
+    def guarded(self, *args, **kwargs):
+        previous = vars(self).copy()
+        try:
+            return fit(self, *args, **kwargs)
+        except BaseException:
+            vars(self).clear()
+            vars(self).update(previous)
+            raise
+
+    return guarded
+
+
+def _finite_strength(value: Any) -> bool:
+    return isinstance(value, numbers.Real) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _validate_input(estimator, X, y=_UNSET, **kwargs):
@@ -201,6 +239,9 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             ``"log_shift"`` (``log(x + a)``). All four by default; ``()``
             keeps every expression free of constants, as the default did
             before 0.6.0, and fits about twice as fast on small data.
+            Optionally add ``"sin_scaled"`` or ``"cos_scaled"`` to fit
+            ``sin(a*x)`` or ``cos(a*x)``. The positive frequency grid spans
+            1/16 to 2 cycles at the largest absolute operand value.
             ``"sign_shift"`` (``sign(x + a)``, its threshold between the
             operand's 5% and 95% quantiles) is off by default; it adds
             switches away from zero, such as ``x2*sign(x0 - 0.7)``. The
@@ -527,6 +568,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         )
         self.problem_type = problem_type
 
+    @_preserve_fit_on_error
     def fit(self, X, y=None) -> BeamFeatTransformer:
         """Construct and select features from the training data.
 
@@ -563,12 +605,25 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         alpha: Ridge regularisation strength for the downstream model. The
             default ``"auto"`` selects the strength by efficient leave-one-out
             cross-validation over a logarithmic grid, which stays stable when
-            many correlated features are selected from few rows; pass a float
-            to fix the strength instead.
+            many correlated features are selected from few rows. A fixed
+            strength must be finite and non-negative.
+        node_penalty: Cost in R² per node added in the forward step,
+            including each coefficient, multiplication and addition.
+            Requires a selector and forward parsimony when positive.
+        beam_penalty: Association score cost per expression node during
+            beam admission.
+        extrapolation: Default ``"warn"`` preserves the raw equation. Use
+            ``"raise"`` to reject a flagged batch or ``"mask"`` to return NaN
+            on flagged rows. An :class:`~beamfeat.ExtrapolationPolicy`
+            supplies explicit limits, including physical bounds for clipping.
+            Applies only during prediction and scoring.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
     Attributes:
+        target_scale_: Population standard deviation of the fitted response.
+        exponent_maxima_: Signed training maximum per distinct exponential,
+            in first occurrence order. No reference rows are retained.
         features_: Selected expressions.
         feature_formulas_: Their formula strings.
         model_: The fitted downstream linear model, ``None`` when no feature
@@ -580,6 +635,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             features.
         intercept_: Intercept of the downstream model; the training mean of
             the target when no feature was kept.
+        equation_nodes_: Nodes in the full unsimplified arithmetic tree,
+            counting the intercept, weighted terms and binary additions.
         alpha_: The ridge penalty used, chosen by cross-validation when
             ``alpha="auto"``; ``None`` when no feature was kept.
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about;
@@ -594,6 +651,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     """
 
     _problem_type = "regression"
+    # Models serialized before 0.10.0 lack these parameters.
+    node_penalty = 0.0
+    beam_penalty = 0.0
+    extrapolation = "warn"
 
     def __init__(
         self,
@@ -628,6 +689,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         max_search_rows: int | None = None,
         angle_columns: Sequence[int | str] | None = None,
         categorical_columns: Sequence[int | str] | None = None,
+        node_penalty: float = 0.0,
+        beam_penalty: float = 0.0,
+        extrapolation: Literal["warn", "raise", "mask"] | ExtrapolationPolicy = "warn",
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -662,13 +726,37 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             categorical_columns=categorical_columns,
         )
         self.alpha = alpha
+        self.node_penalty = node_penalty
+        self.beam_penalty = beam_penalty
+        self.extrapolation = extrapolation
 
+    def _validate_penalties(self) -> None:
+        for name in ("node_penalty", "beam_penalty"):
+            value = getattr(self, name)
+            if not _finite_strength(value) or value < 0:
+                raise ValueError(f"{name} must be finite and non-negative")
+        if self.node_penalty and (self.selector is None or self.parsimony != "forward"):
+            raise ValueError("node_penalty requires a selector and forward parsimony")
+
+    @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream model."""
         from sklearn.linear_model import Ridge, RidgeCV
         from sklearn.preprocessing import StandardScaler
+
+        self._validate_penalties()
+        auto = isinstance(self.alpha, str) and self.alpha == "auto"
+        if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
+            raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=True)
-        matrix = self._run_pipeline(X, np.asarray(y, dtype=np.float64), self._input_names(X, X.shape[1]))
+        names = self._input_names(X, X.shape[1])
+        _policy(self.extrapolation, names)
+        target = np.asarray(y, dtype=np.float64)
+        matrix = self._run_pipeline(X, target, names)
+        self.target_scale_ = _stats(target)[1]
+        self.exponent_maxima_ = _training_maxima(self.features_, X, names)
+
+        self.equation_nodes_ = 1 + sum(term_cost(node) for node in self.features_)
 
         if matrix.shape[1] == 0:
             # Empty outcome of on_no_discoveries="empty": the honest model is
@@ -681,9 +769,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             return self
 
         self.scaler_ = StandardScaler().fit(matrix)
-        if isinstance(self.alpha, str):
-            if self.alpha != "auto":
-                raise ValueError(f"alpha must be a float or 'auto', got {self.alpha!r}")
+        if auto:
             # Leave-one-out cross-validation over a wide grid: deterministic,
             # and safe when many correlated features are selected at small n,
             # where any fixed strength is either too weak or too strong.
@@ -709,16 +795,39 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         )
         return self
 
-    def predict(self, X) -> np.ndarray:
-        """Predict using the constructed features and fitted model.
+    def extrapolation_report(self, X) -> ExtrapolationReport:
+        """Inspect raw predictions, range warnings and policy flags without taking action.
 
-        A row on which a fitted expression cannot be evaluated (outside its
-        domain, such as the logarithm of a negative value) is predicted as
-        NaN, with a warning; the other rows are unaffected. :meth:`score`
-        raises on such rows rather than scoring the others in silence.
+        Rows retain their input order. This works even in raise mode.
+        In clip mode, ``clipped`` marks the finite values that would change,
+        ``n_clipped`` counts them and ``clipped_fraction`` divides by all rows.
         """
         check_is_fitted(self, ["model_"])
         X = _validate_input(self, X, dtype=np.float64, reset=False)
+        names = self._input_names(X, X.shape[1])
+        return _row_report(self, X, names, _policy(self.extrapolation, names))
+
+    def predict(self, X) -> np.ndarray:
+        """Predict using the constructed features and fitted model.
+
+        Undefined expressions and regression predictions outside the finite
+        float64 range give NaN with a warning on the affected rows only.
+        If standardization or the linear sum overflows on finite features,
+        the affine calculation is retried with exact arithmetic for those
+        rows. The default preserves large finite predictions and emits
+        :class:`ExtrapolationWarning` when a fitted feature exceeds its
+        training range by more than one range width, or half a width
+        for a feature that divides by an input column. Explicit
+        policies may raise, mask rows or clip finite outputs after evaluating
+        the equation. :meth:`score` rejects masked and undefined rows.
+        """
+        check_is_fitted(self, ["model_"])
+        X = _validate_input(self, X, dtype=np.float64, reset=False)
+        if self.extrapolation != "warn":
+            names = self._input_names(X, X.shape[1])
+            policy = _policy(self.extrapolation, names)
+            if not _is_default_policy(policy):
+                return _apply_policy(_row_report(self, X, names, policy))
         if self.model_ is None:
             return np.full(X.shape[0], self.intercept_, dtype=np.float64)
         return self._model_output(X, "predict", "are predicted as NaN")[0]
@@ -736,6 +845,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         predictions = self.predict(X)
         undefined = int(np.count_nonzero(np.isnan(predictions)))
         if undefined:
+            if self.extrapolation != "warn":
+                names = self._input_names(None, self.n_features_in_)
+                if not _is_default_policy(_policy(self.extrapolation, names)):
+                    raise ValueError(f"{undefined} masked or undefined predictions, so R^2 is undefined")
             raise ValueError(
                 f"{undefined} of {len(predictions)} rows are outside the domain of a fitted "
                 "expression and have no prediction, so R^2 is undefined on this data; "
@@ -743,13 +856,33 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             )
         return float(r2_score(y, predictions, sample_weight=sample_weight))
 
+    def _prediction_note(self) -> str:
+        """Describe any change to the usual handling of the raw equation."""
+        if self.extrapolation == "warn":
+            return ""
+        policy = _policy(self.extrapolation, self._input_names(None, self.n_features_in_))
+        if _is_default_policy(policy):
+            return ""
+        if policy.mode == "clip":
+            lo, hi = policy.output_bounds
+            return f"(predict() clips finite outputs to [{lo}, {hi}])"
+        if policy.mode == "mask":
+            return "(predict() returns NaN on flagged rows)"
+        if policy.mode == "raise":
+            return "(predict() raises ValueError for a flagged batch)"
+        return "(predict() warns on the supplied limits)"
+
     def equation(
         self,
         precision: int = 4,
         max_terms: int | None = None,
         style: str = "significant",
+        *,
+        note: bool = True,
     ) -> str:  # noqa: D401
         """Return the fitted model as a readable closed-form equation.
+
+        This represents the raw regression before any prediction policy.
 
         Args:
             precision: Significant figures for the coefficients, or decimal
@@ -763,6 +896,8 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
                 ``"fixed"`` aligns decimal places, ``"scientific"`` uses
                 uniform e-notation. ``"fixed"`` falls back to significant
                 figures for any value that would otherwise display as zero.
+            note: Include the selection notes and any custom prediction
+                policy. Set to ``False`` for the raw equation alone.
 
         Returns:
             A string such as ``y = 2.104*(a * b) - 0.512*log(c) + 3.991``.
@@ -777,11 +912,79 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         _check_equation_format(precision, style)
         if self.model_ is None:
             intercept = _format_coefficient(self.intercept_, precision, style)
-            return f"y = {intercept}  (no feature selected)"
-        return _render_linear_equation(
-            "y", self.coef_, float(self.intercept_), self.scaler_,
-            self.feature_formulas_, precision, max_terms, style,
-        ) + self._parsimony_note()
+            equation = f"y = {intercept}" + ("  (no feature selected)" if note else "")
+        else:
+            equation = _render_linear_equation(
+                "y", self.coef_, float(self.intercept_), self.scaler_,
+                self.feature_formulas_, precision, max_terms, style,
+            ) + (self._parsimony_note() if note else "")
+        if note and (action := self._prediction_note()):
+            equation += f"   {action}"
+        return equation
+
+    def domain_report(
+        self,
+        X=None,
+        *,
+        bounds: Mapping[str, tuple[float, float]] | None = None,
+    ) -> DomainReport:
+        """List restrictions on the fitted terms and optionally check continuous input bounds.
+
+        Args:
+            X (array-like): Optional reference rows, for example the original training
+                inputs. Use the same columns as in fit. These rows supply the
+                observed range and standard deviation of each operand.
+            bounds: Optional mapping from input names to finite closed
+                intervals. For arrays use names such as ``"x0"``. All
+                combinations in the supplied box are assumed feasible.
+                Checking bounds requires the ``display`` extra.
+
+        Returns:
+            A :class:`~beamfeat.domain.DomainReport`. Print it to see the
+            equation, requirements, boundary values and gaps. A box check
+            reports ``violation`` for a demonstrated violation, ``possible``
+            for unresolved or missing bounds and ``clear`` if the checked
+            conditions hold throughout the box.
+
+        The report's ``growth`` field separates observed extrema, enclosures
+        and sampled local sensitivities. Bounds apply to the raw regression
+        before the prediction policy. With bounds and reference rows the
+        report also encloses their bounding box. Variables can be dependent,
+        so some combinations in a box may be impossible.
+
+        This diagnostic uses the stored expression trees and fitted constants.
+        It never changes the fitted model. A small gap is a proximity measure.
+        A clear domain check cannot guarantee accurate or finite predictions.
+        """
+        check_is_fitted(self, ["model_"])
+        if X is not None:
+            X = _validate_input(self, X, dtype=np.float64, reset=False)
+        names = self._input_names(X, self.n_features_in_)
+        return _report(self.equation(), self.features_, names, X, bounds, model=self)
+
+    def sympy_equation(self, *, simplify: bool = False) -> Any:
+        """Return the whole right-hand side as a SymPy expression.
+
+        Uses the fitted intercept and coefficients on the original scale,
+        at full precision. Requires the optional ``display`` extra. The
+        symbols follow :meth:`to_sympy`, which returns individual features.
+
+        Args:
+            simplify: Factor common products when that saves tree nodes.
+                The rewrite never divides by a shared factor or cancels a
+                denominator. It keeps functions and roots intact.
+
+        This is a display operation. The selected features, screening
+        guarantee and predictions stay unchanged. Use :meth:`predict` for
+        numerical evaluation and domain checks. Further transformations
+        by SymPy can cancel poles or extend the real domain.
+        """
+        from beamfeat._symbolic import regression_expression
+
+        check_is_fitted(self, ["model_"])
+        if not isinstance(simplify, bool):
+            raise TypeError("simplify must be a bool")
+        return regression_expression(self, simplify=simplify)
 
     def latex(
         self,
@@ -803,9 +1006,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             max_terms: As in :meth:`equation`.
             style: As in :meth:`equation`. E-notation is written as a power
                 of ten.
-            note: Whether to append the bracketed note. ``False`` returns the
-                bare equation, for pasting into a document; the guarantee
-                still covers the screened set, not the printed subset.
+            note: Include the selection notes and any custom prediction
+                policy. Set to ``False`` for the raw equation alone. The
+                guarantee still covers the screened set.
 
         Returns:
             A string such as ``y = 2.104 a b - 0.512 \\log{\\left(c \\right)} + 3.991``.
@@ -815,20 +1018,24 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         expressions = self.to_sympy()
         if self.model_ is None:
             intercept = _latex_number(_format_coefficient(self.intercept_, precision, style))
-            if not note:
-                return f"y = {intercept}"
-            return rf"y = {intercept} \quad {_latex_text('(no feature selected)')}"
-        return "y = " + _render_linear_latex(
-            self.coef_, float(self.intercept_), self.scaler_,
-            expressions, precision, max_terms, style,
-        ) + (self._latex_parsimony_note() if note else "")
+            equation = f"y = {intercept}"
+            if note:
+                equation += rf" \quad {_latex_text('(no feature selected)')}"
+        else:
+            equation = "y = " + _render_linear_latex(
+                self.coef_, float(self.intercept_), self.scaler_,
+                expressions, precision, max_terms, style,
+            ) + (self._latex_parsimony_note() if note else "")
+        if note and (action := self._prediction_note()):
+            equation += rf" \quad {_latex_text(action)}"
+        return equation
 
 
 class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
     """Constructs features, then fits a logistic model on them.
 
     Args:
-        C: Inverse regularisation strength for the downstream model.
+        C: Positive finite inverse regularisation strength for the downstream model.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -928,9 +1135,12 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         )
         self.C = C
 
+    @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream classifier."""
         from sklearn.preprocessing import StandardScaler
+        if not _finite_strength(self.C) or self.C <= 0:
+            raise ValueError(f"C must be a positive finite number, got {self.C!r}")
         X, y = _validate_input(self, X, y, dtype=np.float64, y_numeric=False)
         check_classification_targets(y)
         self.classes_ = np.unique(y)

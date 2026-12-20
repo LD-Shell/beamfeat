@@ -8,10 +8,14 @@ The screen certifies a set of formulas, and the equation is chosen from that
 set. By default a forward step adds the certified formula that improves the
 fit most, one at a time, and stops when the next would add less than
 `parsimony_tol` (0.001) to R². The options on this page change that choice.
-None of them changes the search or the screen, so the FDR guarantee on the
-certified set is the same under each. [Choosing a setting](../settings.md)
+`beam_penalty` adjusts candidate ranking during search, and `node_penalty`
+penalizes equation size during forward selection without reserving extra
+rows. [Choosing a setting](../settings.md)
 compares the default with the two options most fits need, `parsimony_alpha`
-and `input_test`.
+and `input_test`. The
+[Comparing settings](../notebooks/05_choosing_a_setting.ipynb) tutorial fits
+one problem under the default and most of these options, in a notebook, and
+compares them.
 
 ## A short equation (`parsimony_alpha`)
 
@@ -53,6 +57,70 @@ marked line moves.
 [Choosing a setting](../settings.md#what-was-measured) and the
 [guarantees page](../guarantees.md#parsimony-within-the-screened-set) have
 the figures.
+
+## Charging for equation size
+
+`equation_nodes_` counts the intercept plus the expression tree of
+each feature, its coefficient, multiplication and addition. Shared
+subexpressions count at each occurrence. This is the full arithmetic
+tree before symbolic rewriting. The older `complexity` column of
+`equations()` counts feature trees and coefficients. All prefix records
+in `equations_` include `equation_nodes`.
+
+- `node_penalty=0.0001` subtracts 0.001 from the gain in R² for a term
+  adding ten nodes. It changes both forward order and stopping. The
+  first term is still kept when the screen has discoveries.
+- `beam_penalty=0.002` subtracts 0.002 per expression node at beam
+  admission. Reported association scores retain their original values.
+
+Both penalties default to `0.0` and reserve no additional training rows.
+`node_penalty > 0` requires a selector and forward parsimony.
+
+Compare `node_penalty=0.0001, beam_penalty=0.002` (or `0.0003` and
+`0.005` for stronger pruning) with the default on training folds. On six
+new laws (`benchmarks/complexity_ablation/`), the lighter pair reduced
+median size from 69 to 46.5 nodes with a mean R² loss of 0.00081. On
+eight new laws (`benchmarks/presets/`), the stronger pair reduced median
+size from 82 to 34 nodes with a mean loss of 0.0036. Both can lose
+accuracy on real datasets; check individual folds for large errors,
+especially when a denominator can approach zero. For a more compact
+display of the same fit, use the export below.
+
+## Factoring the fitted equation
+
+To shorten a formula without choosing a different model, install
+`beamfeat[display]` and export the whole right-hand side with SymPy.
+
+```python
+import sympy as sp
+
+raw = model.sympy_equation()
+short = model.sympy_equation(simplify=True)
+print(short)
+print(sp.latex(short))
+print([sum(1 for _ in sp.preorder_traversal(e)) for e in (raw, short)])
+```
+
+Both expressions use the fitted intercept and unrounded coefficients on
+the original scale. Each rewrite must reduce the number of nodes.
+The first pass collects shared symbolic factors. The second looks inside
+sums and products for further savings, including exactly equal coefficients
+and shared powers. For example, `a*x**3 + b*x**3 + c*x` can become
+`(a + b)*x**3 + c*x`. Close coefficients stay distinct.
+
+Factoring `a/x + b/x` gives `(a + b)/x`. The denominator remains, even
+when the numerator is zero. Roots, logs and shifted functions stay intact.
+
+Factoring changes neither the fitted features nor the set covered by the
+screening guarantee. The grouped summands have no new p-values.
+Passing a factored expression to [`screen_equation()`](other-tools.md)
+tests its top-level summands. To test the original features separately,
+pass the list from `model.to_sympy()` and fresh, held-out rows.
+
+Use `predict` for numerical work. SymPy can subsequently cancel factors or
+evaluate outside the original real domain, and rearranging floating-point
+arithmetic can change the last digits. `equation_nodes_` continues to
+describe the original arithmetic tree used in selection.
 
 ## Every column tested (`input_test`)
 

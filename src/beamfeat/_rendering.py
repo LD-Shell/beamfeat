@@ -8,7 +8,9 @@ arithmetic or their formatting.
 
 from __future__ import annotations
 
+import math
 import numbers
+from decimal import Decimal, localcontext
 from typing import Any
 
 import numpy as np
@@ -55,7 +57,7 @@ def _format_coefficient(value: float, precision: int, style: str) -> str:
 
 
 def _linear_terms(
-    coefficients: np.ndarray, intercept: float, scaler, max_terms: int | None
+    coefficients: np.ndarray, intercept: float, scaler, max_terms: int | None, *, include_zeros: bool = False
 ) -> tuple[list[tuple[int, float]], float]:
     """The terms of a fitted standardised linear model, on raw features.
 
@@ -64,7 +66,8 @@ def _linear_terms(
     scale-free measure of importance -- since raw magnitude reflects the
     feature's units: a raw coefficient of 3e-07 on a large-valued feature
     can carry the whole model. For the same reason only exactly-zero terms
-    are omitted. Shared by the text and LaTeX renderings of the regressor
+    are omitted. The symbolic export keeps even those terms to preserve
+    their input domains. Shared by the text and LaTeX renderings of the regressor
     and the classifier so they cannot drift in the de-standardisation
     arithmetic.
 
@@ -73,7 +76,8 @@ def _linear_terms(
     """
     standardised = np.asarray(coefficients, dtype=np.float64)
     scale = np.where(scaler.scale_ == 0, 1.0, scaler.scale_)
-    raw_coefficients = standardised / scale
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        raw_coefficients = standardised / scale
 
     order = np.argsort(-np.abs(standardised))
     if max_terms is not None:
@@ -82,12 +86,44 @@ def _linear_terms(
     # constant carries their average contribution rather than dropping it:
     # a term such as 5*log(x) with mean 8 would otherwise shift every value
     # the shortened equation gives by 40.
-    offset = float(intercept - np.sum(raw_coefficients[order] * scaler.mean_[order]))
-    terms = [
-        (int(index), float(raw_coefficients[index]))
-        for index in order
-        if raw_coefficients[index] != 0.0
-    ]
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        offset = float(intercept - np.sum(raw_coefficients[order] * scaler.mean_[order]))
+    if np.all(np.isfinite(raw_coefficients[order])) and math.isfinite(offset):
+        terms = [
+            (int(index), float(raw_coefficients[index]))
+            for index in order
+            if include_zeros or raw_coefficients[index] != 0.0
+        ]
+        return terms, offset
+    return _exact_linear_terms(standardised, intercept, scaler.mean_, scale, order, include_zeros=include_zeros)
+
+
+def _exact_linear_terms(
+    standardised: np.ndarray,
+    intercept: float,
+    mean: np.ndarray,
+    scale: np.ndarray,
+    order: np.ndarray,
+    *,
+    include_zeros: bool,
+) -> tuple[list[tuple[int, Any]], Any]:
+    """De-standardise in extended Decimal precision when float64 overflows or cancels."""
+    with localcontext() as ctx:
+        ctx.prec = 60
+        ctx.Emax = 999999
+        ctx.Emin = -999999
+        offset_d = Decimal.from_float(float(intercept))
+        terms: list[tuple[int, Any]] = []
+        for index in order:
+            idx = int(index)
+            raw_d = Decimal.from_float(float(standardised[idx])) / Decimal.from_float(float(scale[idx]))
+            offset_d -= raw_d * Decimal.from_float(float(mean[idx]))
+            raw_f = float(raw_d)
+            value: Any = raw_f if math.isfinite(raw_f) else raw_d
+            if include_zeros or value != 0.0:
+                terms.append((idx, value))
+        offset_f = float(offset_d)
+        offset: Any = offset_f if math.isfinite(offset_f) else offset_d
     return terms, offset
 
 
@@ -251,6 +287,9 @@ def _equation_list(
         records.append({
             "n_terms": size,
             "complexity": complexity,
+            # The path's historical size includes coefficients. Add the
+            # intercept and one multiplication and addition per term.
+            "equation_nodes": 1 + complexity + 2 * size,
             "r2": float(score),
             "formulas": names[:size],
             "features": tuple(terms[:size]),
@@ -322,6 +361,8 @@ class _EquationsMixin:
         remedy = (
             f"; parsimony=None prints all {screened - dropped}" if self.parsimony is not None else ""
         )
+        if self._penalized_forward():
+            remedy = f"; equations() lists all {screened - dropped}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
         hint = self._alpha_hint(of_these=False)
@@ -438,6 +479,10 @@ class _EquationsMixin:
         lines.append(self._path_scope_note(screened))
         return "\n".join(lines)
 
+    def _penalized_forward(self) -> bool:
+        """Whether forward selection applied a node cost."""
+        return bool(getattr(self, "node_penalty", 0.0))
+
     def _path_model_note(self) -> str:
         """Footer line of :meth:`equations` saying which line is the model."""
         returned = "fitted model" if hasattr(self, "equation") else "returned features"
@@ -456,6 +501,8 @@ class _EquationsMixin:
             how = "the forward subset, as re-tested on held-back rows"
         elif retested:
             how = "the re-test on held-back rows rejected no null, so the screened set is kept"
+        elif self._penalized_forward():
+            how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):
             how = "the forward step keeps every screened term"
         elif marked[0] == self._forward_stop_:
@@ -480,7 +527,11 @@ class _EquationsMixin:
                 "selection did not run on rows held out of the search."
             )
         last = f"the screened set of {screened} term{'' if screened == 1 else 's'} (line {screened})"
-        if self.certification_result_ is not None and self.certification_result_.n_selected:
+        if (
+            self.fdr_scope_ == "printed equation"
+            and self.certification_result_ is not None
+            and self.certification_result_.n_selected
+        ):
             return (
                 f"The FDR guarantee covers {last} and, after its re-test, the "
                 f"{'fitted model' if hasattr(self, 'equation') else 'returned features'}; "

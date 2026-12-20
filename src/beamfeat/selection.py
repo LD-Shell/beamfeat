@@ -100,6 +100,8 @@ from joblib import Parallel, delayed, effective_n_jobs
 
 from beamfeat._compat import l1_logistic_coefficients, quiet
 from beamfeat.expression import OPERATORS, Node
+from beamfeat.scoring import _scaled_std
+from beamfeat.scoring import _standardise as _standardise_target
 
 __all__ = [
     "KnockoffSelector",
@@ -289,12 +291,28 @@ class Selector(ABC):
         return f"{type(self).__name__}(target_fdr={self.target_fdr}, problem_type={self.problem_type!r})"
 
 
+def _row_spreads(centred: np.ndarray) -> np.ndarray:
+    """Population SD of each row without intermediate underflow or overflow."""
+    spread = np.sqrt(np.mean(centred**2, axis=1))
+    bad = ~np.isfinite(spread) | (spread == 0.0)
+    if bad.any():
+        for i in np.flatnonzero(bad):
+            spread[i] = _scaled_std(centred[i])
+    return spread
+
+
 def _standardise(features: np.ndarray) -> np.ndarray:
     """Centre and scale each column; constant columns become zero."""
     centred = features - features.mean(axis=0, keepdims=True)
-    scale = np.sqrt(np.mean(centred**2, axis=0, keepdims=True))
-    scale = np.where(scale < 1e-12, 1.0, scale)
-    return np.nan_to_num(centred / scale, nan=0.0, posinf=0.0, neginf=0.0)
+    with np.errstate(over="ignore", under="ignore"):
+        scale = np.sqrt(np.mean(centred**2, axis=0, keepdims=True))
+    bad = ~np.isfinite(scale[0]) | (scale[0] == 0.0)
+    if bad.any():
+        for j in np.flatnonzero(bad):
+            scale[0, j] = _scaled_std(centred[:, j])
+    # Match scoring.is_constant independently in each column's units.
+    live = scale > 1e-12 * np.mean(np.abs(features), axis=0, keepdims=True)
+    return np.divide(centred, scale, out=np.zeros_like(centred), where=live)
 
 
 # --------------------------------------------------------------------------- #
@@ -442,15 +460,6 @@ class PermutationSelector(Selector):
     # -- statistics --------------------------------------------------------- #
 
     @staticmethod
-    def _regression_stat(standardised: np.ndarray, target: np.ndarray) -> np.ndarray:
-        """|Pearson correlation| per column, given a standardised design."""
-        centred = target - target.mean()
-        scale = float(np.sqrt(np.mean(centred**2)))
-        if scale < 1e-12:
-            return np.zeros(standardised.shape[1])
-        return np.abs(standardised.T @ (centred / scale)) / standardised.shape[0]
-
-    @staticmethod
     def _classification_stat(standardised: np.ndarray, codes: np.ndarray, n_classes: int) -> np.ndarray:
         """Eta-squared per column: between-class variance over total variance.
 
@@ -539,6 +548,9 @@ class PermutationSelector(Selector):
 
         standardised = _standardise(features)
 
+        # Matrix-vector and matrix-matrix products can round ties differently.
+        # A relative tolerance also preserves small nonzero statistics.
+        tie_factor = 1.0 - 1e-12
         if self.problem_type == "classification":
             classes, codes = np.unique(target, return_inverse=True)
             n_classes = len(classes)
@@ -547,20 +559,15 @@ class PermutationSelector(Selector):
             null_counts = np.zeros(n_features)
             for _ in range(n_permutations):
                 permuted = rng.permutation(codes)
-                null_counts += self._classification_stat(standardised, permuted, n_classes) >= observed
+                null_counts += self._classification_stat(standardised, permuted, n_classes) >= observed * tie_factor
         else:
-            numeric = target.astype(np.float64)
-            observed = self._regression_stat(standardised, numeric)
-
-            # Chunked so B x n permutation matrices never get large; each chunk
-            # is a single (m x n) @ (n x chunk) product.
-            centred = numeric - numeric.mean()
-            scale = float(np.sqrt(np.mean(centred**2)))
+            # Observed and permuted statistics share the same target vector.
+            unit = _standardise_target(target.astype(np.float64))
+            observed = np.abs(standardised.T @ unit) / n_samples
             null_counts = np.zeros(n_features)
-            if scale < 1e-12:
+            if not np.any(unit):
                 null_counts[:] = n_permutations  # constant target: p-values 1
             else:
-                unit = centred / scale
                 chunk_size = 512
                 remaining = n_permutations
                 while remaining > 0:
@@ -569,7 +576,7 @@ class PermutationSelector(Selector):
                     for column in range(current):
                         permuted[:, column] = rng.permutation(unit)
                     null_stats = np.abs(standardised.T @ permuted) / n_samples
-                    null_counts += np.sum(null_stats >= observed[:, None], axis=1)
+                    null_counts += np.sum(null_stats >= observed[:, None] * tie_factor, axis=1)
                     remaining -= current
 
         # Add-one estimator: valid in finite samples, and p-values can never be zero.
@@ -929,9 +936,7 @@ class _InputPermutationTest(PermutationSelector):
         if self.problem_type == "classification":
             classes, codes = np.unique(target, return_inverse=True)
         else:
-            numeric = target.astype(np.float64)
-
-            centred_target = numeric - numeric.mean()
+            centred_target = _standardise_target(target.astype(np.float64))
             target_norm = float(np.linalg.norm(centred_target))
 
         def statistic(values: np.ndarray) -> np.ndarray:
@@ -947,10 +952,11 @@ class _InputPermutationTest(PermutationSelector):
                     # rather than a matrix product, which would start BLAS
                     # threads inside each of the n_jobs workers.
                     centred = values - values.mean(axis=1, keepdims=True)
-                    spread = np.sqrt(np.mean(centred**2, axis=1))
+                    spread = _row_spreads(centred)
                     norms = spread * np.sqrt(n_samples) * target_norm
                     inner = np.abs(np.einsum("ij,j->i", centred, centred_target))
-                    stat = np.divide(inner, norms, out=np.zeros_like(inner), where=spread >= 1e-12)
+                    live = spread > 1e-12 * np.mean(np.abs(values), axis=1)
+                    stat = np.divide(inner, norms, out=np.zeros_like(inner), where=live & (norms > 0))
             return np.where(finite, np.nan_to_num(stat), np.inf)
 
         observed = np.array([
@@ -1060,6 +1066,14 @@ def _equation_input_test(
         )
     if not np.all(np.isfinite(terms)):
         return None
+    with np.errstate(over="ignore", under="ignore"):
+        target_var = float(np.var(target))
+    if not (np.isfinite(target_var) and target_var > 0.0):
+        peak = float(max(np.max(np.abs(target)), np.max(np.abs(fit_target))))
+        if np.isfinite(peak) and peak > 0.0:
+            fit_target = fit_target / peak
+            target = target / peak
+            target_var = float(np.var(target))
     design = np.hstack([np.ones((len(fit_target), 1)), fit_matrix])
     coefficients = np.linalg.pinv(design) @ fit_target
     intercept, slopes = coefficients[0], coefficients[1:]
@@ -1068,6 +1082,9 @@ def _equation_input_test(
         return np.mean((target - intercept - values @ slopes) ** 2, axis=-1)
 
     observed = float(loss(terms))
+    # Squared error has the units of the squared response. Keep the tie
+    # margin in those same units, including for an exact fit.
+    tie_margin = 1e-12 * max(observed, target_var)
     columns = sorted(set().union(*(node.columns() for node in nodes)))
     n_tests = len(columns)
     scale = float(np.sum(1.0 / np.arange(1, n_tests + 1))) if correction == "by" else 1.0
@@ -1091,7 +1108,7 @@ def _equation_input_test(
             finite = np.all(np.isfinite(permuted), axis=(1, 2))
             as_good = ~finite
             if finite.any():
-                as_good[finite] = loss(permuted[finite]) <= observed + 1e-12
+                as_good[finite] = loss(permuted[finite]) <= observed + tie_margin
             running = exceedances + np.cumsum(as_good)
             reached = np.flatnonzero(running >= _STOP_EXCEEDANCES)
             if reached.size:

@@ -11,7 +11,11 @@ through its candidates.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
+
+from beamfeat.scoring import is_constant
 
 
 def _project_out(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
@@ -196,6 +200,18 @@ def _chance_stream(random_state: int | None) -> np.random.Generator:
     return np.random.default_rng(np.random.SeedSequence(random_state).spawn(2)[1])
 
 
+def _normalise_extreme_target(numeric: np.ndarray) -> tuple[np.ndarray, float]:
+    """Keep ordinary targets untouched; rescale only when variance overflows or underflows."""
+    with np.errstate(over="ignore", under="ignore"):
+        total_variance = float(np.var(numeric))
+    if math.isfinite(total_variance) and total_variance > 0.0:
+        return numeric, total_variance
+    shifted = numeric - numeric.mean()
+    peak = float(np.max(np.abs(shifted)))
+    scaled = shifted / peak
+    return scaled, float(np.var(scaled))
+
+
 def alpha_stop(
     matrix: np.ndarray,
     target: np.ndarray,
@@ -215,8 +231,9 @@ def alpha_stop(
     path :func:`forward_path` returns without a level.
     """
     numeric = _numeric_target(target, classification)
-    if float(np.var(numeric)) < 1e-12:  # pragma: no cover - defensive
+    if is_constant(numeric):  # pragma: no cover - defensive
         return stop
+    numeric, _ = _normalise_extreme_target(numeric)
     rng = _chance_stream(random_state)
     for kept in range(1, stop):
         if _chance_p_value(matrix, numeric, order[:kept], order[kept:], rng) > parsimony_alpha:
@@ -233,6 +250,7 @@ def forward_path(
     parsimony_tol: float,
     parsimony_alpha: float | None,
     random_state: int | None,
+    penalties: np.ndarray | None = None,
 ) -> tuple[list[int], list[float], int]:
     """The greedy forward path through the whole screened set.
 
@@ -245,9 +263,9 @@ def forward_path(
     the path is followed.
     """
     numeric = _numeric_target(target, classification)
-    total_variance = float(np.var(numeric))
-    if total_variance < 1e-12:  # pragma: no cover - defensive
+    if is_constant(numeric):  # pragma: no cover - defensive
         return list(screened), [float("nan")] * len(screened), len(screened)
+    numeric, total_variance = _normalise_extreme_target(numeric)
 
     rng = None if parsimony_alpha is None else _chance_stream(random_state)
     chosen: list[int] = []
@@ -262,9 +280,10 @@ def forward_path(
             coefficients, *_ = np.linalg.lstsq(design, numeric, rcond=None)
             residual = numeric - design @ coefficients
             scores.append(1.0 - float(np.var(residual)) / total_variance)
-        best_position = int(np.argmax(scores))
+        ranked = scores if penalties is None else np.asarray(scores) - penalties[remaining]
+        best_position = int(np.argmax(ranked))
         if chosen and (
-            scores[best_position] - best_r2 < parsimony_tol
+            ranked[best_position] - best_r2 < parsimony_tol
             or (
                 rng is not None
                 and _chance_p_value(matrix, numeric, chosen, remaining, rng) > parsimony_alpha
