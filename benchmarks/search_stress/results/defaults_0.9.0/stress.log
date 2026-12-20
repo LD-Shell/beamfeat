@@ -1,0 +1,57 @@
+search stress: 38 cells, 50 seeds each, 4 worker(s), setting defaults (0.9.0) {}
+{"commit": "cbeb75fd6d3b34852576b710ab26bc983d8266ef", "tracked_changes": false, "beamfeat": "0.9.0", "beamfeat_path": "src/beamfeat", "python": "3.12.3", "numpy": "2.5.4", "scipy": "1.18.1", "scikit-learn": "1.9.1", "sympy": "1.14.0", "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39", "threads": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": ""}}
+pair_gauss_p300_n500_e10_b50: 674 s, 1 fits matched the plain search
+pair_unif_p300_n500_e10_b50: 696 s, 1 fits matched the plain search
+pair_unif_p1000_n500_e10_b50: 1074 s, 1 fits matched the plain search
+pair_shifted_p1000_n500_e10_b50: 1124 s, 1 fits matched the plain search
+triple_unif_p300_n500_e10_b50: 709 s, 1 fits matched the plain search
+pair_shifted_p300_n500_e10_b50: 791 s, 1 fits matched the plain search
+triple_gauss_p300_n500_e10_b50: 658 s, 1 fits matched the plain search
+triple_shifted_p300_n500_e10_b50: 719 s, 1 fits matched the plain search
+pair_plus_unif_p300_n500_e10_b50: 544 s, 1 fits matched the plain search
+pair_unif_p100_n500_e10_b50: 117 s, 1 fits matched the plain search
+pair_plus_gauss_p300_n500_e10_b50: 560 s, 1 fits matched the plain search
+pair_shifted_p100_n500_e10_b50: 131 s, 1 fits matched the plain search
+pair_gauss_p100_n500_e10_b50: 163 s, 1 fits matched the plain search
+triple_unif_p100_n500_e10_b50: 100 s, 1 fits matched the plain search
+triple_gauss_p100_n500_e10_b50: 95 s, 1 fits matched the plain search
+pair_plus_unif_p100_n500_e10_b50: 122 s, 1 fits matched the plain search
+pair_plus_gauss_p100_n500_e10_b50: 108 s, 1 fits matched the plain search
+pair_unif_p20_n500_e10_b50: 34 s, 1 fits matched the plain search
+triple_shifted_p100_n500_e10_b50: 224 s, 1 fits matched the plain search
+pair_gauss_p20_n500_e10_b50: 51 s, 1 fits matched the plain search
+pair_shifted_p20_n500_e10_b50: 42 s, 1 fits matched the plain search
+triple_gauss_p20_n500_e10_b50: 26 s, 1 fits matched the plain search
+triple_unif_p20_n500_e10_b50: 53 s, 1 fits matched the plain search
+triple_shifted_p20_n500_e10_b50: 34 s, 1 fits matched the plain search
+pair_plus_unif_p20_n500_e10_b50: 30 s, 1 fits matched the plain search
+pair_plus_gauss_p20_n500_e10_b50: 28 s, 1 fits matched the plain search
+pair_plus_shifted_p100_n500_e10_b50: 227 s, 1 fits matched the plain search
+pair_unif_p5_n500_e10_b50: 15 s, 1 fits matched the plain search
+pair_gauss_p5_n500_e10_b50: 16 s, 1 fits matched the plain search
+pair_plus_shifted_p20_n500_e10_b50: 42 s, 1 fits matched the plain search
+triple_unif_p5_n500_e10_b50: 15 s, 1 fits matched the plain search
+pair_shifted_p5_n500_e10_b50: 29 s, 1 fits matched the plain search
+triple_gauss_p5_n500_e10_b50: 14 s, 1 fits matched the plain search
+pair_plus_unif_p5_n500_e10_b50: 12 s, 1 fits matched the plain search
+triple_shifted_p5_n500_e10_b50: 24 s, 1 fits matched the plain search
+pair_plus_gauss_p5_n500_e10_b50: 15 s, 1 fits matched the plain search
+pair_plus_shifted_p5_n500_e10_b50: 23 s, 1 fits matched the plain search
+pair_plus_shifted_p300_n500_e10_b50: 896 s, 1 fits matched the plain search
+1900 records -> results/defaults_0.9.0/summary.json, results/defaults_0.9.0/tables.md
+search stress: 2 cells, 50 seeds each, 4 worker(s), setting defaults (0.9.0) {}
+{"commit": "cbeb75fd6d3b34852576b710ab26bc983d8266ef", "tracked_changes": false, "beamfeat": "0.9.0", "beamfeat_path": "src/beamfeat", "python": "3.12.3", "numpy": "2.5.4", "scipy": "1.18.1", "scikit-learn": "1.9.1", "sympy": "1.14.0", "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39", "threads": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": ""}}
+pair_unif_p300_n2000_e1_b50: 737 s, 1 fits matched the plain search
+pair_plus_unif_p300_n2000_e1_b50: 745 s, 1 fits matched the plain search
+2000 records -> results/defaults_0.9.0/summary.json, results/defaults_0.9.0/tables.md
+search stress: 8 cells, 50 seeds each, 4 worker(s), setting defaults (0.9.0) {}
+{"commit": "cbeb75fd6d3b34852576b710ab26bc983d8266ef", "tracked_changes": false, "beamfeat": "0.9.0", "beamfeat_path": "src/beamfeat", "python": "3.12.3", "numpy": "2.5.4", "scipy": "1.18.1", "scikit-learn": "1.9.1", "sympy": "1.14.0", "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39", "threads": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": ""}}
+triple_gauss_p20_n2000_e1_b50: 42 s, 1 fits matched the plain search
+triple_unif_p20_n2000_e1_b50: 42 s, 1 fits matched the plain search
+triple_unif_p100_n500_e1_b50: 79 s, 1 fits matched the plain search
+triple_gauss_p100_n500_e1_b50: 80 s, 1 fits matched the plain search
+triple_gauss_p100_n2000_e1_b50: 140 s, 1 fits matched the plain search
+triple_unif_p20_n500_e1_b50: 24 s, 1 fits matched the plain search
+triple_gauss_p20_n500_e1_b50: 23 s, 1 fits matched the plain search
+triple_unif_p100_n2000_e1_b50: 145 s, 1 fits matched the plain search
+2400 records -> results/defaults_0.9.0/summary.json, results/defaults_0.9.0/tables.md

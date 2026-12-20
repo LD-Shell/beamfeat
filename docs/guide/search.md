@@ -177,19 +177,16 @@ in most physical tables, each factor of a product correlates with it, and
 the problem does not arise.
 
 [`benchmarks/search_stress/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/search_stress)
-measures the cost. Without magnitude slots, on 500 rows with 10% noise,
-`x0*x1*x2` on centred inputs was recovered in 54% of fits with 20 columns,
-18% with 100 and 10% with 300 (in every fit on positive inputs), and `x0*x1`
-in 32% with 1,000 columns. A wider beam barely helps: 200 places lifted the
+measures the cost. With the magnitude slots off, on 500 rows with 10% noise,
+`x0*x1*x2` on centred inputs is recovered in 76% of fits with 20 columns,
+22% with 100 and 12% with 300 (in every fit on positive inputs), and `x0*x1`
+in 32% with 1,000 columns. A wider beam barely helps: 200 places lift the
 20-column figure to 96% at about nine times the fit time, and the 100-column
-one only to 26%. A miss mostly ends in no equation and a
-`NoDiscoveriesWarning`. These fits were made on the 0.6.0 development code,
-without fitted constants and before 0.7.0's guard against denominators near
-zero, which rules out the reciprocal and the quotients of a centred column.
-Rerun on 0.8.3 with fitted constants and magnitude slots off, the triple
-law is recovered in 76%, 22% and 12% of fits, and with 200 places in 96%
-and 40%; `x0*x1` stays at 32%
-([`benchmarks/rerun_0.8.3/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.8.3)).
+one only to 40%. A miss mostly ends in no equation and a
+`NoDiscoveriesWarning`. At the defaults, with the slots on, every law of the
+grid is recovered in every fit outside two cells: the sum `x0*x1 + x2`
+among 300 centred columns, in 88% of fits, and one fit of `x0*x1` among 300 columns
+that printed `exp(0.018*(x0 * x1))` in its place.
 
 `magnitude_slots` adds beam slots for candidates whose magnitude tracks the
 target's. Its default, `"auto"`, adds 10 for regression; `0` turns them off,
