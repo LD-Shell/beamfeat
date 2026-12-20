@@ -38,6 +38,14 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 PYTHONPATH=src python benchmarks/operating_bounds/clip_counts.py
 ```
 
+The fingerprints compare predictions bit for bit, so the replay stops
+with an `AssertionError` on a machine whose floating-point results differ
+in the last bits. On one other machine, 123 of the 192 fits matched the
+archive bit for bit and 187 printed the same formulas, while 0.10.0 and
+the archived revision `28d876c` gave identical results to each other on
+all 192. A mismatch alone therefore does not show a change in the code:
+run the archived revision on the same machine to tell the two apart.
+
 ## Train the models
 
 Run in a separate checkout to preserve recorded timings. The synthetic

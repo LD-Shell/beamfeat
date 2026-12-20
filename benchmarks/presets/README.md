@@ -1,5 +1,13 @@
 # Three regression presets for 0.9.1
 
+> **Note for 0.10.0.** "0.9.1" was the development name of 0.10.0. The
+> `preset` parameter studied here was removed before the release
+> (`531ad82`). Write `minimal` as
+> `BeamFeatRegressor(node_penalty=0.0003, beam_penalty=0.005)` and
+> `compact` as `BeamFeatRegressor(beam_width=25)`; the default is
+> unchanged. [REPRODUCE.md](REPRODUCE.md) runs the tests on the study's
+> source.
+
 **Keep the existing fit as the default.** For a smaller equation,
 compare `minimal` against the default on training folds. For faster
 search, try `compact`. Neither option met all the [requirements](decision.csv)
@@ -14,8 +22,8 @@ additional training rows to use a preset.
 
 The [settings](frozen.json) were fixed at `35a23b2`, before the
 independent evaluation. They do not vary by problem. Numeric arguments
-override each value, including a cost of zero. See the
-[API guide](../../docs/settings.md) for examples. All three presets
+overrode each value, including a cost of zero.
+[Choosing a setting](../../docs/settings.md) gives the 0.10.0 costs. All three presets
 use a single search, screen and forward path. None uses backward
 elimination or an additional validation partition. The
 [controlled ablation](../complexity_ablation/README.md) separates the

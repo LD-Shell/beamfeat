@@ -48,7 +48,7 @@ These options work with the default search or with size costs.
 | :-- | :-- | :-- | :-- |
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
-| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2 to 7 times the fit time, and some accuracy on real data |
+| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2.5 to 7 times the fit time, and some accuracy on real data |
 | every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 2 times the fit time, and a little accuracy on some real data |
 
 The stopping rules and column tests also work on `BeamFeatClassifier`

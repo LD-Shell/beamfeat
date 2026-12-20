@@ -1,5 +1,10 @@
 # Backward elimination on the regression benchmarks
 
+> **Note for 0.10.0.** Backward elimination was
+> `equation_selection="backward"` on the development branch of 0.10.0.
+> The option was removed before the release (`531ad82`), so 0.10.0 has
+> no backward elimination.
+
 Keep backward elimination optional. It shortened every one of the 45
 high-dimensional fits. Seven of nine datasets lost more than 0.005
 in mean test R². No real dataset in the independent or release regression

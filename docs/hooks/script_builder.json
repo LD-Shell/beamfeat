@@ -160,7 +160,7 @@
       },
       "tested": {
         "label": "Every column tested",
-        "help": "input_test=True also tests each column inside each formula and drops a formula when the test fails to reject that column's null. It takes 2 to 7 times as long.",
+        "help": "input_test=True also tests each column inside each formula and drops a formula when the test fails to reject that column's null. It takes 2.5 to 7 times as long.",
         "link": "settings/#every-column-tested-input_testtrue"
       },
       "equation": {

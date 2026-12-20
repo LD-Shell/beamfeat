@@ -1,5 +1,10 @@
 # Should the penalized path stop before backward elimination?
 
+> **Note for 0.10.0.** This study ran on the development branch of
+> 0.10.0. P used `equation_selection="path"`, and backward elimination
+> was `equation_selection="backward"`; both were removed before the
+> release (`531ad82`). `node_penalty` and `beam_penalty` remain.
+
 **Keep the existing default.** Skipping backward elimination improved
 mean test R² in every new family. It also raised median size from 39
 to 49 nodes. The resulting fit, P, used `node_penalty=0.0001`,

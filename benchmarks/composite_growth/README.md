@@ -1,5 +1,12 @@
 # When a small divisor drives a large prediction
 
+> **Note for 0.10.0.** This study ran on the development branch of
+> 0.10.0. The three regression presets it compares were removed before
+> the release (`531ad82`). Balanced is the default; write Compact as
+> `beam_width=25` and Minimal as
+> `node_penalty=0.0003, beam_penalty=0.005`. The numerical repair it
+> describes is in 0.10.0.
+
 Keep the fitted equation and the three regression presets unchanged.
 The [numerical repair](../../src/beamfeat/_prediction.py) recovers a
 finite regression sum when its intermediate arithmetic overflows.

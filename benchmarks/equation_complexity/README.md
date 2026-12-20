@@ -1,5 +1,10 @@
 # Selecting smaller regression equations
 
+> **Note for 0.10.0.** Path, Backward and Joint used
+> `equation_selection` on the development branch of 0.10.0; the option
+> was removed before the release (`531ad82`). `node_penalty` and
+> `beam_penalty` remain.
+
 Backward elimination met the black-box target. The median equation fell
 from 116 to 52 nodes, with median test R² rising from 0.6704 to 0.6929.
 It missed the first-principles size target. The median fell from 22

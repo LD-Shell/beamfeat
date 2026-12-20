@@ -1,5 +1,9 @@
 # Checking where an equation is defined
 
+> **Note for 0.10.0.** This study ran on the development branch of
+> 0.10.0. The three regression presets it mentions were removed before
+> the release (`531ad82`); `domain_report()` is in 0.10.0.
+
 **Report the domain restriction and the distance to its boundary.**
 Use a hard exclusion only for a demonstrated violation inside a
 required continuous domain. A guessed extension of the sample range

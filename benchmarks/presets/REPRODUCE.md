@@ -1,10 +1,13 @@
 # Reproducing the preset search
 
-Use the repository root. The package version is 0.9.1.dev0. The main
-runs use the [comparison environment](../complexity_ablation/REPRODUCE.md).
-Set one BLAS and OpenMP thread per worker. The scripts use Linux fork
-and resource accounting. Running the study needs the test and benchmark
-dependencies. Using a preset adds no package dependency.
+Use the repository root. The study ran on 0.9.1.dev0, the development
+name of 0.10.0. The `preset` option it measured was removed before the
+release (`531ad82`), so its tests run on the source of the final runs,
+`4312cc3`. The main runs use the
+[comparison environment](../complexity_ablation/REPRODUCE.md). Set one
+BLAS and OpenMP thread per worker. The scripts use Linux fork and
+resource accounting. Running the study needs the test and benchmark
+dependencies.
 
 ## Replay the decisions and tables
 
@@ -19,8 +22,13 @@ python "$p/report_presets.py" final
 python "$p/limits.py"
 python "$p/report_presets.py" history
 python "$p/explore_presets.py" /tmp/beamfeat-presets.html
-python -m pytest -q "$p/test_study.py" tests/test_presets.py
+frozen=$(mktemp -d)
+git archive 4312cc3 src tests/test_presets.py | tar -x -C "$frozen"
+PYTHONPATH="$frozen/src" python -m pytest -q "$p/test_study.py" "$frozen/tests/test_presets.py"
 ```
+
+The scripts read the archive with the current source. The tests build
+presets, so they use the frozen source and that commit's preset tests.
 
 The two selection commands read only their own stage. Each refuses to
 replace an existing decision with a different one. The saved records

@@ -1,5 +1,10 @@
 # Beamfeat 0.9.0 and 0.9.1 on SRBench 2025
 
+> **Note for 0.10.0.** 0.9.1.dev0 was the development name of 0.10.0.
+> The expanded grid's compact and minimal settings were presets removed
+> before the release (`531ad82`); write them as `beam_width=25` and
+> `node_penalty=0.0003, beam_penalty=0.005`.
+
 **The six-setting grid gave the same test predictions on all 125
 paired splits.** Offering six additional settings reduced median
 black-box size by 26% and increased total CPU time by 53% across

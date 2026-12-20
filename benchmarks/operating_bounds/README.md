@@ -1,5 +1,12 @@
 # Numerical growth on a proposed input range
 
+> **Note for 0.10.0.** This study ran on the development branch of
+> 0.10.0. The growth costs it tested (`growth_penalty`, `GrowthPenalty`)
+> and the three regression presets were removed before the release
+> (`531ad82`), so refitting them needs the source revisions in
+> [REPRODUCE.md](REPRODUCE.md). The prediction policies and clipping it
+> measured are in 0.10.0.
+
 Keep the three regression presets and the existing warning as defaults.
 A bound supplied by the application helped when it described the
 response. Automatically preferring terms that grew less on an input

@@ -75,6 +75,11 @@ The default fit gives 0.9.0's on all 1,430 items of
   `structural_probes/`, `parsimony_cost_defaults/`, `equation_complexity/`,
   `backward_elimination/`, `penalized_path/`, `presets/`, `refit_size/`,
   `single_fit/`, `srbench_versions/` and `paper_versions/`.
+- Studies run during development call the release 0.9.1 or 0.9.1.dev0.
+  Several measure options removed before release (`preset`,
+  `equation_selection`, `validation_fraction`, `equation_tolerance` and
+  `growth_penalty`); their READMEs say so, and their tests run on the
+  source revisions they used.
 - `release_comparison/` rerun on 0.10.0.
 
 ### Documentation

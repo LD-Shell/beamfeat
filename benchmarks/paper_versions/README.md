@@ -1,5 +1,10 @@
 # Beamfeat tuning on the paper benchmarks
 
+> **Note for 0.10.0.** 0.9.1.dev0 was the development name of 0.10.0.
+> The compact and minimal settings were presets removed before the
+> release (`531ad82`); write them as `beam_width=25` and
+> `node_penalty=0.0003, beam_penalty=0.005`.
+
 We compared v0.9.0 with 0.9.1.dev0 at d0a741a. The two new sweeps
 add fitted sine and cosine at depths 2 and 3 to the six settings in
 the shared grid. Trig 8 takes the highest mean validation R².

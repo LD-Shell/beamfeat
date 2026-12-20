@@ -1,5 +1,12 @@
 # Choosing smaller regression equations in 0.9.1
 
+> **Note for 0.10.0.** "0.9.1" was the development name of 0.10.0. The
+> arms that choose a validated prefix (`equation_selection="path"`) or
+> eliminate terms backward (`"backward"`, with `validation_fraction` in
+> AD) measure options removed before the release (`531ad82`). The light
+> forward and beam costs of J
+> (`node_penalty=0.0001, beam_penalty=0.002`) are in 0.10.0.
+
 **Keep the existing defaults.** The best supported way to shorten a
 fit without changing predictions is to factor the exported equation.
 When fewer fitted terms matter, try a light forward cost plus a beam

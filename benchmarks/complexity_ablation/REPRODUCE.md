@@ -1,7 +1,7 @@
 # Reproducing the comparisons
 
 Commands start at the repository root. The simulation uses Beamfeat
-0.9.1.dev0, Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2,
+0.9.1.dev0, the development name of 0.10.0, with Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2,
 scikit-learn 1.10.0 and SymPy 1.14.0. The earlier SRBench splits use
 Python 3.14.7 in the [previous environment](../fitted_frequency/validation.md).
 The runners use Linux process accounting and multiprocessing with fork.
@@ -23,8 +23,15 @@ python "$d/seeds.py"
 python "$d/previous.py"
 python "$d/tables.py"
 python "$d/explore.py" /tmp/beamfeat-complexity.html
-python -m pytest -q "$d/test_ablation.py"
+work=$(mktemp -d)
+git archive c8d273e src | tar -x -C "$work"
+PYTHONPATH="$work/src" python -m pytest -q "$d/test_ablation.py"
 ```
+
+The reports read the archive with the current source. Several arms
+use `equation_selection` or `validation_fraction`, which were removed
+before 0.10.0 (`531ad82`), so the tests run on the study's frozen
+source.
 
 Open the generated HTML directly in a browser. It has no network
 dependencies. The synthetic records identify the family, pool,

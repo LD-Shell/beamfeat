@@ -1,5 +1,11 @@
 # Choosing complexity on the refitted equation
 
+> **Note for 0.10.0.** This study ran on the development branch of
+> 0.10.0, then numbered 0.9.1.dev0. The presets it names were removed
+> before the release (`531ad82`). Balanced is the default; write Compact
+> as `beam_width=25` and Minimal as
+> `node_penalty=0.0003, beam_penalty=0.005`.
+
 Keep the current regression default. Comparing the actual equations
 fixed the size reversals that motivated this experiment. It also
 rewarded some fits that lost all their terms when trained on more

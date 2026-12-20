@@ -1,5 +1,10 @@
 # Can one fit match tuned Beamfeat?
 
+> **Note for 0.10.0.** 0.9.1.dev0 was the development name of 0.10.0.
+> The three presets compared here were removed before the release
+> (`531ad82`). Balanced is the default; write Compact as `beam_width=25`
+> and Minimal as `node_penalty=0.0003, beam_penalty=0.005`.
+
 Keep the three regression presets unchanged. Tuned v0.9.0 beat the
 current default by 0.0202 mean R² on eight new laws and 0.0071 on
 seven new real datasets. It used 21.5 and 30.7 times as much CPU.

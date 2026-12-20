@@ -102,7 +102,7 @@ exclude = ["benchmarks/independent"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "slow: long-running checks (sklearn check_estimator); run with `-m slow`",
+  "slow: long-running checks (sklearn check_estimator, the script builder's scripts); run with `-m slow`",
 ]
 # Deprecations fail the suite while the old behaviour still works.
 # scikit-learn announces a removal with FutureWarning, wherever it is raised;

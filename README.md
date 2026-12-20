@@ -151,7 +151,7 @@ among ten unrelated columns, with noise as large as the signal, it printed a
 median of 9.5 terms, most of them reading an unrelated column, and
 `parsimony_alpha=0.05` printed the one true term in every fit. On real data,
 which rarely follow one compact formula, `parsimony_alpha` gives up some
-held-out score, and `input_test` takes 2 to 7 times as long.
+held-out score, and `input_test` takes 2.5 to 7 times as long.
 [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) has the
 measurements.
 
@@ -181,8 +181,8 @@ measurements.
   `(x0 * x1) / (x0 + x6)`. For regression, `input_test="equation"` tests
   each column given the whole equation.
 - **Options for particular data.** `angle_columns` for angles,
-  `categorical_columns` for category codes, `sign_shift` for a switch at a
-  threshold, `residual_slots` for a weak term beside a dominant one and
+  `categorical_columns` for category codes, `sign_shift` in `fitted_ops` for
+  a switch at a threshold, `residual_slots` for a weak term beside a dominant one and
   `max_search_rows` for tall tables;
   [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) says
   when each helps.
@@ -195,7 +195,8 @@ measurements.
 - **A warning beyond the training data.** `predict` and `transform` warn
   when a new row takes a feature far beyond its range on the training rows,
   and the search rules out quotients whose denominator comes close to zero
-  there.
+  there. For regression, `extrapolation` can instead raise, mask the row or
+  clip to known limits.
 
 ## The guarantee
 

@@ -1,10 +1,13 @@
 # Reproducing the penalized prefix comparison
 
-Run from the 0.9.1 worktree. The [protocol](PROTOCOL.md) was committed
+Run from the repository root. The [protocol](PROTOCOL.md) was committed
 at `6ec6cf9`, followed by the frozen generator and runner at `2c9c090`.
 Use Python 3.12.3 and the packages listed in the [earlier environment](../complexity_ablation/REPRODUCE.md).
-All scripts use the estimator under `src/`. Running fresh fits requires
-Linux process accounting and multiprocessing with fork.
+The reports use the estimator under `src/`. P uses
+`equation_selection="path"`, which was removed before 0.10.0
+(`531ad82`), so the tests and fresh fits use the frozen source.
+Running fresh fits requires Linux process
+accounting and multiprocessing with fork.
 
 ## Rebuild from the checked records
 
@@ -15,7 +18,9 @@ python "$p/compare.py"
 python "$p/readout.py"
 python "$p/recovery_check.py"
 python "$p/browser.py" /tmp/beamfeat-penalized-path.html
-python -m pytest -q "$p/test_penalized_path.py" benchmarks/complexity_ablation/test_ablation.py
+work=$(mktemp -d)
+git archive 2c9c090 src | tar -x -C "$work"
+PYTHONPATH="$work/src" python -m pytest -q "$p/test_penalized_path.py" benchmarks/complexity_ablation/test_ablation.py
 ```
 
 No additional datasets are needed. The HTML opens locally and compares
