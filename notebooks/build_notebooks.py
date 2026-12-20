@@ -286,12 +286,13 @@ for formula in classifier.formulas():
         """
 ## Choosing a setting
 
-The default prints the equation that predicts best. Three kinds of option
+The default prints the equation that predicts best. Four kinds of option
 change what the equation is for: `parsimony_alpha=0.05` asks for a short
 equation, the size costs `node_penalty` and `beam_penalty` charge for its
-size, and `input_test=True` tests every column inside each formula. The
-difference shows on a noisier version of the same law, beside eight more
-columns that play no part in it.
+size, `input_test=True` tests every column inside each formula, and
+`parsimony_holdout` with `certify_test="conditional"` re-tests the printed
+terms on rows held back. The difference shows on a noisier version of the
+same law, beside eight more columns that play no part in it.
         """
     ),
     code(
@@ -313,6 +314,9 @@ settings = {
     "input_test=True": {"input_test": True},
     "node_penalty=0.0001, beam_penalty=0.002": {"node_penalty": 0.0001, "beam_penalty": 0.002},
     "node_penalty=0.0003, beam_penalty=0.005": {"node_penalty": 0.0003, "beam_penalty": 0.005},
+    'parsimony_alpha=0.05, parsimony_holdout=0.3, certify_test="conditional"': {
+        "parsimony_alpha": 0.05, "parsimony_holdout": 0.3, "certify_test": "conditional"
+    },
 }
 rows = {}
 for label, options in settings.items():
@@ -346,28 +350,48 @@ takes several times as long. `parsimony_alpha=0.05` and the stronger size
 cost stop at the law itself, and here, where the target is one compact
 formula, that is also the most accurate equation.
 
-On your own data there is no law to score against, but the cross-validated
-R² and `equation_nodes_` are still there. Compare settings on those two: take the smallest equation whose mean score
-is within about 0.005 of the best, here the one-term law of
-`parsimony_alpha=0.05`, and check the worst fold as well as the mean, since
-on real data a size cost can lose badly on one split. One fit is not enough
-to judge a setting: the lighter size cost prints a cleaner equation than the
-default on the full data, yet scores a little lower across the folds.
+The last setting prints the law too, after re-testing it.
+`parsimony_holdout=0.3` holds back 30% of the selection rows from the screen
+and the forward step, and `certify_test="conditional"` tests each printed
+term on those rows given the other printed terms, so a term that only rides
+on another is dropped. Here it had nothing to drop: `parsimony_alpha` had
+already stopped at one term, with no other to test it against.
+`certify_test` acts only in this re-test, so without `parsimony_holdout` it
+changes nothing, and after the forward step it needs `parsimony_alpha`,
+without which the fit raises an error.
 
-`fdr_scope_` is the same under all five settings. The guarantee covers the
-screened set, the certified formulas the printed terms are drawn from, not
-the shorter equation itself. `input_test` adds a guarantee of its own over
+On your own data there is no law to score against, but the cross-validated
+R² and `equation_nodes_` are still there. Compare settings on those two: take
+the smallest equation whose mean score is within about 0.005 of the best,
+here the one-term law of `parsimony_alpha=0.05`, and check the worst fold as
+well as the mean, since on real data a size cost can lose badly on one split.
+One fit is not enough to judge a setting: the lighter size cost prints a
+cleaner equation than the default on the full data, yet scores a little lower
+across the folds. The re-test prints the same law as `parsimony_alpha` alone
+but scores lower, since the rows it holds back leave fewer to choose terms
+on: on two of the five folds the forward step chose a near miss of the law,
+`(b / c) * (a * b)`, and the re-test kept it, as a near miss is related to
+the target too.
+
+`fdr_scope_` is the same under the first five settings. The guarantee covers
+the screened set, the certified formulas the printed terms are drawn from,
+not the shorter equation itself. `input_test` adds a guarantee of its own over
 the columns inside each term; `parsimony_alpha` and the size costs add none.
-For a guarantee on the printed terms, `parsimony_holdout` re-tests them on
-rows held back;
+The re-test moves the guarantee onto the printed terms, and `fdr_scope_` then
+reads `printed equation`. With `certify_test="conditional"` a term's null is
+that it adds nothing given the other printed terms, so a term that rides on
+another counts as a false discovery; its p-values are approximate.
 [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
 sets out what each setting covers.
 
 As a rule, keep the default for prediction, use `parsimony_alpha=0.05` or a
 size cost for an equation to read or report, and add `input_test=True` when
-every column must be shown to matter, at several times the fit time. On real
-data, whose targets are rarely one compact formula, `parsimony_alpha` and the
-size costs cost some accuracy; the documentation's
+every column must be shown to matter, at several times the fit time. When the
+printed terms themselves must carry the guarantee, add
+`parsimony_holdout=0.3, certify_test="conditional"` to `parsimony_alpha=0.05`,
+if the selection rows number a few hundred or more. On real data, whose
+targets are rarely one compact formula, `parsimony_alpha` and the size costs
+cost some accuracy; the documentation's
 [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page has
 the measurements.
         """

@@ -92,6 +92,11 @@ The default fit gives 0.9.0's on all 1,430 items of
   data, search, printed-equation guides and Build your script cover the
   changes above, including `mpmath` in the `display` extra and conda-forge
   install commands.
+- The Getting started tutorial compares six settings in one table of terms,
+  `equation_nodes_`, cross-validated R² and `fdr_scope_`: the default,
+  `parsimony_alpha=0.05`, `input_test=True`, two size costs, and
+  `parsimony_alpha=0.05` re-tested with `parsimony_holdout=0.3,
+  certify_test="conditional"`.
 
 ## [0.9.0] - 2026-12-14
 
