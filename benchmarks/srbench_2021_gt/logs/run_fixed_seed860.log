@@ -1,0 +1,59 @@
+d3_trig fixed, beamfeat 0.10.0: 519 pending of 520, workers=8
+[  1/519   30.4s] OK   feynman_test_20                  s=860 n=0.0      30.4s | r2=-6.5432 nodes=96->89
+[  2/519   37.5s] OK   feynman_test_17                  s=860 n=0.0      37.4s | r2=0.9997 nodes=34->26
+[  3/519   39.2s] OK   feynman_I_40_1                   s=860 n=0.0      39.1s | r2=0.9478 nodes=226->243
+[  4/519   42.8s] OK   feynman_test_6                   s=860 n=0.0      42.7s | r2=0.9859 nodes=123->92
+[  5/519   43.9s] OK   feynman_test_2                   s=860 n=0.0      43.9s | r2=0.9984 nodes=72->75
+[ 10/519   75.6s] OK   feynman_test_16                  s=860 n=0.0      36.4s | r2=0.9953 nodes=129->143
+[ 20/519  112.5s] OK   feynman_II_34_29b                s=860 n=0.0      36.9s | r2=1.0000 nodes=11->11
+[ 30/519  153.8s] OK   feynman_III_14_14                s=860 n=0.0      29.9s | r2=0.9930 nodes=100->76
+[ 40/519  187.9s] OK   feynman_II_13_17                 s=860 n=0.0      34.1s | r2=1.0000 nodes=14->16
+[ 50/519  223.1s] OK   feynman_III_10_19                s=860 n=0.0      35.2s | r2=0.9963 nodes=74->83
+[ 60/519  270.3s] OK   feynman_I_43_43                  s=860 n=0.0      25.7s | r2=1.0000 nodes=14->14
+[ 70/519  294.7s] OK   feynman_II_4_23                  s=860 n=0.0      19.0s | r2=1.0000 nodes=11->11
+[ 80/519  318.2s] OK   feynman_II_34_29a                s=860 n=0.0      20.5s | r2=1.0000 nodes=9->9
+[ 90/519  341.2s] OK   feynman_II_34_2                  s=860 n=0.0      23.1s | r2=1.0000 nodes=7->7
+[100/519  362.5s] OK   feynman_I_15_10                  s=860 n=0.0      25.1s | r2=0.9984 nodes=14->14
+[110/519  378.2s] OK   strogatz_predprey1               s=860 n=0.0       1.8s | r2=0.9910 nodes=82->90
+[120/519  381.5s] OK   strogatz_bacres1                 s=860 n=0.0       1.4s | r2=0.9997 nodes=11->17
+[130/519  389.6s] OK   feynman_I_25_13                  s=860 n=0.0      17.0s | r2=1.0000 nodes=8->8
+[140/519  465.6s] OK   feynman_test_16                  s=860 n=0.001    43.6s | r2=0.9953 nodes=129->143
+[150/519  508.2s] OK   feynman_test_14                  s=860 n=0.001    33.1s | r2=0.9926 nodes=262->191
+[160/519  544.7s] OK   feynman_II_35_21                 s=860 n=0.001    36.1s | r2=0.9828 nodes=139->172
+[170/519  586.4s] OK   feynman_I_18_14                  s=860 n=0.001    30.1s | r2=1.0000 nodes=9->9
+[180/519  627.2s] OK   feynman_I_34_8                   s=860 n=0.001    36.2s | r2=1.0000 nodes=10->10
+[190/519  657.7s] OK   feynman_test_11                  s=860 n=0.001    25.6s | r2=0.9825 nodes=143->139
+[200/519  685.2s] OK   feynman_II_8_7                   s=860 n=0.001    18.6s | r2=1.0000 nodes=13->13
+[210/519  714.6s] OK   feynman_II_34_29a                s=860 n=0.001    17.5s | r2=1.0000 nodes=9->9
+[220/519  737.6s] OK   feynman_I_30_3                   s=860 n=0.001    29.0s | r2=0.6656 nodes=392->406
+[230/519  768.1s] OK   feynman_I_34_14                  s=860 n=0.001    25.6s | r2=0.9997 nodes=27->27
+[240/519  781.7s] OK   feynman_II_38_14                 s=860 n=0.001    13.6s | r2=1.0000 nodes=10->10
+[250/519  786.6s] OK   feynman_I_6_2a                   s=860 n=0.001     5.5s | r2=1.0000 nodes=10->10
+[260/519  792.1s] OK   feynman_I_25_13                  s=860 n=0.001    15.4s | r2=1.0000 nodes=8->8
+[270/519  864.8s] OK   feynman_III_9_52                 s=860 n=0.01     41.6s | r2=0.8501 nodes=389->306
+[280/519  896.4s] OK   feynman_test_13                  s=860 n=0.01     30.7s | r2=0.9736 nodes=198->215
+[290/519  947.8s] OK   feynman_II_35_18                 s=860 n=0.01     35.2s | r2=0.9816 nodes=163->247
+[300/519  970.4s] OK   feynman_II_13_17                 s=860 n=0.01     22.7s | r2=1.0000 nodes=14->16
+[310/519  991.1s] OK   feynman_I_39_22                  s=860 n=0.01     12.0s | r2=1.0000 nodes=10->10
+[320/519 1008.3s] OK   feynman_test_11                  s=860 n=0.01     13.4s | r2=0.9825 nodes=143->139
+[330/519 1025.4s] OK   feynman_II_8_7                   s=860 n=0.01      9.1s | r2=1.0000 nodes=13->13
+[340/519 1036.6s] OK   feynman_I_43_31                  s=860 n=0.01     10.1s | r2=1.0000 nodes=7->7
+[350/519 1051.1s] OK   feynman_I_30_3                   s=860 n=0.01     16.0s | r2=0.6657 nodes=392->406
+[360/519 1064.5s] OK   feynman_I_34_1                   s=860 n=0.01     13.3s | r2=1.0000 nodes=13->13
+[370/519 1073.1s] OK   feynman_I_29_4                   s=860 n=0.01      6.9s | r2=1.0000 nodes=8->8
+[380/519 1075.4s] OK   strogatz_barmag2                 s=860 n=0.01      0.8s | r2=0.9877 nodes=78->78
+[390/519 1090.0s] OK   feynman_test_20                  s=860 n=0.1      14.2s | r2=-6.4680 nodes=149->125
+[400/519 1110.0s] OK   feynman_III_9_52                 s=860 n=0.1      17.4s | r2=0.8570 nodes=417->270
+[410/519 1130.0s] OK   feynman_I_12_11                  s=860 n=0.1      14.1s | r2=0.9990 nodes=36->51
+[420/519 1149.8s] OK   feynman_III_14_14                s=860 n=0.1      13.3s | r2=0.9930 nodes=100->76
+[430/519 1172.6s] OK   feynman_I_32_5                   s=860 n=0.1      14.6s | r2=1.0000 nodes=16->22
+[440/519 1201.9s] OK   feynman_III_10_19                s=860 n=0.1      34.3s | r2=0.9965 nodes=72->111
+[450/519 1228.1s] OK   feynman_I_43_43                  s=860 n=0.1      23.8s | r2=1.0000 nodes=14->14
+[460/519 1251.2s] OK   feynman_II_27_16                 s=860 n=0.1      13.9s | r2=1.0000 nodes=15->14
+[470/519 1274.7s] OK   feynman_II_15_5                  s=860 n=0.1      14.5s | r2=1.0000 nodes=8->8
+[480/519 1288.3s] OK   feynman_I_37_4                   s=860 n=0.1      13.5s | r2=0.9946 nodes=34->33
+[490/519 1298.8s] OK   feynman_I_34_14                  s=860 n=0.1      10.5s | r2=0.9996 nodes=30->40
+[500/519 1305.9s] OK   strogatz_predprey1               s=860 n=0.1       0.8s | r2=0.9807 nodes=61->66
+[510/519 1307.7s] OK   strogatz_bacres1                 s=860 n=0.1       0.7s | r2=0.9999 nodes=25->32
+[519/519 1310.1s] OK   feynman_I_25_13                  s=860 n=0.1       7.3s | r2=1.0000 nodes=8->8
+DONE d3_trig fixed in 1310.1s, 0 errors

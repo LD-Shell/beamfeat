@@ -80,6 +80,10 @@ The default fit gives 0.9.0's on all 1,430 items of
   `equation_selection`, `validation_fraction`, `equation_tolerance` and
   `growth_penalty`); their READMEs say so, and their tests run on the
   source revisions they used.
+- `srbench_2021_gt/`: SRBench 2021's 130 ground-truth problems at its ten
+  seeds and four noise levels, with one fixed setting, beside the published
+  methods. Exact formulas: first at noise 0.001 and 0.01, level with DSR
+  and gplearn at 0.1, second to AI Feynman at 0.
 - `release_comparison/` rerun on 0.10.0.
 
 ### Documentation

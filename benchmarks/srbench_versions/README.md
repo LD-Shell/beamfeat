@@ -4,6 +4,8 @@
 > The expanded grid's compact and minimal settings were presets removed
 > before the release (`531ad82`); write them as `beam_width=25` and
 > `node_penalty=0.0003, beam_penalty=0.005`.
+> [`srbench_2021_gt/`](../srbench_2021_gt/README.md) runs 0.10.0 on
+> SRBench 2021's ground-truth problems.
 
 **The six-setting grid gave the same test predictions on all 125
 paired splits.** Offering six additional settings reduced median

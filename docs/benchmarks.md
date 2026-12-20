@@ -188,6 +188,17 @@ under which assumptions.
   velocity addition as `(x0 + x1)/((x0*x1) + 1)`: the exact form on 10 of
   the 11 laws that have one within the depth, still 10/12 solved, at 0.4 s
   per equation.
+- **SRBench 2021's ground-truth problems**
+  ([`benchmarks/srbench_2021_gt/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/srbench_2021_gt)).
+  SRBench 2021's protocol, run on its 130 Feynman and Strogatz datasets at
+  all ten of its seeds with one fixed setting (`max_depth=3` with the fitted
+  sine and cosine) and set beside the results SRBench published for its 14
+  methods; SRBench itself has not run beamfeat. The exact formula was
+  found on 43.3% of laws at noise 0, second to AI Feynman's 52.6%; on 42.6%
+  and 40.7% at noise 0.001 and 0.01, ahead of every published method at all
+  ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
+  level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
+  above 0.999, two to six published methods are ahead.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
   is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test is
   distribution-free, so heavy tails do not affect its validity.
