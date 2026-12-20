@@ -7,6 +7,14 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ## [Unreleased]
 
+### Benchmarks
+
+- `partial_scorer/`: a search scorer that residualises each candidate as
+  well as the target, beside the default on the release comparison and the
+  paper's panels. Not adopted: Friedman #1 rose from 0.796 to 0.831, but the
+  18 real datasets gained nothing on balance, the large wide datasets took up
+  to twice the fit time, and one exact Feynman law was lost.
+
 ### Documentation
 
 - Printed equations are also typeset, from `latex(note=False)`: every one the
