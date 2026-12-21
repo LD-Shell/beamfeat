@@ -63,14 +63,14 @@ with the best published method at each seed.
 | --: | --: | --: | --: | --: | --: | --: |
 | 0 | 43.3% | 34.9–51.5% | 41.5–44.6% | 2/15 | 0 / 0 / 10 | 53.8% (7/15) |
 | 0.001 | 42.6% | 34.3–50.7% | 41.5–44.6% | 1/15 | 10 / 0 / 0 | 53.8% (6/15) |
-| 0.01 | 40.7% | 32.5–48.7% | 36.9–43.1% | 1/15 | 10 / 0 / 0 | 53.8% (6/15) |
+| 0.01 | 40.6% | 32.5–48.6% | 36.9–43.1% | 1/15 | 10 / 0 / 0 | 53.8% (6/15) |
 | 0.1 | 20.3% | 14.7–26.2% | 15.4–23.1% | 1/15 | 7 / 1 / 2 | 52.9% (3/15) |
 
 | Noise | Best published | Gap, points (95% interval) | Laws: beamfeat more / it more / same |
 | --: | :-- | --: | --: |
 | 0 | AI Feynman 52.6% | −9.3 (−16.1 to −2.7) | 14 / 24 / 90 |
 | 0.001 | AI Feynman 31.9% | +10.7 (+3.0 to +18.1) | 51 / 22 / 56 |
-| 0.01 | AFP_FE 20.0% | +20.7 (+15.2 to +26.2) | 59 / 10 / 61 |
+| 0.01 | AFP_FE 20.0% | +20.6 (+15.0 to +26.1) | 58 / 10 / 62 |
 | 0.1 | DSR 16.6% | +3.7 (−4.2 to +11.7) | 35 / 23 / 72 |
 
 The last column sorts the laws the published method has by which of the two
@@ -119,6 +119,11 @@ the fixed setting takes far less CPU: a median of 13 to 25 s per law, against
   which predates it, also ranks first at the three noisy levels at seed 860.
 - The fitting times are not comparable with the published ones, which were
   measured on other hardware ([`report.md`](report.md) shows their medians).
+- The symbolic check runs under a two-second alarm and is not always
+  reproducible. One archived verdict marked a model exact that is not: on
+  `feynman_test_18` at seed 23654 and noise 0.01, with R² 0.989. It has been
+  corrected. Rechecked with a 20-second limit, every other archived exact
+  verdict held, 1,909 in the fixed run and 206 in the selection run.
 
 ## Reproduce
 

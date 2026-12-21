@@ -189,7 +189,7 @@ under which assumptions.
   sine and cosine) and set beside the results SRBench published for its 14
   methods; SRBench itself has not run beamfeat. The exact formula was
   found on 43.3% of laws at noise 0, second to AI Feynman's 52.6%; on 42.6%
-  and 40.7% at noise 0.001 and 0.01, ahead of every published method at all
+  and 40.6% at noise 0.001 and 0.01, ahead of every published method at all
   ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
   level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
   above 0.999, two to six published methods are ahead.

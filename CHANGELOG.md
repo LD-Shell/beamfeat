@@ -14,6 +14,9 @@ measurement; the full study is in the `benchmarks/` folder it names.
   paper's panels. Not adopted: Friedman #1 rose from 0.796 to 0.831, but the
   18 real datasets gained nothing on balance, the large wide datasets took up
   to twice the fit time, and one exact Feynman law was lost.
+- `srbench_2021_gt/`: one archived symbolic verdict, which marked an inexact
+  model exact, is corrected. Exact formulas at noise 0.01 over the ten seeds
+  are 40.6%, not 40.7%; no rank changes.
 
 ### Documentation
 
