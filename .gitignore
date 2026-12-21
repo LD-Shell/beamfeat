@@ -7,6 +7,8 @@ benchmarks/additional_experiments/data/ujiindoorloc.csv
 # Benchmark scratch and fetched data
 benchmarks/data/
 benchmarks/independent/results_fresh_run/
+benchmarks/partial_scorer/data_bb/
+benchmarks/partial_scorer/data_2025/
 benchmarks/partial_scorer/results/*.jsonl
 benchmarks/partial_scorer/results/release/
 benchmarks/release_comparison/venvs/
