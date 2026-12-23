@@ -26,6 +26,8 @@ It is a scikit-learn estimator in pure Python, described in a
 
 ```bash
 pip install beamfeat pandas
+# or
+conda install -c conda-forge beamfeat pandas
 ```
 
 Electrical power is `V**2 / R`. Here it is measured with noise, in a table
