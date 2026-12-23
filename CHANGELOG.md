@@ -23,6 +23,9 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ### Documentation
 
+- The README opens with a runnable example and its output, then links by
+  task. The options are a table of what to try when, and the release notes are
+  in this changelog only.
 - Printed equations are also typeset, from `latex(note=False)`: every one the
   tutorials print, and those with a constructed term on the quickstart,
   settings, reading-a-fit, printed-equation and search pages. The comparison

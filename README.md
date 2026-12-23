@@ -16,46 +16,65 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21619567.svg)](https://doi.org/10.5281/zenodo.21619567)
 [![Docs](https://img.shields.io/badge/docs-ld--shell.github.io-blue)](https://ld-shell.github.io/beamfeat/)
 
-beamfeat builds readable formulas from the columns of a table, such as
-`(x0 / x2) * x1` or `log(a) * log(b)`, tests each against the null
-hypothesis that it is independent of the target, and keeps only those whose
-null is rejected, with a stated false-discovery-rate guarantee. The result is
-a short equation in your own column names, from a scikit-learn estimator you
-can fit, inspect and predict with. The method is described in a
+beamfeat finds short, readable equations in tabular data. It builds formulas
+from your columns, such as `(V / R) * V`, tests each on rows the search never
+saw, and keeps those that pass, with a stated false-discovery-rate guarantee.
+It is a scikit-learn estimator in pure Python, described in a
 [TMLR 2026 paper](https://openreview.net/forum?id=UibXoy4h3u).
 
-**New in 0.10.0**
+## Quickstart
 
-- [`domain_report`](https://ld-shell.github.io/beamfeat/guide/data/#checking-the-domain-of-a-regression-equation)
-  lists where fitted regression terms are defined, measures distances to
-  poles and boundaries, and (with the `display` extra) checks continuous
-  input boxes for violations, growth bounds and sensitivities without
-  changing predictions.
-- [`extrapolation` and `ExtrapolationPolicy`](https://ld-shell.github.io/beamfeat/guide/data/#choosing-how-to-handle-extrapolation)
-  let regression `predict` warn (default), raise, mask or clip to known
-  physical limits, paired with `extrapolation_report(X)` for per-row flags
-  and clipped counts. Clipping to known bounds cut severe shifted errors
-  from 2,185 to 0 and raised median shifted R² from 0.4155 to 0.8481 on
-  four bounded families.
-- [`sympy_equation(simplify=True)`](https://ld-shell.github.io/beamfeat/guide/printed-equation/#factoring-the-fitted-equation)
-  exports the full fitted regression equation and factors shared
-  multipliers across sums, shortening 987 of 3,030 equations without
-  changing predictions.
-- [`node_penalty` and `beam_penalty`](https://ld-shell.github.io/beamfeat/settings/#shorter-equations-with-size-costs)
-  penalise arithmetic tree size (`equation_nodes_`) during regression
-  search and forward selection without another data split: at `0.0001` and
-  `0.002`, junk-column equations fell from 27 to 4 of 40 and total nodes
-  fell by 32.1% on six new laws. Off by default.
-- [`sin_scaled` and `cos_scaled`](https://ld-shell.github.io/beamfeat/settings/#an-unknown-frequency)
-  fit a frequency inside sine or cosine when added to `fitted_ops`, raising
-  median held-out R² on 20 Friedman #1 splits from 0.796 to 0.911. Off by
-  default.
-- Per-row overflow isolation and extended-precision regression retries keep
-  predictions and printed equations finite under extreme feature scales.
-  Default fits match 0.9.0 on all 1,430 items of the release comparison.
+```bash
+pip install beamfeat pandas
+```
 
-The [changelog](https://ld-shell.github.io/beamfeat/changelog/) lists every
-release, with the headline measurement behind each change.
+Electrical power is `V**2 / R`. Here it is measured with noise, in a table
+with two columns that play no part in it:
+
+```python
+import numpy as np
+import pandas as pd
+from beamfeat import BeamFeatRegressor
+
+rng = np.random.default_rng(0)
+df = pd.DataFrame({
+    "V": rng.uniform(1, 10, 400),
+    "R": rng.uniform(1, 5, 400),
+    "temp": rng.normal(25, 2, 400),
+    "humidity": rng.uniform(0, 1, 400),
+})
+power = df["V"]**2 / df["R"] + rng.normal(0, 0.25, 400)
+
+model = BeamFeatRegressor(random_state=0).fit(df, power)
+print(model.equation())
+print(model.fdr_controlled_, "|", model.fdr_scope_)
+```
+
+```text
+y = 0.9991*((V / R) * V) - 0.01078   [1 of 50 certified terms; parsimony=None prints all 50]
+True | screened set
+```
+
+The equation is the law, without `temp` or `humidity`, and `model.predict`
+evaluates it on new rows. The second line says that the guarantee holds, and
+that it covers the 50 formulas that passed the test, from which the equation
+was chosen. pandas is optional: with a NumPy array, the columns are named
+`x0`, `x1` and so on.
+
+## Start here
+
+- **You have measurements and want an equation.** Follow
+  [Getting started](https://ld-shell.github.io/beamfeat/notebooks/01_getting_started/), then
+  [give the columns units](https://ld-shell.github.io/beamfeat/guide/search/#dimensional-analysis)
+  so that dimensionally invalid formulas are never built.
+- **You have an equation from PySR, Operon, gplearn or PySINDy.**
+  [Screen it](https://ld-shell.github.io/beamfeat/guide/other-tools/) term by
+  term on rows the tool never saw.
+- **You want features for a scikit-learn pipeline, or use autofeat.** See
+  [Migrating from autofeat](https://ld-shell.github.io/beamfeat/migrating-from-autofeat/).
+
+[Build your script](https://ld-shell.github.io/beamfeat/build-your-script/)
+writes the code for your task and data.
 
 ## An example: fat content from a spectrum
 
@@ -111,92 +130,48 @@ supported stack.
 [Installation](https://ld-shell.github.io/beamfeat/installation/) lists the
 versions, and how to run the tests or reproduce the benchmarks.
 
-It fits like any scikit-learn estimator:
-
-```python
-from beamfeat import BeamFeatRegressor
-
-model = BeamFeatRegressor().fit(X, y)
-
-model.formulas()        # ['((x0 / x2) * x1)', ...]
-model.equation()        # 'y = 0.9847*((x0 / x2) * x1) + ...'
-model.fdr_scope_        # which set the screening guarantee covers
-model.predict(X_new)
-```
-
-Use `print(model.domain_report(X))` to see where the fitted terms
-are defined and how close the data come to a pole. With the `display`
-extra, supply [prediction bounds](https://ld-shell.github.io/beamfeat/guide/data/#checking-the-domain-of-a-regression-equation)
-to check continuous intervals.
-
-## Shorter equations
-
-Start with `BeamFeatRegressor()` for prediction. For a shorter display
-of an existing fit without changing predictions, use
-`model.sympy_equation(simplify=True)` with the `display` extra.
-
-To prefer fewer nodes without holding back another data split, set
-`node_penalty` and `beam_penalty` (for example
-`BeamFeatRegressor(node_penalty=0.0001, beam_penalty=0.002)` or
-`BeamFeatRegressor(node_penalty=0.0003, beam_penalty=0.005)`) and compare
-against the default on training folds before scoring your test set.
-
-### Stopping rules and column tests
-
-Use `parsimony_alpha=0.05` to test the gain at each forward step,
-or `input_test=True` to test each column in a formula.
-
-On noisy data the default's equation can carry extra terms. On `y = x0/x1`
-among ten unrelated columns, with noise as large as the signal, it printed a
-median of 9.5 terms, most of them reading an unrelated column, and
-`parsimony_alpha=0.05` printed the one true term in every fit. On real data,
-which rarely follow one compact formula, `parsimony_alpha` gives up some
-held-out score, and `input_test` takes 2.5 to 7 times as long.
-[Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) has the
-measurements.
-
 ## What you get
 
-- **Readable formulas.** `formulas()` lists the features, and `equation()`
-  prints the fitted model in your column names.
-- **The equation at every size.** `equations()` lists one equation per
-  number of terms, with the R² each term adds.
-- **LaTeX and SymPy.** `latex()` typesets the equation, and `to_sympy()`
-  hands the features to SymPy, and from there to NumPy, JAX or PyTorch.
+- **Readable formulas.** `equation()` prints the fitted model in your column
+  names, `formulas()` lists its features, and `equations()` gives one equation
+  per number of terms, with the R² each term adds.
+- **A guarantee code can check.** `fdr_controlled_` says whether the features
+  carry the guarantee, and `fdr_scope_` whether it covers the printed equation
+  or the larger certified set the equation was drawn from.
 - **Units.** Give the columns units, as strings such as `"kg"` or as pint
   quantities, and dimensionally invalid expressions are never built.
-- **A guarantee code can check.** `fdr_controlled_` says whether the
-  features carry the guarantee, and `fdr_scope_` whether it covers the
-  printed equation or the larger certified set the equation was drawn from.
-- **Fitted constants.** Expressions can carry one constant fitted inside
-  them, such as `exp(a*x)` and `1/(x + a)`, which recovers laws like
-  `exp(-x^2/2)` exactly. On by default; `fitted_ops=()` turns it off.
-- **Hidden building blocks.** `magnitude_slots` keeps a few beam places for
-  parts whose size tracks the target's even when they do not correlate with
-  it, such as `x0` and `x1` in `y = x0*x1` with centred inputs. On by default
-  for regression; `magnitude_slots=0` turns it off.
-- **Every column in a formula tested, opt in.** `input_test=True` tests each
-  column inside each formula, and drops a formula when the test fails to
-  reject the null for one of its columns, such as `x6` in
-  `(x0 * x1) / (x0 + x6)`. For regression, `input_test="equation"` tests
-  each column given the whole equation.
-- **Options for particular data.** `angle_columns` for angles,
-  `categorical_columns` for category codes, `sign_shift` in `fitted_ops` for
-  a switch at a threshold, `residual_slots` for a weak term beside a dominant one and
-  `max_search_rows` for tall tables;
-  [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) says
-  when each helps.
-- **Stability.** `stability_report` refits on many splits and shows whether
-  the equation is the only good one or one of many.
-- **Another tool's equation, screened.** `screen_equation` tests the equation
-  PySR, Operon, gplearn or PySINDy reports, term by term, on rows the tool
-  never saw, and keeps the terms whose null is rejected, with the same
+- **Fitted constants.** Expressions can carry one constant fitted inside them,
+  such as `exp(a*x)` and `1/(x + a)`.
+- **LaTeX and SymPy.** `latex()` typesets the equation, and `to_sympy()` hands
+  the features to SymPy, and from there to NumPy, JAX or PyTorch.
+- **Another tool's equation, screened.** `screen_equation` tests each term on
+  held-out rows and keeps those whose null is rejected, with the same
   guarantee.
-- **A warning beyond the training data.** `predict` and `transform` warn
-  when a new row takes a feature far beyond its range on the training rows,
-  and the search rules out quotients whose denominator comes close to zero
-  there. For regression, `extrapolation` can instead raise, mask the row or
-  clip to known limits.
+- **Care with new data.** `predict` warns when a row takes a feature far beyond
+  its training range; `extrapolation` can instead raise, mask the row or clip
+  to known limits. `domain_report` shows where the fitted terms are defined
+  and how close the data come to a pole.
+
+## When to change a setting
+
+Start with the defaults, which aim at prediction. On noisy data they can print
+extra terms.
+
+| What you see or have | Try |
+| :-- | :-- |
+| Too many terms in the equation | [`parsimony_alpha=0.05`](https://ld-shell.github.io/beamfeat/settings/#a-short-equation-parsimony_alpha005) |
+| Terms that are too long | [`node_penalty=0.0001, beam_penalty=0.002`](https://ld-shell.github.io/beamfeat/settings/#shorter-equations-with-size-costs) |
+| An unrelated column inside a formula | [`input_test=True`](https://ld-shell.github.io/beamfeat/settings/#every-column-tested-input_testtrue), or [`input_test="equation"`](https://ld-shell.github.io/beamfeat/settings/#the-whole-equation-tested-input_testequation) for regression |
+| A slow fit on many thousands of rows | [`max_search_rows=10_000`](https://ld-shell.github.io/beamfeat/settings/#tall-data-max_search_rows) |
+| A weak term missing beside a dominant one | [`residual_slots=10, parsimony_alpha=0.05`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-a-weak-term-residual_slots10) |
+| Angles, in radians | [`angle_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-an-angle-angle_columns) |
+| Numbers that are category codes | [`categorical_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns) |
+| Doubt that the equation is the only good one | [`stability_report`](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/#one-equation-or-one-of-many) |
+
+Most have a cost in accuracy or time;
+[Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) has the
+measurements, and says
+[when beamfeat is the wrong tool](https://ld-shell.github.io/beamfeat/settings/#when-beamfeat-is-the-wrong-tool).
 
 ## The guarantee
 
@@ -221,8 +196,7 @@ gives each procedure's assumptions and what was measured.
 - [Build your script](https://ld-shell.github.io/beamfeat/build-your-script/):
   choose your task, your data and what you want out, and copy a script that
   does it.
-- [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/)
-  covers size costs, stopping rules and column tests.
+- [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/): size costs, stopping rules and column tests.
 - [User guide](https://ld-shell.github.io/beamfeat/guide/): reading a fit,
   the printed equation, the search options, data and prediction, and
   screening another tool's equation.
@@ -238,8 +212,9 @@ gives each procedure's assumptions and what was measured.
   measured result, with the scripts and archived runs behind it.
 - [Migrating from autofeat](https://ld-shell.github.io/beamfeat/migrating-from-autofeat/):
   the API mapping and the differences to expect.
-- [API reference](https://ld-shell.github.io/beamfeat/api/) and
-  [changelog](https://ld-shell.github.io/beamfeat/changelog/).
+- [API reference](https://ld-shell.github.io/beamfeat/api/).
+- [Changelog](https://ld-shell.github.io/beamfeat/changelog/): what is new in
+  each release, with the headline measurement behind each change.
 - [Citing beamfeat](https://ld-shell.github.io/beamfeat/citing/): the paper,
   the software archive, and the statistical methods behind each option.
 
