@@ -100,7 +100,13 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  # ```math blocks, which GitHub typesets and PyPI shows as code.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format
+            kwds: {mode: generic, tag: div}
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true

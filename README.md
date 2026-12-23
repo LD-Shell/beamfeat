@@ -56,8 +56,25 @@ True | screened set
 The equation is the law, without `temp` or `humidity`, and `model.predict`
 evaluates it on new rows. The second line says that the guarantee holds, and
 that it covers the 50 formulas that passed the test, from which the equation
-was chosen. pandas is optional: with a NumPy array, the columns are named
-`x0`, `x1` and so on.
+was chosen.
+
+`latex()` typesets the equation and simplifies each formula. It needs SymPy
+(`pip install "beamfeat[display]"`, or `conda install -c conda-forge sympy`):
+
+```python
+print(model.latex(note=False))
+```
+
+```text
+y = 0.9991 \frac{V^{2}}{R} - 0.01078
+```
+
+```math
+y = 0.9991 \frac{V^{2}}{R} - 0.01078
+```
+
+pandas is optional: with a NumPy array, the columns are named `x0`, `x1` and
+so on.
 
 ## Start here
 
