@@ -51,7 +51,7 @@ class TestSign:
     @pytest.mark.parametrize("seed", [0, 1])
     def test_finds_a_switch_at_zero(self, seed):
         X, signal, y = _switch(0.0, seed)
-        default = BeamFeatRegressor(random_state=seed).fit(X, y)
+        default = BeamFeatRegressor(random_state=seed, exact_form=False).fit(X, y)
         model = BeamFeatRegressor(random_state=seed, unary_ops=DEFAULT_UNARY + ("sign",)).fit(X, y)
         assert model.formulas()[0] == "(x2 * sign(x0))"
         assert model.score(X, signal) > 0.995
@@ -79,7 +79,9 @@ class TestSignShift:
         X, signal, y = _switch(0.7, seed)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            plain = BeamFeatRegressor(random_state=seed, unary_ops=DEFAULT_UNARY + ("sign",)).fit(X, y)
+            plain = BeamFeatRegressor(
+                random_state=seed, unary_ops=DEFAULT_UNARY + ("sign",), exact_form=False
+            ).fit(X, y)
         model = BeamFeatRegressor(random_state=seed, fitted_ops=DEFAULT_FITTED + ("sign_shift",)).fit(X, y)
         assert model.formulas()[0] == "(x2 * sign(x0 - 0.7))"
         assert model.score(X, signal) > 0.995

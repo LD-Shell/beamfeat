@@ -17,6 +17,10 @@ EXACT = [  # law, model, whether the model is the law
     ("x0+x1", "x0+x1+0.7", True),
     ("x0*x1", "x0*x1+0.02*x0", False),
     ("div(x0,x1)", "2.0*x0/x1", True),
+    ("exp(50*x0*x1)", "5.1701839751397246e+62", False),
+    ("exp(50*x0*x1)", "5.1701839751397246e+62*x0/x0", False),
+    ("exp(50*x0*x1)", "exp(50*x0*x1)+3.0*x0", True),
+    ("exp(200*x0)", "x1", False),
 ]
 TERMS = [  # printed terms, whether they are 3*x0 - x0**2 - 2*x0*x1's
     (("x0", "x0**2", "x0*x1"), True),

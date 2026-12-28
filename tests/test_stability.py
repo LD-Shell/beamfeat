@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 
 import numpy as np
 import pytest
 from sklearn.base import clone
 from sklearn.linear_model import Ridge, RidgeCV
 from sklearn.metrics import r2_score
+from sklearn.model_selection import GroupKFold, TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 
 from beamfeat import (
@@ -433,3 +435,56 @@ class TestValidation:
             report.summary(max_rows=-1)
         assert "  ... and 1 more feature\n" in report.summary(max_rows=0)
         assert "2/2  (x0 * x1)" not in report.summary(max_rows=0)
+
+
+class TestGivenSplits:
+    """``cv``: any scikit-learn splitter, for grouped or ordered rows."""
+
+    @pytest.fixture(scope="class")
+    def sites(self):
+        """A product, and a site effect that a site-level input stands in for within the sites seen."""
+        rng = np.random.default_rng(0)
+        site = np.repeat(np.arange(20), 30)
+        X = np.column_stack([rng.uniform(1, 3, (600, 2)), rng.uniform(0, 10, 20)[site], rng.uniform(0, 1, 600)])
+        y = X[:, 0] * X[:, 1] + rng.normal(0, 2, 20)[site] + rng.normal(0, 0.2, 600)
+        return X, y, site
+
+    def test_a_group_is_never_on_both_sides(self, sites):
+        X, y, site = sites
+        report = stability_report(BeamFeatRegressor(max_depth=1), X, y, cv=GroupKFold(4), groups=site)
+        assert len(report.splits) == 4
+        assert (report.resample, report.test_size) == ("cv", None)
+        for split in report.splits:
+            assert not set(site[split.train]) & set(site[split.test])
+        assert "the 4 splits of cv, each fitted on 450 rows and scored on 150 others" in report.summary()
+
+    def test_unseen_groups_show_what_random_splits_hide(self, sites):
+        X, y, site = sites
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mixed = stability_report(BeamFeatRegressor(), X, y, n_splits=5)
+            apart = stability_report(BeamFeatRegressor(), X, y, cv=GroupKFold(5), groups=site)
+        assert mixed.scores.mean() > apart.scores.mean() + 0.2
+
+    def test_later_rows_are_scored_after_earlier_ones(self, sites):
+        X, y, _ = sites
+        report = stability_report(BeamFeatRegressor(max_depth=1), X, y, cv=TimeSeriesSplit(3))
+        assert all(split.train.max() < split.test.min() for split in report.splits)
+        assert "each fitted on 150 to 450 rows and scored on 150 others" in report.summary()
+
+    def test_pairs_of_rows_are_accepted(self, sites):
+        X, y, _ = sites
+        rows = np.arange(600)
+        report = stability_report(BeamFeatRegressor(max_depth=1), X, y, cv=[(rows[:300], rows[300:]), (rows[300:], rows[:300])])
+        assert [len(split.train) for split in report.splits] == [300, 300]
+
+    @pytest.mark.parametrize("options, message", [
+        ({"groups": np.zeros(600)}, "groups needs cv"),
+        ({"cv": [(np.arange(10), np.arange(5, 20))] * 2}, "2 others to score"),
+        ({"cv": [(np.arange(300), np.arange(300, 600))]}, "at least 2 splits"),
+        ({"cv": TimeSeriesSplit(3), "resample": "seeds"}, "resample must be 'splits'"),
+    ])
+    def test_rejects_splits_that_do_not_fit(self, sites, options, message):
+        X, y, _ = sites
+        with pytest.raises(ValueError, match=message):
+            stability_report(BeamFeatRegressor(max_depth=1), X, y, **options)

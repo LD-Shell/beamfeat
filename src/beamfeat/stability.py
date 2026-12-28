@@ -31,6 +31,15 @@ fixed data: how far the equation moves with the random search/selection
 split inside the fit alone, which is the split the guarantee is conditional
 on, and the scores vary only through it.
 
+**Grouped or ordered rows.** Random splits put rows of one subject, site or
+batch, or neighbouring times, on both sides, and the score then measures how
+well the equation interpolates between them. ``cv`` takes any scikit-learn
+splitter in place of the random splits: ``GroupKFold()`` with ``groups`` scores
+every equation on groups it never saw, and ``TimeSeriesSplit()`` on rows later
+than those it was fitted on. The splits of ``cv`` divide the rows into parts to
+fit and to score. Inside each fit the search and selection rows are still drawn
+at random, and the screen's guarantee still supposes independent rows.
+
 **Equivalence.** Formulas spelled differently can be the same feature:
 ``log((x0 * x1))`` and ``(log(x0) + log(x1))``, or ``(x0 - x1)`` and
 ``(x1 - x0)``. Every selected feature is evaluated on the rows of ``X``, or on
@@ -96,7 +105,8 @@ class SplitResult:
         seed: The ``random_state`` the clone was fitted with.
         train: The rows the clone was fitted on, as positions in ``X``,
             ascending.
-        test: The rows it was scored on: every row not in :attr:`train`.
+        test: The rows it was scored on: every row not in :attr:`train`,
+            unless ``cv`` left some out.
         formulas: The selected features' formulas, as ``formulas()``
             returns them.
         equation: The fitted equation, as ``equation()`` prints it; ``None``
@@ -182,10 +192,11 @@ class StabilityReport:
         score_name: What :attr:`scores` measures: ``"R^2"`` or
             ``"accuracy"``, followed for a transformer by the model fitted on
             its features.
-        test_size: The fraction of the rows each split held out.
+        test_size: The fraction of the rows each split held out, or ``None``
+            when ``cv`` made the splits.
         resample: ``"splits"``, when each split drew its own partition and
-            seed, or ``"seeds"``, when they shared one partition and only
-            the seeds differed.
+            seed; ``"seeds"``, when they shared one partition and only
+            the seeds differed; or ``"cv"``.
         random_state: The seed the splits and the clones' seeds came from.
         splits: One :class:`SplitResult` per split, in order.
         features: The distinct features selected, one
@@ -197,7 +208,7 @@ class StabilityReport:
 
     estimator: Any = field(repr=False)
     score_name: str
-    test_size: float
+    test_size: float | None
     resample: str
     random_state: int | None
     splits: tuple[SplitResult, ...] = field(repr=False)
@@ -236,6 +247,12 @@ class StabilityReport:
                 f"(random_state={self.random_state}), fitted on {len(first.train)} rows and "
                 f"scored on the other {len(first.test)}; only the search/selection split "
                 "inside each fit varies."
+            )
+        elif self.resample == "cv":
+            fitted, scored = ([len(getattr(split, part)) for split in self.splits] for part in ("train", "test"))
+            header = (
+                f"{name} refitted on the {n_splits} splits of cv, each fitted on {_span(fitted)} rows "
+                f"and scored on {_span(scored)} others."
             )
         else:
             header = (
@@ -320,6 +337,12 @@ class StabilityReport:
         )
 
 
+def _span(counts: list[int]) -> str:
+    """The count, or the smallest and largest when they differ."""
+    low, high = min(counts), max(counts)
+    return str(low) if low == high else f"{low} to {high}"
+
+
 def _table(rows: list[tuple[str, str]], max_rows: int, noun: str) -> list[str]:
     """Indented ``count  text`` lines, the first ``max_rows`` of ``rows``."""
     if not rows:
@@ -347,6 +370,8 @@ def stability_report(
     resample: str = "splits",
     random_state: int | None = 0,
     n_jobs: int | None = 1,
+    cv: Any = None,
+    groups: Any = None,
 ) -> StabilityReport:
     """Refit an estimator on random splits and count the distinct equations.
 
@@ -409,6 +434,13 @@ def stability_report(
             backend. The report is the same for every value. Each clone
             still runs its own search with the estimator's ``n_jobs``, so
             parallelise one or the other.
+        cv: ``None`` (default) for the random splits above; otherwise the
+            splits to use, as a scikit-learn splitter such as
+            ``GroupKFold()`` or ``TimeSeriesSplit()``, or an iterable of
+            pairs of row positions to fit and to score. ``n_splits`` and
+            ``test_size`` are then not used, and ``resample`` must be
+            ``"splits"``.
+        groups (array-like): The group of each row, passed to ``cv``.
 
     Returns:
         The :class:`StabilityReport`.
@@ -431,7 +463,10 @@ def stability_report(
     X, y = indexable(X, y)
     n_samples = _num_samples(X)
     n_test = math.ceil(float(test_size) * n_samples)
-    if n_test < 2 or n_samples - n_test < 2:
+    given = None if cv is None else _given_splits(cv, X, y, groups, resample, n_samples)
+    if groups is not None and cv is None:
+        raise ValueError("groups needs cv, such as GroupKFold(), to say how the groups are split")
+    if cv is None and (n_test < 2 or n_samples - n_test < 2):
         raise ValueError(
             f"test_size={test_size!r} splits {n_samples} rows into {n_samples - n_test} to fit "
             f"and {n_test} to score; both parts need at least 2"
@@ -443,9 +478,11 @@ def stability_report(
     entropy = None if random_state is None else int(random_state)
     split_sequence, probe_sequence = np.random.SeedSequence(entropy).spawn(2)
     plans = []
-    for child in split_sequence.spawn(int(n_splits)):
+    for index, child in enumerate(split_sequence.spawn(int(n_splits) if given is None else len(given))):
         partition_seed, clone_seed = (int(word) for word in child.generate_state(2))
-        if plans and resample == "seeds":
+        if given is not None:
+            train, test = given[index]
+        elif plans and resample == "seeds":
             # The first split's partition, for every split: only the seed varies.
             train, test = plans[0][0], plans[0][1]
         else:
@@ -522,8 +559,8 @@ def stability_report(
     return StabilityReport(
         estimator=template,
         score_name=_score_name(estimator),
-        test_size=float(test_size),
-        resample=resample,
+        test_size=float(test_size) if given is None else None,
+        resample=resample if given is None else "cv",
         random_state=random_state,
         splits=splits,
         features=tuple(features),
@@ -570,6 +607,24 @@ def _check_arguments(n_splits: Any, test_size: Any, random_state: Any, n_jobs: A
         isinstance(n_jobs, bool) or not isinstance(n_jobs, numbers.Integral) or n_jobs == 0
     ):
         raise ValueError(f"n_jobs must be a non-zero integer or None, got {n_jobs!r}")
+
+
+def _given_splits(
+    cv: Any, X: Any, y: Any, groups: Any, resample: str, n_samples: int
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The splits of ``cv`` as sorted row positions, checked to keep the two parts apart."""
+    if resample != "splits":
+        raise ValueError("cv makes its own splits, so resample must be 'splits'")
+    pairs = cv.split(X, y, groups) if hasattr(cv, "split") else cv
+    splits = []
+    for pair in pairs:
+        train, test = (np.unique(np.arange(n_samples)[np.asarray(rows)]) for rows in pair)
+        if len(train) < 2 or len(test) < 2 or np.intersect1d(train, test).size:
+            raise ValueError("each split of cv needs at least 2 rows to fit and 2 others to score")
+        splits.append((train, test))
+    if len(splits) < 2:
+        raise ValueError(f"cv must give at least 2 splits, got {len(splits)}")
+    return splits
 
 
 def _classifies(estimator: Any) -> bool:

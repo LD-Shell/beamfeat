@@ -9,7 +9,9 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 `BeamFeatRegressor` now aims to print a compact law exactly, by a new setting,
 `exact_form`, that is on by default. With `exact_form=False` the fits are
-0.10.0's, on all 1,430 items of `benchmarks/release_comparison/`.
+0.10.0's, on all 1,430 items of `benchmarks/release_comparison/`. Classifiers
+no longer depend on what the classes are called, and those of three classes or
+more are more accurate for it.
 
 ### Changed
 
@@ -20,8 +22,8 @@ measurement; the full study is in the `benchmarks/` folder it names.
   only together, such as `3*x - x**2 - 2*x*y`, and fractions such as
   `(x + y)/(1 + x*y)`. It then gives each coefficient, and the intercept, the
   simplest value within its error. On 243 published laws that played no part
-  in choosing the lists, exact formulas rose from 9.0% to 18.6% without noise
-  and from 0.5% to 6.7% at 10% noise, at a median of 1.36 times the fit time
+  in choosing the lists, exact formulas rose from 8.9% to 18.5% without noise
+  and from 0.3% to 6.5% at 10% noise, at a median of 1.36 times the fit time
   (`benchmarks/exact_form/new_laws/`). On 43 PMLB datasets with at most seven
   inputs, mean held-out R² rose by more than 0.005 on 5 and fell by as much
   on none; none of 78 datasets with more inputs changed.
@@ -31,6 +33,14 @@ measurement; the full study is in the `benchmarks/` folder it names.
   designs the false discovery rate was at most 2.3% with the new steps and
   2.8% without, at a nominal 10% (`benchmarks/exact_form/`).
   `exact_form=False` leaves the whole equations out.
+- **The names of the classes play no part in a classifier.** With three
+  classes or more the search and the forward step treated class numbers as
+  quantities. They now use one 0/1 indicator column per class. On 37 PMLB
+  tables that played no part in the choice, accuracy rose from 72.4% to 76.1%,
+  by more than a point on 27 and falling by as much on 2 (`nursery` by 5.0);
+  equations are longer, 25.7 terms instead of 17.2. With two classes the names
+  had decided ties between candidates; accuracy is unchanged
+  (`benchmarks/class_names/`).
 - `equation()`, `equations()` and `latex()` write a term whose coefficient is
   exactly 1 without it, and leave out an intercept of 0.
 
@@ -49,6 +59,17 @@ measurement; the full study is in the `benchmarks/` folder it names.
   from 33.8% to 1.0%, and exact formulas rose from 10.8% to 39.0%. On small
   real tables the input test costs accuracy: held-out R² fell by more than
   0.005 on 13 of 43 and rose on 9.
+- `screen_equation(test="conditional")` tests each term given the equation's
+  other terms, for an equation whose terms cancel one another. On
+  `3*x0 - x0**2 - 2*x0*x1` with noise it kept all three terms in 1,199 of 1,200
+  runs, where the default, `"marginal"`, did in 3 to 6%
+  (`benchmarks/screen_conditional/`).
+
+### Fixed
+
+- The test of a term given the others counts permutations that fit equally
+  well as ties whatever the target's scale, rejects nothing on a constant
+  target, and gives p = 1 to a term that rests on a single row.
 
 ### Benchmarks
 

@@ -16,14 +16,19 @@ before any fit ([`PLAN.md`](PLAN.md)); every table is in [`TABLES.md`](TABLES.md
 
 | exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| 1,000 rows | 9.0 / 18.6% | 3.4 / 10.8% | 0.5 / 6.7% |
-| 200 rows | 8.8 / 18.5% | 3.3 / 8.1% | 0.4 / 4.4% |
-| 1,000 rows, `max_depth=3` and fitted frequencies | 10.5 / 19.4% | 6.1 / 11.4% | 0.7 / 7.0% |
+| 1,000 rows | 8.9 / 18.5% | 3.2 / 10.6% | 0.3 / 6.5% |
+| 200 rows | 8.5 / 18.3% | 2.9 / 7.7% | 0.1 / 4.1% |
+| 1,000 rows, `max_depth=3` and fitted frequencies | 10.2 / 19.1% | 5.8 / 11.1% | 0.6 / 6.9% |
 
 - **Two runs.** The first met every condition but time (2.11 times). The fits
   were then made faster without changing them, a denominator with a pole at the
   edge of the training rows was refused, and everything was run again. That
   check came from one of these laws, at 200 rows.
+- **A scoring rule tightened afterwards.** The rule first credited some
+  formulas on two laws with enormous values, most of them constants. A formula
+  that does not vary is now never credited, and a factor must hold on 5% of
+  the points. That removed 5 to 7 credits from every setting alike, so no
+  condition's result changed.
 - **Where it loses.** A whole equation can stand in for a law outside its
   lists with a slightly worse fit: Livermore2-Vars3-23 and Keijzer-1 lost 0.09
   of R². On 200 rows one fit of a law with a pole of its own

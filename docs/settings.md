@@ -206,12 +206,14 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
 
 - **Where it applies.** The lists cover squares and products of up to seven
   inputs, fractions of up to four, and cubes, sines and cosines of up to
-  three, not counting inputs in a power that multiplies the whole law. Beyond
-  that, or with fewer than 50 selection rows, the search's formulas are kept
-  and only their constants are rounded.
+  three, not counting inputs in a power that multiplies the whole law. With
+  five to twelve inputs and at least 200 search rows, the two to four most
+  associated with the target are also tried on their own, with the longer
+  lists. Beyond that, or with fewer than 50 selection rows, the search's
+  formulas are kept and only their constants are rounded.
 - **Gain:** on 243 published laws that played no part in choosing the lists,
-  1,000 rows each, exact formulas rose from 9.0% to 18.6% without noise and
-  from 0.5% to 6.7% at 10% noise. On the 130 ground-truth problems of SRBench
+  1,000 rows each, exact formulas rose from 8.9% to 18.5% without noise and
+  from 0.3% to 6.5% at 10% noise. On the 130 ground-truth problems of SRBench
   2021, with which the lists were chosen, they rose from 43.3% to 60.5% and
   from 20.3% to 50.4%. On 43 real tables from PMLB with at most seven inputs,
   mean held-out R² over 20 splits rose by more than 0.005 on 5 and fell by as

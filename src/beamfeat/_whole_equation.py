@@ -17,8 +17,10 @@ after a multiplier (below) is taken out:
   denominator, ``m + a``, ``m1 + m2`` or ``m1 - m2`` for monomials ``m``.
 
 Each list is fitted as it is and, when some inputs look like a pure power
-factor of the target, again times that factor. The equation with the
-smallest extended BIC is the step's result. The estimator then tests it on the
+factor of the target, again times that factor. With five to twelve inputs all
+this is done once more for the two to four most associated with the target,
+whose lists are longer. The equation with the smallest extended BIC is the
+step's result. The estimator then tests it on the
 selection rows, each term given the others.
 """
 
@@ -479,16 +481,10 @@ def term_lists(leaves: Sequence[Node]) -> list[list[Node]]:
     return [nodes for nodes in lists if nodes]
 
 
-def whole_equation(
+def _best_equation(
     leaves: Sequence[Node], evaluate: Evaluate, inputs: np.ndarray, target: np.ndarray, seed: int | None
-) -> list[Node]:
-    """The terms of the best equation over all the lists; empty if none can be fitted.
-
-    ``inputs`` holds the columns ``leaves`` stand for, on the rows
-    ``evaluate`` reads.
-    """
-    if not 1 <= len(leaves) <= inputs.shape[1]:
-        return []
+) -> tuple[float, list[Node]] | None:
+    """The equation of smallest extended BIC over all the lists of these inputs, after that BIC."""
     best: tuple[float, list[Node]] | None = None
     powers = power_factor(inputs, target)
     for factors in [{}, powers] if powers else [{}]:
@@ -508,4 +504,82 @@ def whole_equation(
             found = eliminate(np.column_stack([column for _, column in pairs]), target) if pairs else None
             if found is not None and (best is None or found[0] < best[0]):
                 best = (found[0], [pairs[j][0] for j in found[1]])
+    return best
+
+
+def _octiles(values: np.ndarray) -> np.ndarray:
+    """Eight equal parts of the values, 0 to 7; equal values share a part."""
+    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
+    twice_midrank = 2 * np.cumsum(counts) - counts
+    return (4 * twice_midrank // len(values))[inverse]
+
+
+def leading_inputs(inputs: np.ndarray, target: np.ndarray) -> list[int]:
+    """The two to four of five to twelve inputs most associated with the target; empty when none stands out.
+
+    The association is the chi-squared statistic of the table of the input's
+    octiles by the target's, standardised by its mean and variance under
+    independence. The choice is a heuristic of the search: it sees the search
+    rows only.
+    """
+    n_rows, n_inputs = inputs.shape
+    if not 5 <= n_inputs <= 12 or n_rows < 200:
+        return []
+    parts, scores = _octiles(target), np.zeros(n_inputs)
+    for j in range(n_inputs):
+        counts = np.bincount(8 * _octiles(inputs[:, j]) + parts, minlength=64).reshape(8, 8)
+        rows, columns = counts.sum(axis=1), counts.sum(axis=0)
+        freedom = (np.count_nonzero(rows) - 1) * (np.count_nonzero(columns) - 1)
+        if freedom:
+            expected = np.outer(rows, columns) / n_rows
+            used = expected > 0
+            statistic = np.sum((counts[used] - expected[used]) ** 2 / expected[used])
+            scores[j] = (statistic - freedom) / math.sqrt(2 * freedom)
+    if scores.max() <= 3.5:
+        return []
+    size = min(max(int(np.sum(scores > 3.5)), 2), 4)
+    return sorted(int(j) for j in np.argsort(-scores, kind="stable")[:size])
+
+
+def _full_rank(columns: Sequence[np.ndarray | None]) -> bool:
+    """Whether the columns and an intercept determine every coefficient."""
+    if any(column is None for column in columns):
+        return False
+    matrix = np.column_stack(columns)
+    peak = np.abs(matrix).max(axis=0)
+    if not (peak > 0).all():
+        return False
+    matrix = matrix / peak
+    matrix -= matrix.mean(axis=0)
+    norms = np.linalg.norm(matrix, axis=0)
+    if (norms <= 1e-10 * math.sqrt(len(matrix))).any():
+        return False
+    singular = np.linalg.svd(matrix / norms, compute_uv=False)
+    return bool(singular[-1] > 1e-10 * singular[0])
+
+
+def whole_equation(
+    leaves: Sequence[Node], evaluate: Evaluate, inputs: np.ndarray, target: np.ndarray, seed: int | None
+) -> list[Node]:
+    """The terms of the best equation over all the lists; empty if none can be fitted.
+
+    ``inputs`` holds the columns ``leaves`` stand for, on the rows
+    ``evaluate`` reads. The lists shorten as inputs are added, so with five
+    to twelve the leading few are also tried on their own. Their equation
+    wins when it fits better by an extended BIC that counts the ways to pick
+    them.
+    """
+    if not 1 <= len(leaves) <= inputs.shape[1]:
+        return []
+    best = _best_equation(leaves, evaluate, inputs, target, seed)
+    few = leading_inputs(inputs, target)
+    if few:
+        try:
+            trial = _best_equation([leaves[j] for j in few], evaluate, inputs[:, few], target, seed)
+        except (FloatingPointError, np.linalg.LinAlgError):
+            trial = None
+        if trial is not None:
+            cost = trial[0] + 2.0 * math.log(math.comb(len(leaves), len(few)))
+            if (best is None or cost < best[0]) and _full_rank([evaluate(node) for node in trial[1]]):
+                best = trial
     return best[1] if best is not None else []

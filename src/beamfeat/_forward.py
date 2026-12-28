@@ -67,11 +67,11 @@ def _chance_p_value(
     wild-bootstrap draws of the residual (each row's residual times an
     independent standard normal), net of the chosen columns: the draws keep
     the residual's scale row by row and the correlation among the columns,
-    and are associated with none of them. With a residual per class, a row's
-    residuals share its multiplier, and lengths are taken over the classes. This is the best fit the remaining
+    and are associated with none of them. This is the best fit the remaining
     columns reach against noise, the multiplier bootstrap of Fan & Zhou
-    (2016, *JMLR* 17). The p-value is the share of draws at least as large, counting
-    the observed one among them.
+    (2016, *JMLR* 17). With a residual per class, a row's residuals share its
+    multiplier, and lengths are taken over the classes. The p-value is the
+    share of draws at least as large, counting the observed one among them.
     """
     basis = _forward_basis(matrix, chosen)
     residual = _project_out(basis, numeric)

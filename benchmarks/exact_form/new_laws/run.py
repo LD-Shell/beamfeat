@@ -98,7 +98,10 @@ def _timeout(*_):
 
 
 def exact(law, model, points):
-    """The model is the law, up to a constant or a factor, once both have their constants rounded alike."""
+    """The model is the law, up to a constant or a factor, once both have their constants rounded alike.
+
+    A model whose values do not vary is never the law, and a factor is read from at least 5% of the points.
+    """
     signal.signal(signal.SIGALRM, _timeout)
     signal.alarm(30)
     try:
@@ -109,12 +112,15 @@ def exact(law, model, points):
             p = values(form, points)
             for t in targets:
                 ok = np.isfinite(p) & np.isfinite(t)
-                if ok.mean() < 0.95 or np.std(p[ok]) == 0:
+                if ok.mean() < 0.95 or np.ptp(p[ok]) == 0:
                     continue
-                a, b = p[ok], t[ok]
-                keep = np.abs(b) > 1e-9 * np.abs(b).max()
+                sizes = np.abs(p[ok]).max(), np.abs(t[ok]).max()
+                a, b = p[ok] / sizes[0], t[ok] / sizes[1]  # at most 1, so that no square overflows
+                keep = np.abs(b) > 1e-9
                 ratio = a[keep] / b[keep]
-                if np.std(a - b) < 1e-7 * np.std(b) or np.std(ratio) < 1e-7 * abs(np.mean(ratio)):
+                if np.std(a * (sizes[0] / sizes[1]) - b) < 1e-7 * np.std(b) or (
+                    keep.mean() >= 0.05 and np.std(ratio) < 1e-7 * abs(np.mean(ratio))
+                ):
                     return True
         return False
     except TimeoutError:

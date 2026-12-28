@@ -25,6 +25,7 @@ from beamfeat.expression import (
     transform,
 )
 from beamfeat.extrapolation import ExtrapolationPolicy, ExtrapolationReport
+from beamfeat.report import FitReport
 from beamfeat.scoring import (
     CorrelationScorer,
     GradientBoostingScorer,
@@ -51,7 +52,7 @@ __version__ = "0.11.0"
 __all__ = [
     "BeamFeatClassifier", "BeamFeatRegressor", "BeamFeatTransformer",
     "DegenerateFitWarning", "DomainReport",
-    "ExtrapolationPolicy", "ExtrapolationReport", "ExtrapolationWarning",
+    "ExtrapolationPolicy", "ExtrapolationReport", "ExtrapolationWarning", "FitReport",
     "NoDiscoveriesError",
     "NoDiscoveriesWarning",
     "BeamSearch", "CorrelationScorer", "EquationScreen", "EvaluationLog", "Evaluator",

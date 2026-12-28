@@ -258,7 +258,7 @@ if __name__ == "__main__":
     parser.add_argument("study", choices=STUDIES)
     parser.add_argument("seeds")
     parser.add_argument("noises", nargs="?", default="0.0")
-    parser.add_argument("--only", default="", help="names that start with this")
+    parser.add_argument("--only", default="", help="names that start with one of these, comma separated")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--part", default="new")
     parser.add_argument("--settings", default="", help="comma separated, instead of the study's; the first is timed with the search")
@@ -270,7 +270,7 @@ if __name__ == "__main__":
         tasks = [(args.study, d, s, v) for d in sorted(LAWS) for s in seeds for v in numbers(args.noises, float)]
     else:
         tasks = [(args.study, d, s) for d in (real_tables() if args.study == "real" else NULLS) for s in seeds]
-    tasks = [t for t in tasks if t[1].startswith(args.only)]
+    tasks = [t for t in tasks if t[1].startswith(tuple(args.only.split(",")))]
     with get_context("fork").Pool(args.workers, maxtasksperchild=20) as pool:
         rows = [row for part in pool.imap_unordered(run, tasks) for row in part]
     table = pd.DataFrame(rows)

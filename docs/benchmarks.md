@@ -25,9 +25,9 @@ measures `exact_form`, which is on by default for regression, against
 
 | data | noise | `exact_form=False` | default |
 | :-- | :-- | --: | --: |
-| [243 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 9.0% | 18.6% |
-| | 1% | 3.4% | 10.8% |
-| | 10% | 0.5% | 6.7% |
+| [243 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.9% | 18.5% |
+| | 1% | 3.2% | 10.6% |
+| | 10% | 0.3% | 6.5% |
 | SRBench 2021's 130 laws, with which they were chosen, exact formulas | none | 43.3% | 60.5% |
 | | 10% | 20.3% | 50.4% |
 

@@ -8,10 +8,10 @@ Written by `report.py`; `README.md` reads them.
 
 | Exact formula printed | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| `exact_form=False` | 9.0% | 3.4% | 0.5% |
-| whole equation only | 18.3% | 4.4% | 0.6% |
-| rounding only | 9.4% | 6.1% | 4.3% |
-| `exact_form` | 18.6% | 10.8% | 6.7% |
+| `exact_form=False` | 8.9% | 3.2% | 0.3% |
+| whole equation only | 18.2% | 4.2% | 0.4% |
+| rounding only | 9.3% | 5.9% | 4.1% |
+| `exact_form` | 18.5% | 10.6% | 6.5% |
 
 | Right terms, whatever their constants | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -36,7 +36,7 @@ Fit time: median 1.36 times, at most 5.7; median seconds 0.30 and 0.46.
 | :-- | --: | --: | --: |
 | ODEBench (31 laws) | 21.9 / 54.8% | 13.5 / 33.5% | 1.9 / 18.7% |
 | classic (68 laws) | 16.5 / 27.1% | 4.7 / 15.0% | 0.3 / 9.4% |
-| random formulas (144 laws) | 2.6 / 6.8% | 0.6 / 3.9% | 0.3 / 2.8% |
+| random formulas (144 laws) | 2.5 / 6.7% | 0.3 / 3.6% | 0.0 / 2.5% |
 
 ## 200 rows, the default search, three seeds
 
@@ -44,10 +44,10 @@ Fit time: median 1.36 times, at most 5.7; median seconds 0.30 and 0.46.
 
 | Exact formula printed | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| `exact_form=False` | 8.8% | 3.3% | 0.4% |
-| whole equation only | 17.7% | 4.0% | 0.4% |
-| rounding only | 9.3% | 5.4% | 2.9% |
-| `exact_form` | 18.5% | 8.1% | 4.4% |
+| `exact_form=False` | 8.5% | 2.9% | 0.1% |
+| whole equation only | 17.4% | 3.6% | 0.1% |
+| rounding only | 9.1% | 4.9% | 2.6% |
+| `exact_form` | 18.3% | 7.7% | 4.1% |
 
 | Right terms, whatever their constants | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -72,7 +72,7 @@ Fit time: median 1.38 times, at most 5.2; median seconds 0.18 and 0.27.
 | :-- | --: | --: | --: |
 | ODEBench (31 laws) | 20.4 / 54.8% | 11.8 / 25.8% | 1.1 / 11.8% |
 | classic (68 laws) | 16.7 / 25.5% | 4.9 / 11.8% | 0.0 / 6.4% |
-| random formulas (144 laws) | 2.6 / 7.4% | 0.7 / 2.6% | 0.5 / 1.9% |
+| random formulas (144 laws) | 2.1 / 7.0% | 0.0 / 1.9% | 0.0 / 1.4% |
 
 ## 1,000 rows, SRBench's search settings (`max_depth=3`, fitted frequencies), three seeds
 
@@ -80,10 +80,10 @@ Fit time: median 1.38 times, at most 5.2; median seconds 0.18 and 0.27.
 
 | Exact formula printed | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| `exact_form=False` | 10.5% | 6.1% | 0.7% |
-| whole equation only | 19.4% | 6.5% | 0.7% |
-| rounding only | 10.5% | 8.3% | 6.2% |
-| `exact_form` | 19.4% | 11.4% | 7.0% |
+| `exact_form=False` | 10.2% | 5.8% | 0.6% |
+| whole equation only | 19.1% | 6.2% | 0.6% |
+| rounding only | 10.2% | 8.0% | 6.1% |
+| `exact_form` | 19.1% | 11.1% | 6.9% |
 
 | Right terms, whatever their constants | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -108,7 +108,7 @@ Fit time: median 1.07 times, at most 1.6; median seconds 1.71 and 1.87.
 | :-- | --: | --: | --: |
 | ODEBench (31 laws) | 19.4 / 54.8% | 15.1 / 34.4% | 2.2 / 19.4% |
 | classic (68 laws) | 22.1 / 28.4% | 7.8 / 16.2% | 0.5 / 9.8% |
-| random formulas (144 laws) | 3.0 / 7.4% | 3.3 / 4.2% | 0.5 / 3.0% |
+| random formulas (144 laws) | 2.6 / 7.0% | 2.8 / 3.7% | 0.2 / 2.8% |
 
 ## PMLB regression tables with more than seven inputs, five splits
 

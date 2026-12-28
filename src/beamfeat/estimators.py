@@ -66,6 +66,7 @@ from beamfeat.extrapolation import (
     _row_report,
     _training_maxima,
 )
+from beamfeat.report import FitReport, _fit_report, condition_number
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
 from beamfeat.selection import (  # noqa: F401
@@ -469,9 +470,12 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             for a knockoff selector, which computes neither; ``"statistic"``;
             ``"screened"``, whether the screen rejected its null, which marks
             the set the guarantee covers; ``"kept"``, whether it is among
-            the returned features; and ``"given"``, the other terms a whole
+            the returned features; ``"given"``, the other terms a whole
             equation's term was tested given (``exact_form``), empty for a
-            candidate of the search. ``None`` without a selector.
+            candidate of the search; and ``"test"``, ``"conditional"`` for
+            such a term, ``"marginal"`` for a candidate of the search, or
+            the selector's name when it is not the permutation test. ``None``
+            without a selector.
         fdp_inflation_: The size of the certified set divided by the number
             of returned features, |S|/|S'|: the factor by which returning a
             subset can raise the realised false discovery proportion. ``1.0``
@@ -643,7 +647,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             ``whole_equation_used_`` says whether it did. With
             ``input_test="equation"`` every column it reads must have its
             null rejected too. The lists cover up to seven inputs, not
-            counting those in the power, and this step is skipped with
+            counting those in the power; with five to twelve inputs and at
+            least 200 search rows the two to four most associated with the
+            target are also tried on their own. This step is skipped with
             fewer than 50 selection rows. They have operators and depth of
             their own, but keep to ``max_inputs``, ``include_originals``,
             ``max_search_rows`` and, for a fitted constant in a
@@ -861,7 +867,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             model = RidgeCV(alphas=np.logspace(-4, 4, 41))
         else:
             model = Ridge(alpha=self.alpha)
-        self.model_ = model.fit(self.scaler_.transform(matrix), y)
+        design = self.scaler_.transform(matrix)
+        self._condition_ = condition_number(design)
+        self.model_ = model.fit(design, y)
         self.alpha_ = float(getattr(self.model_, "alpha_", self.alpha))
         # A ridge penalty given by the caller is kept: rounding refits by least squares.
         if self._exact_form_ and (auto or self.alpha == 0):
@@ -882,6 +890,26 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             ),
         )
         return self
+
+    def fit_report(self, X_new=None, y_new=None) -> FitReport:
+        """The equation, the evidence for it, and how it does on rows the fit never saw.
+
+        Pass new rows with their targets to score the equation, test its
+        terms again and get intervals for its coefficients: on rows that
+        played no part in the fit or in choosing its settings, the terms are
+        fixed beforehand, so these hold without a correction for the search.
+        The rows of the fit itself are recognised, and only scored.
+
+        Args:
+            X_new (array-like): Rows with the columns of the fit, or ``None``.
+            y_new (array-like): Their targets, or ``None`` to count undefined
+                and extrapolated rows only.
+
+        Returns:
+            A :class:`~beamfeat.report.FitReport`. Print it to read it;
+            ``to_dict()`` exports it.
+        """
+        return _fit_report(self, X_new, y_new)
 
     def extrapolation_report(self, X) -> ExtrapolationReport:
         """Inspect raw predictions, range warnings and policy flags without taking action.
@@ -1271,9 +1299,9 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             self.intercept_ = np.empty(0)
             return self
 
-        self.model_ = logistic_regression(C=self.C, max_iter=2000, random_state=self.random_state).fit(
-            self.scaler_.transform(matrix), y
-        )
+        design = self.scaler_.transform(matrix)
+        self._condition_ = condition_number(design)
+        self.model_ = logistic_regression(C=self.C, max_iter=2000, random_state=self.random_state).fit(design, y)
         self.coef_ = self.model_.coef_
         self.intercept_ = self.model_.intercept_
         self._holdout_fit_check(X, y)
@@ -1458,6 +1486,26 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         if len(self.classes_) == 2:
             return f"logit P(y = {_label(self.classes_[1])})"
         return "scores"
+
+    def fit_report(self, X_new=None, y_new=None) -> FitReport:
+        """The equation, the evidence for it, and how it does on rows the fit never saw.
+
+        Pass new rows with their targets to score the equation, test its
+        terms again, each against the classes: on rows that played no part in
+        the fit or in choosing its settings, the terms are fixed beforehand,
+        so the tests hold without a correction for the search.
+        The rows of the fit itself are recognised, and only scored.
+
+        Args:
+            X_new (array-like): Rows with the columns of the fit, or ``None``.
+            y_new (array-like): Their targets, or ``None`` to count undefined
+                rows only.
+
+        Returns:
+            A :class:`~beamfeat.report.FitReport`. Print it to read it;
+            ``to_dict()`` exports it.
+        """
+        return _fit_report(self, X_new, y_new)
 
     def predict_proba(self, X) -> np.ndarray:
         """Predict class probabilities.

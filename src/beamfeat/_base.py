@@ -850,6 +850,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
         self._warn_constant_columns(X, feature_names)
         rows = self._split_rows(n_samples)
+        # What fit_report() reads besides the public attributes.
+        self._stage_rows_ = {"search": len(rows.search), "selection": len(rows.selection), "retest": len(rows.certify)}
+        self._condition_: float | None = None
         nodes = self._search(X, y, rows, feature_names, units)
         whole_nodes = self._whole_equation(X, y, rows, feature_names, units)
 
@@ -1134,6 +1137,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     order, scores, _ = self._forward_path(matrix, selection_target, whole_order)
                     keep_order, retest, forward_path = sorted(order), None, (order, scores, len(order))
                     self._alpha_stop_, self.whole_equation_used_ = None, True
+                    self._whole_status_ = "used"
                 nodes = [candidate_nodes[index] for index in keep_order]
                 kept = set(keep_order)
                 self.fdr_controlled_ = bool(nodes)
@@ -1144,6 +1148,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     nodes, selector.target_fdr, rows.use_holdout, selection_result.warnings_raised
                 )
 
+            if not set(whole_order) <= screened:
+                failed = len(set(whole_order) - screened)
+                self._whole_status_ = f"not used, the null of {failed} of its {len(whole_order)} terms was not rejected"
             self.selection_report_ = self._selection_records(
                 candidate_nodes, selection_result, screened, kept, whole_order
             )
@@ -1181,8 +1188,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if not hasattr(self, "_exact_form_"):
             return []
         self.whole_equation_used_ = False
-        if not self._exact_form_ or not rows.use_holdout or len(rows.selection) < MIN_ROWS:
+        self._whole_status_ = "not tried, exact_form is off for these settings"
+        if not self._exact_form_:
             return []
+        self._whole_status_ = f"not tried, it needs {MIN_ROWS} selection rows"
+        if not rows.use_holdout or len(rows.selection) < MIN_ROWS:
+            return []
+        self._whole_status_ = "not used, none could be fitted"
         sample = self._search_sample(rows.search)
         inputs = X[sample]
         # Category codes are names, not numbers to multiply.
@@ -1211,11 +1223,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 )
         except (FloatingPointError, np.linalg.LinAlgError) as error:
             report(self.verbose, 1, f"whole equation: skipped, the numbers are too large or too small ({error})")
+            self._whole_status_ = "not used, the numbers are too large or too small to fit one"
             return []
         if len(sample) < len(rows.search) and nodes:
             # All the terms or none: each is tested given the others.
             if len(self._check_on_search_rows(nodes, X, rows.search, feature_names, units)) < len(nodes):
                 return []
+        if nodes:
+            self._whole_status_ = "not used, a term is undefined on the selection rows"
         return nodes
 
     def _screen_whole(
@@ -1277,7 +1292,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         equation or above it, and its BIC there is smaller.
         """
         if not set(whole_order) <= screened:
+            self._whole_status_ = "not used, the input test did not reject the null of every column it reads"
             return False
+        self._whole_status_ = "not used, the search's equation is better for its size"
         if not keep_order:
             return True
         numeric = _in_range(np.asarray(target, dtype=np.float64))
@@ -1428,8 +1445,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
         ``whole_order`` are the positions of the whole equation's terms. Each
         was tested given the others, which its row lists under ``"given"``; a
-        formula the search found too has two rows, one per test.
+        formula the search found too has two rows, one per test. ``"test"``
+        names the test: ``"conditional"`` for those terms, and for the
+        search's ``"marginal"``, or the selector's name when it is not the
+        permutation test.
         """
+        method = getattr(self.selection_result_, "method", "permutation")
+        searched = "marginal" if method == "permutation" else method
         records = [
             {
                 "formula": candidate_nodes[i].name,
@@ -1449,6 +1471,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         ]
         for i, record in enumerate(records):
             record["given"] = [candidate_nodes[j].name for j in whole_order if j != i] if i in whole_order else []
+            record["test"] = "conditional" if i in whole_order else searched
         return records
 
     def _finalise(

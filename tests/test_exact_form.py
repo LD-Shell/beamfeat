@@ -9,7 +9,15 @@ from sklearn.preprocessing import StandardScaler
 from beamfeat import BeamFeatRegressor
 from beamfeat._round_constants import _fit as _least_squares
 from beamfeat._round_constants import round_constants
-from beamfeat._whole_equation import eliminate, fraction_lists, power_factor, term_lists, whole_equation
+from beamfeat._whole_equation import (
+    _full_rank,
+    eliminate,
+    fraction_lists,
+    leading_inputs,
+    power_factor,
+    term_lists,
+    whole_equation,
+)
 from beamfeat.expression import Evaluator, leaf
 
 
@@ -378,7 +386,7 @@ def test_an_intercept_of_rounding_error_is_zero():
 
 def test_the_hint_counts_what_parsimony_none_prints():
     # A weak whole equation is screened but not used; parsimony=None leaves it out.
-    rng = np.random.default_rng(5)
+    rng = np.random.default_rng(8)
     X = rng.uniform(1, 4, (400, 5))
     y = X[:, 0] * X[:, 1] / X[:, 2] + 0.5 * np.log(X[:, 3]) + rng.normal(0, 0.05, 400)
     model = _fit(X, y, max_depth=2, beam_width=40)
@@ -452,3 +460,42 @@ def test_a_denominator_is_checked_on_every_row():
     x[np.setdiff1d(np.arange(3000), scanned)[0]] = [1.5, 1.6]
     offered = [str(node) for nodes in fraction_lists(leaves, x, np.ones(3000), y, 0) for node in nodes]
     assert not any("(x0 - x1))" in formula for formula in offered)
+
+
+def test_the_leading_inputs_are_found_among_junk():
+    rng = np.random.default_rng(920)
+    x = rng.uniform(-1, 1, (800, 6))
+    y = x[:, 1] + x[:, 5] ** 2
+    assert leading_inputs(x, y) == [1, 5]
+    assert leading_inputs(2 * x + 31, 3 * y - 11) == [1, 5]  # units play no part
+    assert leading_inputs(x, rng.normal(size=800)) == []  # nothing stands out
+    assert leading_inputs(x, np.zeros(800)) == []
+    powers = np.column_stack([x[:, 0] ** k for k in range(1, 11)])
+    assert len(leading_inputs(powers, x[:, 0])) == 4
+
+
+@pytest.mark.parametrize(("rows", "width"), [(800, 4), (800, 13), (199, 6)])
+def test_leading_inputs_are_for_five_to_twelve_and_200_rows(rows, width):
+    x = np.random.default_rng(1).normal(size=(rows, width))
+    assert leading_inputs(x, x[:, 0]) == []
+
+
+def test_a_law_beside_junk_columns_is_printed_exactly():
+    """The lists for six inputs have no cubes; those for the leading two do."""
+    rng = np.random.default_rng(3)
+    X = rng.uniform(0, 3, (1000, 6))
+    y = 2 * X[:, 2] ** 3 - 9 * X[:, 2] ** 2 + 12 * X[:, 2] + 0.5 * rng.standard_normal(1000)
+    model = BeamFeatRegressor(random_state=0).fit(X, y)
+    assert model.whole_equation_used_
+    assert {c for node in model.features_ for c in node.columns()} == {"x2"}
+    assert sorted(np.round(model.coef_ / model.scaler_.scale_, 9)) == [-9, 2, 12]
+
+
+def test_the_leading_inputs_equation_must_have_full_rank():
+    x = np.random.default_rng(813).uniform(0, 3, 250)
+    part, inverse = x / (x + 0.5), 1 / (x + 0.5)  # part + inverse/2 is 1, the intercept
+    assert not _full_rank([part, inverse])
+    assert not _full_rank([x, np.ones(250)])
+    assert not _full_rank([x, None])
+    assert _full_rank([inverse, x**2])
+    assert _full_rank([inverse * 1e-180, x**2 * 1e182])

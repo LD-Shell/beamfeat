@@ -202,6 +202,13 @@ discovery rate was at most 2.3% with whole equations and 2.8% without them,
 both on pure noise, against the nominal 10% (`benchmarks/exact_form/`). The
 rounding of constants comes after the selection and changes coefficients only.
 
+**Where the approximation is poor.** The hard case is a term that is nonzero
+on few rows, under skewed noise that is larger on those rows. For such a
+term, nonzero on a tenth of the rows and with a true coefficient of zero, the
+share of p-values at most 0.05 was 15% on 50 selection rows, 8% on 200, 6% on
+500 and 5% on 1,000. On three easier designs it was 5 to 6%, except 8% for a
+rare term on 50 rows (`benchmarks/conditional_test/`).
+
 ## Columns inside a term (`input_test`)
 
 The screen's null is that a term is independent of the target, so

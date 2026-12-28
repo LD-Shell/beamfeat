@@ -165,7 +165,7 @@ class TestSelectionIntegration:
         model = BeamFeatRegressor(max_depth=2, beam_width=20, random_state=1).fit(X, y)
         report = model.selection_report_
         assert report and all(
-            set(row) == {"formula", "p_value", "q_value", "statistic", "screened", "kept", "given"}
+            set(row) == {"formula", "p_value", "q_value", "statistic", "screened", "kept", "given", "test"}
             for row in report
         )
         for row in report:
@@ -359,7 +359,7 @@ class TestInputTest:
     def test_removes_junk_columns_from_the_equation(self):
         # Without fitted constants, whose search keeps no rider on this seed.
         X, y = self._distractors(seed=0)
-        plain = BeamFeatRegressor(random_state=0, fitted_ops=()).fit(X, y)
+        plain = BeamFeatRegressor(random_state=0, fitted_ops=(), exact_form=False).fit(X, y)
         tested = BeamFeatRegressor(random_state=0, input_test=True, fitted_ops=()).fit(X, y)
         assert self._columns(plain) - {"x0", "x1"}
         assert self._columns(tested) == {"x0", "x1"}
