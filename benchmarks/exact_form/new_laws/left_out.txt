@@ -1,0 +1,141 @@
+246 laws kept, 139 left out
+
+Keijzer-2: form of Keijzer-1
+Keijzer-3: form of Keijzer-1
+Nguyen-8: form of Keijzer-8
+Nguyen-10: form of Keijzer-13
+Nguyen-11: form of Keijzer-10
+Nguyen-12: form of Keijzer-12
+Nguyen-12a: form of Keijzer-12
+Constant-1: form of Nguyen-1
+Constant-2: form of Nguyen-5
+Constant-3: form of Keijzer-13
+Constant-4: form of Keijzer-10
+Constant-5: form of Keijzer-8
+Constant-7: form of Keijzer-13
+Constant-8: form of Nguyen-7
+Livermore-2: form of Nguyen-5
+Livermore-5: form of Keijzer-12
+Livermore-6: form of Nguyen-2
+Livermore-7a: form of Livermore-7
+Livermore-8: form of Livermore-7
+Livermore-8a: form of Livermore-7
+Livermore-10: form of Keijzer-13
+Livermore-11: form of Meier-3
+Livermore-12: form of Meier-4
+Livermore-17: form of Keijzer-13
+Livermore-18: form of Nguyen-5
+Livermore-21: form of SRBench feynman_I_6_2a
+Livermore-23: form of SRBench feynman_I_6_2a
+Nonic: form of Livermore-9
+R1a: form of R1
+R2a: form of R2
+R3a: form of R3
+Sine: form of Nguyen-6
+Vladislavleva-2: form of Keijzer-4
+Vladislavleva-6: form of Keijzer-13
+Jin-1: form of Keijzer-12
+Jin-3: form of Keijzer-15
+Jin-5: form of Keijzer-13
+Jin-6: form of Keijzer-11
+Neat-1: form of Nguyen-2
+Neat-2: form of Nguyen-3
+Neat-3: form of Nguyen-5
+Neat-4: form of Nguyen-7
+Neat-5: form of Keijzer-13
+Neat-6: harmonic
+Neat-7: form of Korns-12
+Neat-8: form of Vladislavleva-1
+Neat-9: form of Pagie-1
+GrammarVAE-1: form of Livermore-1
+Const-Test-2: form of Const-Test-1
+Poly-2: form of Livermore-14
+Livermore2-Vars2-16: form of Livermore2-Vars2-6
+Livermore2-Vars3-24: form of Livermore2-Vars3-12
+Livermore2-Vars3-25: form of Livermore2-Vars3-17
+ode1_0: form of Korns-1
+ode2_0: form of SRBench strogatz_vdp2
+ode3_0: form of Keijzer-6
+ode6_0: form of Keijzer-6
+ode8_0: form of Nguyen-1
+ode9_0: form of Korns-1
+ode12_0: form of Keijzer-6
+ode15_0: form of ode14_0
+ode16_0: form of Koza-2
+ode17_0: form of Keijzer-6
+ode19_0: form of ode18_0
+ode23_0: form of Korns-4
+ode24_0: y = x
+ode24_1: form of SRBench strogatz_vdp2
+ode25_0: y = x
+ode26_0: form of SRBench strogatz_lv1
+ode26_1: form of SRBench strogatz_lv1
+ode27_1: form of ode27_0
+ode28_0: y = x
+ode29_0: form of SRBench feynman_III_12_43
+ode30_1: form of ode30_0
+ode31_0: form of SRBench feynman_III_12_43
+ode31_1: form of ode27_0
+ode32_0: y = x
+ode32_1: form of SRBench strogatz_vdp1
+ode33_0: form of SRBench strogatz_glider1
+ode33_1: form of SRBench strogatz_glider2
+ode34_0: y = x
+ode34_1: form of ode13_0
+ode35_0: form of SRBench strogatz_shearflow1
+ode35_1: form of SRBench strogatz_shearflow2
+ode36_0: y = x
+ode37_0: y = x
+ode38_0: form of SRBench strogatz_vdp1
+ode38_1: form of SRBench strogatz_vdp2
+ode39_0: form of ode37_1
+ode40_0: y = x
+ode40_1: form of ode37_1
+ode41_1: form of Korns-1
+ode42_0: form of SRBench strogatz_bacres1
+ode42_1: form of SRBench strogatz_bacres1
+ode43_0: y = x
+ode44_0: y = x
+ode45_1: form of ode39_1
+ode46_0: form of SRBench strogatz_barmag1
+ode46_1: form of SRBench strogatz_barmag1
+ode47_1: form of ode47_0
+ode48_0: form of SRBench strogatz_bacres1
+ode48_1: form of SRBench strogatz_bacres2
+ode49_0: form of ode39_1
+ode49_1: form of ode39_1
+ode50_0: form of ode39_1
+ode51_0: form of Korns-12
+ode51_1: form of Korns-12
+ode52_0: form of ode25_1
+ode52_2: form of ode52_1
+ode53_2: form of ode53_1
+ode54_0: form of ode25_1
+ode54_2: form of ode52_1
+ode55_0: form of ode25_1
+ode55_1: form of ode54_1
+ode55_2: form of ode52_1
+ode56_0: form of ode25_1
+ode56_1: form of ode54_1
+ode56_2: form of ode52_1
+ode57_0: form of ode25_1
+ode57_1: form of ode25_1
+ode57_2: form of ode27_0
+ode58_0: form of ode25_1
+ode58_1: form of ode25_1
+ode58_2: form of ode27_0
+ode59_0: form of ode25_1
+ode59_1: form of ode25_1
+ode59_2: form of ode27_0
+ode60_0: form of ode54_1
+ode60_1: form of ode54_1
+ode61_0: form of ode52_1
+ode61_1: form of ode52_1
+ode61_2: form of ode52_1
+ode62_1: form of ode25_1
+ode62_2: form of ode62_0
+ode62_3: form of ode25_1
+ode63_0: form of SRBench feynman_III_12_43
+ode63_1: form of ode52_1
+ode63_2: form of ode25_1
+ode63_3: form of SRBench strogatz_vdp2

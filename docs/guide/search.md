@@ -279,8 +279,8 @@ for slots in (0, 10):
 ```
 
 ```text
-y = 0.9929*((x0 / x2) * x1) + 0.1761*((x0 + x3) + (x1 - x2)) - 0.1693*(x0 + (x1 - x2)) - 0.02271   [3 of 50 certified terms; parsimony=None prints all 50]
-y = 0.9968*((x0 / x2) * x1) + 0.475*log(x3) + 0.03165   [2 of 55 certified terms; parsimony=None prints all 55]
+y = 0.9929*((x0 / x2) * x1) + 0.1761*((x0 + x3) + (x1 - x2)) - 0.1693*(x0 + (x1 - x2)) - 0.02271   [3 of 56 certified terms; parsimony=None prints the search's 50]
+y = ((x0 / x2) * x1) + 0.5*log(x3)   [2 of 61 certified terms; parsimony=None prints the search's 55]
 ```
 
 The same equations, typeset from `latex(note=False)`:
@@ -290,7 +290,7 @@ y = 0.9929 \frac{x_{0} x_{1}}{x_{2}} + 0.1761 \left(x_{0} + x_{1} - x_{2} + x_{3
 $$
 
 $$
-y = 0.9968 \frac{x_{0} x_{1}}{x_{2}} + 0.475 \log{\left(x_{3} \right)} + 0.03165
+y = \frac{x_{0} x_{1}}{x_{2}} + 0.5 \log{\left(x_{3} \right)}
 $$
 
 The logarithm carries 0.6% of the target's variance. Without the slots, two
@@ -364,18 +364,18 @@ for slots in (0, 10):
 ```
 
 ```text
-y = 1.539*(x2 * sign(x0 - 0.7)) + 1.01*(x1 + sign(x0 - 0.7)) - 1.161*(sign(x0 - 0.7) - log(x2)) + 0.3139   [3 of 50 certified terms; parsimony=None prints all 50]
-y = 1.501*(x2 * sign(x0 - 0.7)) + 0.4993*(x1 + x2) + 0.4915*x1 + 0.002704   [3 of 52 certified terms; parsimony=None prints all 52]
+y = 1.546*(x2 * sign(x0 - 0.7)) + (x1 + sign(x0 - 0.7)) - 1.167*(sign(x0 - 0.7) - log(x2)) + 0.3333   [3 of 54 certified terms; parsimony=None prints the search's 50]
+y = 1.5*(x2 * sign(x0 - 0.7)) + 0.5*(x1 + x2) + 0.5*x1   [3 of 56 certified terms; parsimony=None prints the search's 52]
 ```
 
 The same equations, typeset from `latex(note=False)`:
 
 $$
-y = 1.539 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + 1.01 \left(x_{1} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) - 1.161 \left(- \log{\left(x_{2} \right)} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) + 0.3139
+y = 1.546 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + \left(x_{1} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) - 1.167 \left(- \log{\left(x_{2} \right)} + \operatorname{sign}{\left(x_{0} - 0.7 \right)}\right) + 0.3333
 $$
 
 $$
-y = 1.501 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + 0.4993 \left(x_{1} + x_{2}\right) + 0.4915 x_{1} + 0.002704
+y = 1.5 x_{2} \operatorname{sign}{\left(x_{0} - 0.7 \right)} + 0.5 \left(x_{1} + x_{2}\right) + 0.5 x_{1}
 $$
 
 The slope in `x2` is 2 above the threshold and -1 below it: 0.5 plus 1.5
@@ -422,37 +422,39 @@ shift. For a known angle in radians, use `angle_columns` below.
 
 ## Angles
 
-`sin` and `cos` are off by default. `angle_columns` names the input columns
-that are angles, in radians, by position or by name; the search then tries
-`sin` and `cos` of those columns, and of nothing else:
+The search builds no `sin` or `cos` by default. On tables of up to three
+inputs the [whole equations](../settings.md#exact-formulas-exact_form) try the
+sine and cosine of an input; beyond that, name the angles. `angle_columns`
+names the input columns that are angles, in radians, by position or by name;
+the search then tries `sin` and `cos` of those columns, and of nothing else:
 
 ```python
 import numpy as np
 from beamfeat import BeamFeatRegressor
 
 rng = np.random.default_rng(0)
-X = rng.uniform(1, 5, (500, 3))
+X = rng.uniform(1, 5, (500, 8))
 y = X[:, 0] * np.cos(X[:, 1]) + rng.normal(0, 0.01, 500)
 for angles in (None, [1]):
     print(BeamFeatRegressor(random_state=0, angle_columns=angles).fit(X, y).equation())
 ```
 
 ```text
-y = - 29.93*((x0 / x1) / x1) - 26.01*(log(x0) - (x0 / x1)) + 14.56*((x0 / x1) - x0) + 21.26*log((x0 * x1)) + 2.407*((x0 * x1) - (x0 / x1)) - 28.75*sqrt(x1) + 6.467*((x0 / x1) * (x1)^(-3)) + 3.015*((x1)^(-3) - log(x0)) - 0.1024*(sqrt(x1) * (x0)^2) - 14.68*(exp(-0.351*x1) * x1) - 6.198*exp((-1/3)*(x0 * x1)) - 0.4979*(x1 / x0) - 2.842*((x1 / x0) * (x1)^(-3)) - 1.884*(1/(x1) / (x0)^2) - 0.001048*((x2 / x0) * (x1)^(-3)) + 43.42   [15 of 48 certified terms; parsimony=None prints all 48]
-y = 0.9995*(cos(x1) * x0) - 0.001426   [1 of 50 certified terms; parsimony=None prints all 50]
+y = - 2.313*(x0 * x1) + 0.3697*(x0 * (x1)^2) + 2.667*x0   [3 of 53 certified terms]
+y = (cos(x1) * x0)   [1 of 53 certified terms; parsimony=None prints the search's 50]
 ```
 
 The same equations, typeset from `latex(note=False)`:
 
 $$
-y = - 29.93 \frac{x_{0}}{x_{1}^{2}} - 26.01 \left(- \frac{x_{0}}{x_{1}} + \log{\left(x_{0} \right)}\right) + 14.56 \left(- x_{0} + \frac{x_{0}}{x_{1}}\right) + 21.26 \log{\left(x_{0} x_{1} \right)} + 2.407 \left(x_{0} x_{1} - \frac{x_{0}}{x_{1}}\right) - 28.75 \sqrt{x_{1}} + 6.467 \frac{x_{0}}{x_{1}^{4}} + 3.015 \left(- \log{\left(x_{0} \right)} + \frac{1}{x_{1}^{3}}\right) - 0.1024 x_{0}^{2} \sqrt{x_{1}} - 14.68 x_{1} e^{- 0.351 x_{1}} - 6.198 e^{- \frac{x_{0} x_{1}}{3}} - 0.4979 \frac{x_{1}}{x_{0}} - 2.842 \frac{1}{x_{0} x_{1}^{2}} - 1.884 \frac{1}{x_{0}^{2} x_{1}} - 0.001048 \frac{x_{2}}{x_{0} x_{1}^{3}} + 43.42
+y = - 2.313 x_{0} x_{1} + 0.3697 x_{0} x_{1}^{2} + 2.667 x_{0}
 $$
 
 $$
-y = 0.9995 x_{0} \cos{\left(x_{1} \right)} - 0.001426
+y = x_{0} \cos{\left(x_{1} \right)}
 $$
 
-Without the name, fifteen terms stand in for the cosine. A phase needs no
+Without the name, a quadratic in `x1` stands in for the cosine. A phase needs no
 constant of its own: `cos(x + c)` is `cos(c)*cos(x) - sin(c)*sin(x)`, so the
 linear model's coefficients on `cos(x)` and `sin(x)` carry it.
 
@@ -471,10 +473,15 @@ gets neither.
 
 On the 12 laws of the AI Feynman database that `sin` and `cos` of an input
 can build, at the Feynman panel's settings (`max_depth=3, beam_width=40`),
-five draws each, naming each law's angles printed the exact law in 27 of 60
-fits, the default in none (`benchmarks/angles/`). `r F sin θ`,
-`m r v sin θ`, `−μ B cos θ`, `−p E cos θ` and `β (1 + α cos θ)` came out
-exactly in every draw. Out of reach are an angle that is a product of
+five draws each, naming each law's angles took the search
+(`exact_form=False`) from no exact law to 27 in 60 fits
+(`benchmarks/angles/`). `r F sin θ`, `m r v sin θ`, `−μ B cos θ`,
+`−p E cos θ` and `β (1 + α cos θ)` came out exactly in every draw. The default
+prints 29 with the angles named or not, since its
+[whole equations](../settings.md#exact-formulas-exact_form) try the sine and
+cosine of up to three inputs. Name the angle for a law with more: on
+`q (E + B v sin θ)`, with five inputs, 2 of 5 fits pass R² 0.999 with it and
+none without. Out of reach are an angle that is a product of
 inputs, such as `cos(k*d)` or `cos(ω*t)`, since only input columns can be
 named, and terms of five or six factors, deeper than `max_depth=3`.
 
@@ -483,9 +490,9 @@ expression. On those laws it did as well, but in
 `benchmarks/release_comparison/` it printed them around columns that are not
 angles in radians, such as longitude in degrees, in 32 of the 35 fits on the
 main suite's real datasets, and lowered the held-out score of 5 of its 12
-real datasets by more than 0.005, eyedata's by 0.31. `angle_columns`
-printed no `sin` or `cos` of a column it did not name; with nothing named,
-every fit is the default's. On California housing, with latitude and
+real datasets by more than 0.005, eyedata's by 0.31. With `angle_columns`
+the search prints no `sin` or `cos` of a column it does not name; with
+nothing named, every fit is the default's. On California housing, with latitude and
 longitude in radians and named, every fit was the one without them named.
 The operators run inside the search, on the search rows only, so the
 screen's guarantee is unchanged (see the

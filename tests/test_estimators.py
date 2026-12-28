@@ -460,7 +460,7 @@ class TestTransformSemantics:
         the prediction of every other row in the batch (2.88 alone, -6.6 next
         to the bad row)."""
         X, y = self._log_fit()
-        model = BeamFeatRegressor(random_state=0).fit(X, y)
+        model = BeamFeatRegressor(random_state=0, exact_form=False).fit(X, y)
         alone = model.predict(np.array([[2.0, 1.5]]))
         with pytest.warns(UserWarning, match="1 of 2 rows"):
             batch = model.predict(np.array([[2.0, 1.5], [-3.0, 1.5]]))
@@ -469,7 +469,7 @@ class TestTransformSemantics:
 
     def test_score_refuses_rows_without_a_prediction(self):
         X, y = self._log_fit()
-        model = BeamFeatRegressor(random_state=0).fit(X, y)
+        model = BeamFeatRegressor(random_state=0, exact_form=False).fit(X, y)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             with pytest.raises(ValueError, match="outside the domain"):

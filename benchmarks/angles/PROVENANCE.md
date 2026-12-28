@@ -25,6 +25,7 @@ longitude, columns 6 and 7, converted to radians.
 ../release_comparison/venvs/0.8.2/bin/python -I run.py --version 0.8.2
 ../release_comparison/venvs/0.8.2/bin/python -I run.py --report > TABLES.md
 ../release_comparison/venvs/0.8.3/bin/python -I run.py --version 0.8.3
+../release_comparison/venvs/0.11.0/bin/python -I run.py --version 0.11.0
 ```
 
 0.8.3 ran as 0.8.3.dev0, whose package is the release's but for its version
@@ -32,6 +33,9 @@ string, with every thread of the machine in use. Its records differ from
 0.8.2's in nine fits: eight on California housing, the same with and
 without latitude and longitude named, and one draw of I.18.12 that neither
 release solved. No table changes (`../rerun_0.8.3/`).
+
+0.11.0 ran as 0.11.0.dev0, from commit 44f3ef6, at its default and with
+`angle_columns`.
 
 `results/records_<version>.jsonl` holds one record per fit, with the printed
 formulas and the argument of every printed sin and cos. A law's form counts

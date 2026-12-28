@@ -53,7 +53,7 @@ flowchart TD
   leave none, the screened set is kept, with a warning); with
   `input_test="equation"`, the test runs instead on the columns of the
   equation the forward step chooses on the search rows
-  (`_test_equation_inputs`); then, at the default
+  (`_test_equation_inputs`), and of the whole equation when there is one; then, at the default
   `parsimony="forward"`, the forward step, which adds terms while each adds at
   least `parsimony_tol` to R² (and, with `parsimony_alpha`, rejects the null
   that chance reaches its gain; with a regressor's `node_penalty`, each
@@ -196,6 +196,8 @@ exists.
 | `estimators.py` | the three public estimators: their parameters, `fit`, `predict`, `transform`, `equation` and `latex` for the regressor and the classifier, and the regressor's `domain_report`, `extrapolation_report` and `sympy_equation` |
 | `_base.py` | `_BeamFeatBase`, what the three share: validation, units, the row split and the stages above, prediction on new rows (`_apply`, `_model_output`), the introspection methods (`formulas`, `to_sympy`, `latex_formulas`, `get_feature_names_out`), and the public warnings and errors |
 | `_forward.py` | the forward step's path through the screened set and its chance check (`parsimony_alpha`), where that check would stop the default step (`alpha_stop`), and the short path the search's residual slots take (`forward_order`) |
+| `_whole_equation.py` | the whole equations a regressor's `exact_form` fits on the search rows: the term lists (`term_lists`, `fraction_lists`), the multiplier taken out first (`power_factor`) and the backward elimination (`eliminate`); `_screen_whole` and `_prefer_whole` in `_base.py` test the result and decide whether to use it |
+| `_round_constants.py` | `round_constants`, the other step of `exact_form`: the simplest coefficients within the errors of the fitted ones |
 | `_rendering.py` | number and LaTeX formatting, the equation list (`equations`, for all three estimators) and the notes on what the guarantee covers |
 | `_prediction.py` | the row-by-row evaluation of an expression that fails on some rows |
 | `extrapolation.py` | `ExtrapolationPolicy`, `ExtrapolationReport`, the per-row report (`_row_report`) and the policies the regressor's `predict` applies (`_apply_policy`) |
@@ -238,7 +240,8 @@ inside a fit, `tests/test_parsimony.py` for the forward step, the re-test and
 what the guarantee covers, `tests/test_rendering.py` for the renderings,
 `tests/test_sign.py` for the sign operators, `tests/test_trig.py` for `sin`,
 `cos` and `angle_columns`, `tests/test_categorical.py` for
-`categorical_columns`, `tests/test_screen_equation.py`
+`categorical_columns`, `tests/test_exact_form.py` for `exact_form`,
+`tests/test_screen_equation.py`
 for `screen_equation`, `tests/test_complexity.py` for the size costs,
 `tests/test_domain_report.py` for `domain_report`,
 `tests/test_operating_bounds.py` for the prediction policies, the growth

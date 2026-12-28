@@ -31,7 +31,7 @@ subjects on problems with a known answer, in notebooks you can run.
 | `node_penalty`, `beam_penalty`, `equation_nodes_` | [Charging for equation size](printed-equation.md#charging-for-equation-size) |
 | `sympy_equation()` | [Factoring the fitted equation](printed-equation.md#factoring-the-fitted-equation) |
 | `fdr_controlled_`, `fdr_scope_` | [Quickstart](../quickstart.md#sixty-seconds-to-a-vetted-equation) |
-| `fdp_inflation_` | [Why the equation says "1 of 25"](reading-a-fit.md#why-the-equation-says-1-of-25) |
+| `fdp_inflation_` | [Why the equation says "1 of 26"](reading-a-fit.md#why-the-equation-says-1-of-26) |
 | `equations()`, `equations_` | [The equation at every size](reading-a-fit.md#the-equation-at-every-size) |
 | `selection_report_` | [Audit what selection did](reading-a-fit.md#audit-what-selection-did) |
 | `stability_report` | [One equation or one of many](reading-a-fit.md#one-equation-or-one-of-many) |
@@ -46,6 +46,7 @@ subjects on problems with a known answer, in notebooks you can run.
 | `sin_scaled`, `cos_scaled` | [Fitted frequencies](search.md#fitted-frequencies) |
 | `angle_columns`, `sin`, `cos` | [Angles](search.md#angles) |
 | `categorical_columns` | [Missing values or categoricals](data.md#real-data-with-missing-values-or-categoricals) |
+| `exact_form`, `whole_equation_used_` | [Exact formulas](../settings.md#exact-formulas-exact_form) |
 | `max_inputs` | [Search constraints](search.md#search-constraints) |
 | `n_jobs` | [Speed and memory](search.md#speed-and-memory) |
 | `max_search_rows` | [Tall data](../settings.md#tall-data-max_search_rows) |

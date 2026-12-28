@@ -73,11 +73,13 @@ class TestAngleColumns:
     @pytest.mark.parametrize("seed", [0, 1])
     def test_finds_the_torque_law(self, seed):
         X, signal, y = _torque(seed)
-        model = BeamFeatRegressor(**PANEL, angle_columns=[2]).fit(X, y)
+        # exact_form has sines of its own, so it is off in both.
+        model = BeamFeatRegressor(**PANEL, angle_columns=[2], exact_form=False).fit(X, y)
         arguments = [a for formula in model.feature_formulas_ for a in TRIG_ARGUMENT.findall(formula)]
         assert arguments and set(arguments) == {"x2"}
         assert model.score(X, signal) > 0.999
-        assert BeamFeatRegressor(**PANEL).fit(X, y).score(X, signal) < model.score(X, signal)
+        plain = BeamFeatRegressor(**PANEL, exact_form=False).fit(X, y)
+        assert plain.score(X, signal) < model.score(X, signal)
 
     def test_none_or_empty_changes_nothing(self):
         X, _, y = _torque(0)

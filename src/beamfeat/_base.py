@@ -12,6 +12,7 @@ import logging
 import numbers
 import warnings
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -19,9 +20,10 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_is_fitted
 
 from beamfeat._complexity import term_cost
-from beamfeat._forward import alpha_stop, forward_path
+from beamfeat._forward import _forward_basis, _project_out, alpha_stop, forward_path
 from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regression_output
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
+from beamfeat._whole_equation import MIN_ROWS, bic, whole_equation
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
 from beamfeat.scoring import Scorer, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
@@ -33,6 +35,7 @@ from beamfeat.selection import (
     _ConditionalPermutationSelector,
     _equation_input_test,
     _InputPermutationTest,
+    _paired_select,
     make_selector,
 )
 
@@ -144,6 +147,14 @@ def _check_angle_entries(angle_columns: Any, setting: str = "angle_columns") -> 
     for column in angle_columns:
         if isinstance(column, bool) or not isinstance(column, (numbers.Integral, str)):
             raise TypeError(f"{setting} entries are column positions or names, got {column!r}")
+
+
+def _in_range(target: np.ndarray) -> np.ndarray:
+    """The target, over its largest absolute value when its squares would leave float64's range."""
+    peak, limits = float(np.max(np.abs(target))), np.finfo(np.float64)
+    if peak and not np.sqrt(limits.tiny) <= peak <= np.sqrt(limits.max / len(target)) / 4:
+        return target / peak
+    return target
 
 
 class _BeamFeatBase(_EquationsMixin, BaseEstimator):
@@ -517,7 +528,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
     def _test_equation_inputs(
         self, X, y, rows: _Rows, feature_names, candidate_nodes: list[Node], selection_data,
-        selection_target, screened: list[int],
+        selection_target, screened: list[int], whole_order: Sequence[int] = (),
     ) -> list[int]:
         """The screened candidates whose columns all had their null rejected by the equation test.
 
@@ -527,8 +538,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         the selection rows, which neither chose nor fitted it, by
         :func:`~beamfeat.selection._equation_input_test`, with the screen's
         step-up correction across the columns. A screened candidate is kept
-        when every column it reads had its null rejected. Fills
-        :attr:`input_report_` and :attr:`input_test_equation_`. When the
+        when every column it reads had its null rejected.
+
+        ``whole_order`` are the positions of the whole equation's terms
+        among the candidates. The forward step does not see them; their
+        equation is fitted and tested in the same way, and a column both
+        equations read gets twice the smaller of its two p-values, so each
+        column has one valid p-value and the correction is across columns.
+
+        Fills :attr:`input_report_` and :attr:`input_test_equation_`. When the
         search and the selection share their rows, the test is not run;
         when it leaves no screened candidate, the screened set is returned;
         both with a warning.
@@ -540,12 +558,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 "or selection_holdout=None); the certified terms are used as if input_test "
                 "were False.",
                 UserWarning,
-                stacklevel=5,
+                stacklevel=4,
             )
             return list(screened)
         evaluator = Evaluator({name: X[rows.search, j] for j, name in enumerate(feature_names)})
         columns, index = [], []
         for position, node in enumerate(candidate_nodes):
+            if position in whole_order:
+                continue
             values = evaluator.transform_values(node)
             if values is not None and np.ptp(values) > 0:
                 columns.append(values)
@@ -561,23 +581,36 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         )
         nodes = [candidate_nodes[index[j]] for j in chosen]
         self.input_test_equation_ = [node.name for node in nodes]
+        equations = [(nodes, search_matrix[:, chosen])]
+        if whole_order:
+            whole = [candidate_nodes[position] for position in whole_order]
+            values = [evaluator.transform_values(node) for node in whole]
+            if all(column is not None for column in values):
+                equations.append((whole, np.column_stack(values)))
         screen = self._make_selector()
         correction = getattr(screen, "correction", self.selection_correction)
-        tested = _equation_input_test(
-            nodes, search_matrix[:, chosen], search_target, selection_data,
-            np.asarray(selection_target, dtype=np.float64), screen.target_fdr, correction,
-            screen.random_state,
-        )
-        if tested is None:
-            warnings.warn(
-                "beamfeat: the equation input test could not run, as the equation the "
-                "forward step chose on the search rows is not finite on the selection rows; "
-                "the certified terms are used as if input_test were False.",
-                UserWarning,
-                stacklevel=5,
+        read = [set().union(*(node.columns() for node in terms)) for terms, _ in equations]
+        n_tests = len(equations) * len(set().union(*read)) if len(equations) > 1 else None
+        by_column: dict[str, list[float]] = {}
+        for terms, matrix in equations:
+            tested = _equation_input_test(
+                terms, matrix, search_target, selection_data,
+                np.asarray(selection_target, dtype=np.float64), screen.target_fdr, correction,
+                screen.random_state, n_tests=n_tests,
             )
-            return list(screened)
-        tested_columns, p_values = tested
+            if tested is None:
+                warnings.warn(
+                    "beamfeat: the equation input test could not run, as the equation the "
+                    "forward step chose on the search rows is not finite on the selection rows; "
+                    "the certified terms are used as if input_test were False.",
+                    UserWarning,
+                    stacklevel=4,
+                )
+                return list(screened)
+            for column, p_value in zip(*tested):
+                by_column.setdefault(column, []).append(float(p_value))
+        tested_columns = sorted(by_column)
+        p_values = np.array([min(1.0, len(by_column[c]) * min(by_column[c])) for c in tested_columns])
         step_up = _benjamini_yekutieli if correction == "by" else _benjamini_hochberg
         rejected = {tested_columns[i] for i in step_up(p_values, screen.target_fdr)}
         q_values = _adjusted_p_values(p_values, correction)
@@ -594,8 +627,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         report(
             self.verbose,
             1,
-            f"equation input test: {len(tested_columns)} columns of a {len(nodes)}-term "
-            f"equation, null rejected for {len(rejected)} -> {len(eligible)} of "
+            f"equation input test: {len(tested_columns)} columns of "
+            + " and ".join(f"a {len(terms)}-term equation" for terms, _ in equations)
+            + f", null rejected for {len(rejected)} -> {len(eligible)} of "
             f"{len(screened)} certified terms kept",
         )
         if not eligible:
@@ -604,7 +638,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 f"test failed to reject at target FDR {screen.target_fdr:.3g}. The certified "
                 "terms are used as if input_test were False.",
                 NoDiscoveriesWarning,
-                stacklevel=5,
+                stacklevel=4,
             )
             return list(screened)
         self._inputs_dropped_ = len(screened) - len(eligible)
@@ -815,6 +849,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self._warn_constant_columns(X, feature_names)
         rows = self._split_rows(n_samples)
         nodes = self._search(X, y, rows, feature_names, units)
+        whole_nodes = self._whole_equation(X, y, rows, feature_names, units)
 
         self.selection_result_ = None
         self.selection_report_: list[dict] | None = None
@@ -825,12 +860,14 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self.equations_: list[dict] | None = None
         self.input_report_: list[dict] | None = None
         self.input_test_equation_: list[str] | None = None
-        self._inputs_dropped_ = 0
+        self._inputs_dropped_ = self._whole_screened_ = 0
 
         candidate_nodes: list[Node] = []
         forward_path = None
         if self.selector is not None:
-            nodes, candidate_nodes, forward_path = self._select(X, y, rows, feature_names, units, nodes)
+            nodes, candidate_nodes, forward_path = self._select(
+                X, y, rows, feature_names, units, nodes, whole_nodes
+            )
         return self._finalise(X, nodes, candidate_nodes, forward_path, feature_names, units)
 
     def _warn_constant_columns(self, X: np.ndarray, feature_names: list[str]) -> None:
@@ -1028,7 +1065,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         return kept
 
     def _select(
-        self, X: np.ndarray, y: np.ndarray, rows: _Rows, feature_names: list[str], units, nodes: list[Node]
+        self, X: np.ndarray, y: np.ndarray, rows: _Rows, feature_names: list[str], units, nodes: list[Node],
+        whole_nodes: Sequence[Node] = (),
     ) -> tuple[list[Node], list[Node], tuple[list[int], list[float], int] | None]:
         """Screen the search's expressions on the selection rows and choose the terms to fit.
 
@@ -1060,7 +1098,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         # multiplicity correction is trivial for it, not the test.
         if candidate_nodes:
             matrix = np.column_stack(candidate_columns)
-            selection_result = selector.select(matrix, selection_target)
+            whole_order: list[int] = []
+            if whole_nodes:
+                matrix, candidate_nodes, selection_result, whole_order = self._screen_whole(
+                    whole_nodes, evaluator, selector, matrix, selection_target, candidate_nodes
+                )
+            else:
+                selection_result = selector.select(matrix, selection_target)
             self.selection_result_ = selection_result
             self._report_screen(selection_result, selector, candidate_nodes)
             for diagnostic in selection_result.warnings_raised:
@@ -1068,10 +1112,26 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             screened = set(int(i) for i in selection_result.selected)
 
             if selection_result.n_selected > 0:
-                keep_order, retest, forward_path = self._choose_terms(
-                    X, y, rows, feature_names, units, matrix, selection_data, selection_target,
-                    candidate_nodes, screened,
-                )
+                eligible = screened
+                if self.input_test == "equation":
+                    eligible = set(self._test_equation_inputs(
+                        X, y, rows, feature_names, candidate_nodes, selection_data,
+                        selection_target, sorted(screened), whole_order,
+                    ))
+                searched = eligible - set(whole_order)
+                self._whole_screened_ = len(eligible) - len(searched) if searched else 0
+                keep_order, retest, forward_path = [], None, ([], [], 0)
+                # With no certified term of the search's own, the whole equation
+                # is used, or its certified terms when only some of them are.
+                if searched or not set(whole_order) <= eligible:
+                    keep_order, retest, forward_path = self._choose_terms(
+                        X, y, rows, feature_names, units, matrix, selection_data, selection_target,
+                        candidate_nodes, searched or eligible,
+                    )
+                if whole_order and self._prefer_whole(matrix, selection_target, whole_order, keep_order, eligible):
+                    order, scores, _ = self._forward_path(matrix, selection_target, whole_order)
+                    keep_order, retest, forward_path = sorted(order), None, (order, scores, len(order))
+                    self._alpha_stop_, self.whole_equation_used_ = None, True
                 nodes = [candidate_nodes[index] for index in keep_order]
                 kept = set(keep_order)
                 self.fdr_controlled_ = bool(nodes)
@@ -1083,7 +1143,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 )
 
             self.selection_report_ = self._selection_records(
-                candidate_nodes, selection_result, screened, kept
+                candidate_nodes, selection_result, screened, kept, whole_order
             )
         else:
             # Nothing could even be evaluated on the selection rows, so no
@@ -1106,6 +1166,130 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 stacklevel=3,
             )
         return nodes, candidate_nodes, forward_path
+
+    def _whole_equation(self, X, y, rows: _Rows, feature_names: list[str], units) -> list[Node]:
+        """The equation :mod:`beamfeat._whole_equation` finds on the search rows; empty when off.
+
+        Its terms come from lists of its own, beyond ``max_depth`` and the
+        search's operators, but it runs on the search's rows and keeps to
+        ``max_inputs``, ``include_originals`` and, for fitted constants in a
+        denominator, ``fitted_ops``. Numbers too large or too small for its
+        sums of squares leave the search's terms on their own.
+        """
+        if not hasattr(self, "_exact_form_"):
+            return []
+        self.whole_equation_used_ = False
+        if not self._exact_form_ or not rows.use_holdout or len(rows.selection) < MIN_ROWS:
+            return []
+        sample = self._search_sample(rows.search)
+        inputs = X[sample]
+        # Category codes are names, not numbers to multiply.
+        codes = self._angle_names(feature_names, "categorical_columns")
+        varying = [
+            index for index in range(X.shape[1])
+            if feature_names[index] not in codes and not is_constant(inputs[:, index])
+        ]
+        if not varying:
+            return []
+        evaluator = Evaluator({feature_names[index]: inputs[:, index] for index in varying}, units=units)
+
+        def evaluate(node: Node) -> np.ndarray | None:
+            if (
+                (self.max_inputs is not None and len(node.columns()) > self.max_inputs)
+                or (node.is_leaf and not self.include_originals)
+                or (node.n_constants and "inv_shift" not in self.fitted_ops)
+            ):
+                return None
+            return evaluator.transform_values(node)
+
+        try:
+            with np.errstate(over="raise", divide="raise", invalid="raise"):
+                nodes = whole_equation(
+                    evaluator.leaf_nodes(), evaluate, inputs[:, varying], _in_range(y[sample]), self.random_state
+                )
+        except (FloatingPointError, np.linalg.LinAlgError) as error:
+            report(self.verbose, 1, f"whole equation: skipped, the numbers are too large or too small ({error})")
+            return []
+        if len(sample) < len(rows.search) and nodes:
+            # All the terms or none: each is tested given the others.
+            if len(self._check_on_search_rows(nodes, X, rows.search, feature_names, units)) < len(nodes):
+                return []
+        return nodes
+
+    def _screen_whole(
+        self, whole_nodes, evaluator: Evaluator, selector, matrix, target, candidate_nodes
+    ) -> tuple[np.ndarray, list[Node], Any, list[int]]:
+        """Add the whole equation's terms to the screen, each tested given the others.
+
+        The equation was fixed on the search rows. On the selection rows each
+        of its terms is tested given the rest (the Freedman-Lane test of
+        ``certify_test="conditional"``), and one step-up correction runs over
+        these p-values and the searched candidates' together, so the level
+        covers both. Returns the extended matrix, candidates and result, and
+        the terms' positions, empty when a term cannot be evaluated.
+        """
+        columns = [evaluator.transform_values(node) for node in whole_nodes]
+        if any(values is None for values in columns):
+            return matrix, candidate_nodes, selector.select(matrix, target), []
+        extra = np.column_stack(columns)
+        n_tests = matrix.shape[1] + extra.shape[1]
+        n_permutations, messages = selector._permutation_budget(n_tests)
+        test = _ConditionalPermutationSelector(
+            target_fdr=selector.target_fdr,
+            random_state=selector.random_state,
+            correction=selector.correction,
+            n_permutations=n_permutations,
+            auto_permutations=selector.auto_permutations,
+            max_permutations=selector.max_permutations,
+        )
+        # A term that cannot be tested gets p-value 1, so the equation is not used: nothing to log.
+        test.quiet = True
+        numeric = _in_range(target)
+        if numeric is target:
+            result, conditional = _paired_select(selector, matrix, test, extra, target)
+        else:
+            result, conditional = selector.select(matrix, target), test.select(extra, numeric)
+        p_values = np.concatenate([result.p_values, conditional.p_values])
+        correct = _benjamini_hochberg if selector.correction == "bh" else _benjamini_yekutieli
+        selected = np.sort(correct(p_values, selector.target_fdr))
+        statistics = 1.0 - p_values
+        result = replace(
+            result,
+            selected=selected,
+            statistics=statistics,
+            p_values=p_values,
+            q_values=_adjusted_p_values(p_values, selector.correction),
+            threshold=float(np.min(statistics[selected])) if selected.size else float("inf"),
+            n_candidates=n_tests,
+            warnings_raised=list(dict.fromkeys([*result.warnings_raised, *messages])),
+        )
+        positions = list(range(matrix.shape[1], n_tests))
+        return np.column_stack([matrix, extra]), candidate_nodes + list(whole_nodes), result, positions
+
+    def _prefer_whole(self, matrix, target, whole_order: list[int], keep_order: list[int], screened: set[int]) -> bool:
+        """Whether the whole equation replaces the forward step's.
+
+        Only when the null of every one of its terms was rejected (and, with
+        ``input_test="equation"``, of every column it reads), its R^2 on
+        the selection rows is within ``parsimony_tol`` of the forward step's
+        equation or above it, and its BIC there is smaller.
+        """
+        if not set(whole_order) <= screened:
+            return False
+        if not keep_order:
+            return True
+        numeric = _in_range(np.asarray(target, dtype=np.float64))
+        total = float(np.sum((numeric - numeric.mean()) ** 2))
+
+        def rss(order: list[int]) -> float:
+            residual = _project_out(_forward_basis(matrix, order), numeric)
+            return float(residual @ residual)
+
+        ours, theirs = rss(whole_order), rss(keep_order)
+        n_rows = numeric.size
+        return ours - theirs <= self.parsimony_tol * total and (
+            bic(ours, total, n_rows, len(whole_order)) < bic(theirs, total, n_rows, len(keep_order))
+        )
 
     def _report_screen(self, selection_result, selector: Selector, candidate_nodes: list[Node]) -> None:
         """The verbose report of the screen: its outcome, and at level 2 the strongest terms."""
@@ -1150,12 +1334,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         # The terms parsimony and its fallbacks draw from: the
         # screened set, less any term the input test removes.
         eligible = sorted(screened)
-        if self.input_test == "equation":
-            eligible = self._test_equation_inputs(
-                X, y, rows, feature_names, candidate_nodes, selection_data,
-                selection_target, eligible,
-            )
-        elif self.input_test:
+        if self.input_test and self.input_test != "equation":
             eligible = self._test_inputs(
                 candidate_nodes, selection_data, selection_target, eligible
             )
@@ -1240,10 +1419,16 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         )
 
     def _selection_records(
-        self, candidate_nodes: list[Node], selection_result, screened: set[int], kept: set[int]
+        self, candidate_nodes: list[Node], selection_result, screened: set[int], kept: set[int],
+        whole_order: Sequence[int] = (),
     ) -> list[dict]:
-        """The rows of :attr:`selection_report_`, one per screened candidate."""
-        return [
+        """The rows of :attr:`selection_report_`, one per screened candidate.
+
+        ``whole_order`` are the positions of the whole equation's terms. Each
+        was tested given the others, which its row lists under ``"given"``; a
+        formula the search found too has two rows, one per test.
+        """
+        records = [
             {
                 "formula": candidate_nodes[i].name,
                 "p_value": (
@@ -1260,6 +1445,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             }
             for i in range(len(candidate_nodes))
         ]
+        for i, record in enumerate(records):
+            record["given"] = [candidate_nodes[j].name for j in whole_order if j != i] if i in whole_order else []
+        return records
 
     def _finalise(
         self, X: np.ndarray, nodes: list[Node], candidate_nodes: list[Node], forward_path,

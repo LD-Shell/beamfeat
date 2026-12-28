@@ -51,6 +51,7 @@ SETTINGS = {
     "0.8.0": ("default",),
     "0.8.2": ("default", "sin_cos", "angle_columns"),
     "0.8.3": ("default", "sin_cos", "angle_columns"),
+    "0.11.0": ("default", "angle_columns"),
 }
 DRAWS = range(5)
 U15, U13 = (1.0, 5.0), (1.0, 3.0)
@@ -209,10 +210,12 @@ def report(folder):
     for path in sorted(folder.glob("records_*.jsonl")):
         rows += [json.loads(line) for line in path.open()]
     pick = {(r["study"], r["item"], r["version"], r["config"]): r for r in rows}
-    settings = [("0.8.0", "default"), ("0.8.2", "default"), ("0.8.2", "sin_cos"), ("0.8.2", "angle_columns")]
+    settings = [("0.8.0", "default"), ("0.8.2", "default"), ("0.8.2", "sin_cos"), ("0.8.2", "angle_columns"),
+                ("0.11.0", "default"), ("0.11.0", "angle_columns")]
     names = {("0.8.0", "default"): "0.8.0", ("0.8.2", "default"): "0.8.2",
              ("0.8.2", "sin_cos"): "0.8.2 `sin`, `cos` in `unary_ops`",
-             ("0.8.2", "angle_columns"): "0.8.2 `angle_columns`"}
+             ("0.8.2", "angle_columns"): "0.8.2 `angle_columns`",
+             ("0.11.0", "default"): "0.11.0", ("0.11.0", "angle_columns"): "0.11.0 `angle_columns`"}
     table = laws()
 
     def fits(name, version, config):
@@ -263,8 +266,9 @@ def report(folder):
           "(formulas and score).\n")
     print("## California housing, latitude and longitude in radians\n")
     print("Held-out R² by split; formulas compared with the 0.8.2 default's.\n")
-    print("| split | 0.8.0 | 0.8.2 | 0.8.2 `angle_columns=[6, 7]` | same formulas as the 0.8.2 default |")
-    print("| :-- | --: | --: | --: | :-- |")
+    print("| split | 0.8.0 | 0.8.2 | 0.8.2 `angle_columns=[6, 7]` | 0.11.0 | 0.11.0 `angle_columns=[6, 7]` | "
+          "same formulas with and without them, 0.8.2 |")
+    print("| :-- | --: | --: | --: | --: | --: | :-- |")
     for split in range(5):
         item = f"california_housing:{split}"
         cells = [pick.get(("california", item, v, c)) for v, c in settings if c != "sin_cos"]

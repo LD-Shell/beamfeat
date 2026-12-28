@@ -428,6 +428,7 @@
     "extrapolation": "Generated regressions keep warnings and the fitted equation. Explicit prediction policies depend on the user's operating limits and handling of undefined rows.",
     "node_penalty": "Optional R² cost per forward equation node; default 0 leaves forward selection unchanged.",
     "beam_penalty": "Optional score cost per expression node during beam admission; default 0 leaves search unchanged.",
+    "exact_form": "Prints a compact law exactly where it can: whole equations from short fixed lists of terms, and rounded constants. The default, auto, is on where the other settings allow it.",
     "parsimony_holdout": "Re-tests the printed terms on rows held back for it: see the user guide's page on the printed equation.",
     "certify_test": "Chooses the test of the parsimony_holdout re-test, which is left out.",
     "categorical_columns": "Names columns of whole-number category codes, which the search also tries as indicators [x = c]. The script instead encodes text category columns as one column per category before the fit (Your data has: Text or category columns).",

@@ -5,13 +5,37 @@ description: "beamfeat's measured results: high-dimensional data, tecator agains
 # Benchmarks
 
 **All beamfeat results use the defaults unless stated otherwise.** The
-release comparison and SRBench 2021's problems were run on 0.10.0; the other
-beamfeat figures were rerun on 0.9.0 or 0.10.0, or checked against a 0.9.0
-run, and 0.10.0's default fit gives 0.9.0's on all 1,430 items of the
-[release comparison](#release-comparison). The
+known formulas, the Feynman equations and the release comparison were run on
+0.11.0, whose default adds
+[`exact_form`](settings.md#exact-formulas-exact_form). The other beamfeat
+figures are from 0.9.0 or 0.10.0, and hold for 0.11.0 with `exact_form=False`,
+which gives their fits on all 1,430 items of the
+[release comparison](#release-comparison). The default changes compact laws of
+a few inputs; on 25 fits of five datasets with 81 to 4,088 columns it gave
+the same results. The
 [run records](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/rerun_0.9.0)
 document each study. [Reading the paper today](#reading-the-paper-today)
 compares these results with the paper (TMLR 2026, beamfeat 0.4.2).
+
+## The default's exact formulas
+
+[`benchmarks/exact_form/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form)
+measures `exact_form`, which is on by default for regression, against
+`exact_form=False`:
+
+| data | noise | `exact_form=False` | default |
+| :-- | :-- | --: | --: |
+| [243 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 9.0% | 18.6% |
+| | 1% | 3.4% | 10.8% |
+| | 10% | 0.5% | 6.7% |
+| SRBench 2021's 130 laws, with which they were chosen, exact formulas | none | 43.3% | 60.5% |
+| | 10% | 20.3% | 50.4% |
+
+The study of the 243 laws fixed its conditions before any fit. Of its 3,639
+splits, 3 lost an exact formula and 285 gained one, and the median fit took
+1.36 times as long. On 43 real tables from PMLB with at most seven inputs, mean
+held-out R² rose by more than 0.005 on 5 and fell by as much on none. On 78
+PMLB tables with more inputs nothing changed.
 
 ## When to change the defaults
 
@@ -22,12 +46,14 @@ See [Choosing a setting](settings.md) for examples and trade-offs.
 | :-- | :-- | :-- |
 | `sign_shift` in `fitted_ops` | a target that switches at a threshold | held-out R² 0.76–0.88 → 0.997–0.999 |
 | `sin_scaled`, `cos_scaled` in `fitted_ops` | a periodic term of unknown frequency | median held-out R² on 20 Friedman #1 splits 0.796 → 0.911, median terms 11 → 15 |
-| `angle_columns` | angles in radians | adding `sin` and `cos` only for angle columns raised exact recoveries from 0 to 27 in 60 fits across 12 AI Feynman laws |
+| `angle_columns` | angles in radians, in laws of more than three inputs | took the search from 0 to 27 exact recoveries in 60 fits of 12 AI Feynman laws (`exact_form=False`); the default finds 29 with or without it |
 | `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables; higher on 7 of 20 PMLB sets, lower on 4 |
 | `residual_slots=10` with `parsimony_alpha=0.05` | a weak logarithmic term beside a dominant product ratio | exact law in 0 → 33 of 60 fits |
 | `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
 | `node_penalty=0.0001, beam_penalty=0.002` | fewer equation nodes, without another data split | median nodes 69 → 46.5 on six laws, mean R² 0.00081 lower; held-out score more than 0.005 lower on 5 of 11 real datasets |
 | `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
+| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 28.5% → 1.0% at 10% noise; held-out R² more than 0.005 lower on 13 of 43 small real tables, higher on 4 |
+| `exact_form=False` | the finite-sample guarantee for every term, or least-squares constants | as the table above |
 | `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
 ## High-dimensional data
@@ -167,32 +193,35 @@ under which assumptions.
   ([`benchmarks/run_benchmarks.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/run_benchmarks.py),
   one 70/30 split per dataset). Mean R² over the ten core-suite problems, and recovery of
   the generating columns over the ten synthetic problems that declare them;
-  the two sets differ by one dataset each. beamfeat: mean R² 0.9990, fits of
-  about 0.6 s, 10/10 recovered. LightGBM 0.9798, ridge 0.8442; in the paper's
+  the two sets differ by one dataset each. beamfeat: mean R² 0.9994, fits of
+  about 0.2 s, 10/10 recovered. LightGBM 0.9798, ridge 0.8442; in the paper's
   run, autofeat 0.9970, at about 12 s a fit, with 8/10 recovered. On the
   purely linear problem, where feature construction has nothing to add, ridge
   ties beamfeat.
 - **Feynman equations**
   ([`benchmarks/feynman_panel.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/feynman_panel.py),
-  12 physics laws, 0.1% noise). 10/12 are solved at the SRBench criterion,
-  and the exact form is found for 10 of the 11 laws that have one within the
-  search's depth, at about 0.5 s per equation. Constants inside expressions
-  find the Gaussian as `exp(-0.5*(x0)^2)` and relativistic velocity addition
-  as `(x0 + x1)/((x0*x1) + 1)`. The two misses are limits of the search
-  space: a depth-3 rational (a weighted mean) and depth-4 nesting (a
-  distance). The paper, without constants inside expressions, also solved
-  10, with the exact form on 8 of 9.
+  12 physics laws, 0.1% noise). All 12 are solved at the SRBench criterion
+  and printed in the law's form, at about 0.5 s per equation. Constants inside
+  expressions find the Gaussian as `exp(-0.5*(x0)^2)` and relativistic velocity
+  addition as `(x0 + x1)/((x0*x1) + 1)`. Two laws are beyond the search's depth
+  and come from the whole equations: a weighted mean, as two fractions over one
+  denominator, and a distance, `sqrt((x0 - x1)^2 + (x2 - x3)^2)`. The paper
+  solved 10, with the exact form on 8 of 9.
 - **SRBench 2021's ground-truth problems**
   ([`benchmarks/srbench_2021_gt/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/srbench_2021_gt)).
   SRBench 2021's protocol, run on its 130 Feynman and Strogatz datasets at
   all ten of its seeds with one fixed setting (`max_depth=3` with the fitted
-  sine and cosine) and set beside the results SRBench published for its 14
-  methods; SRBench itself has not run beamfeat. The exact formula was
+  sine and cosine, and `exact_form=False`) and set beside the results SRBench
+  published for its 14 methods; SRBench itself has not run beamfeat. The exact
+  formula was
   found on 43.3% of laws at noise 0, second to AI Feynman's 52.6%; on 42.6%
   and 40.6% at noise 0.001 and 0.01, ahead of every published method at all
   ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
   level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
-  above 0.999, two to six published methods are ahead.
+  above 0.999, two to six published methods are ahead. With `exact_form` on,
+  the four rates are 60.5%, 57.6%, 54.1% and 50.4%; its term lists were chosen
+  with these laws in view, so they are not a fair comparison with the published
+  methods.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
   is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test is
   distribution-free, so heavy tails do not affect its validity.
@@ -339,16 +368,16 @@ comparison study's mean R² is 0.804 at the default, 0.783 with
 ## Release comparison
 
 [`benchmarks/release_comparison/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/release_comparison)
-runs the same benchmarks, data, splits and seeds through ten releases, from
-0.4.2, the paper's, to 0.10.0, on one software stack: about 46,000 fits. The
+runs the same benchmarks, data, splits and seeds through eleven releases, from
+0.4.2, the paper's, to 0.11.0, on one software stack: about 50,000 fits. The
 paper's release against the current one, at their defaults:
 
-| measure | 0.4.2 (the paper's) | 0.10.0 |
+| measure | 0.4.2 (the paper's) | 0.11.0 |
 | :-- | --: | --: |
-| Feynman panel, fits solved of 60 | 47 | 50 |
+| Feynman panel, fits solved of 60 | 47 | 60 |
 | search stress laws, exact recovery | 0.883 | 1.000 |
 | riders at signal to noise 1 (conditional FDR) | 0.736 | 0.723 |
-| 7 real datasets, mean held-out score | 0.725 | 0.727 |
+| 7 real datasets, mean held-out score | 0.725 | 0.726 |
 | fit time, relative to 0.4.2 | 1 | 0.6 |
 | peak fit memory, relative to 0.4.2 | 1 | 0.2 |
 
@@ -358,7 +387,7 @@ default.
 
 ## Test suite
 
-The 1,356 tests include scikit-learn's full estimator-conformance checks.
+The 1,469 tests include scikit-learn's full estimator-conformance checks.
 CI enforces a 90% statement coverage floor.
 
 <a id="corrections-since-the-paper"></a>
@@ -367,7 +396,7 @@ CI enforces a 90% statement coverage floor.
 
 The paper describes release 0.4.2, archived with its run records at
 [10.5281/zenodo.23417132](https://doi.org/10.5281/zenodo.23417132). Some of
-its numbers differ from what 0.9.0 and 0.10.0 give, for four reasons: two
+its numbers differ from what later releases give, for four reasons: two
 bugs, figures from runs made under an earlier release, later changes to the
 search, and speed. The archived records are kept as they were run.
 
@@ -434,4 +463,4 @@ The [changelog](changelog.md) lists every change.
 The paper's timings and memory figures describe 0.4.2. Over the eight timing
 items of the
 [release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md),
-0.10.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory.
+0.11.0 fits in about 0.6 of 0.4.2's time with a fifth of its memory.

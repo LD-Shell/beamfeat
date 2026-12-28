@@ -165,7 +165,7 @@ class TestSelectionIntegration:
         model = BeamFeatRegressor(max_depth=2, beam_width=20, random_state=1).fit(X, y)
         report = model.selection_report_
         assert report and all(
-            set(row) == {"formula", "p_value", "q_value", "statistic", "screened", "kept"}
+            set(row) == {"formula", "p_value", "q_value", "statistic", "screened", "kept", "given"}
             for row in report
         )
         for row in report:

@@ -56,6 +56,10 @@ def _format_coefficient(value: float, precision: int, style: str) -> str:
     return text
 
 
+# A constant below this share of the numbers it is the difference of is their rounding error.
+_CANCELLED = 8 * float(np.finfo(float).eps)
+
+
 def _linear_terms(
     coefficients: np.ndarray, intercept: float, scaler, max_terms: int | None, *, include_zeros: bool = False
 ) -> tuple[list[tuple[int, float]], float]:
@@ -87,7 +91,11 @@ def _linear_terms(
     # a term such as 5*log(x) with mean 8 would otherwise shift every value
     # the shortened equation gives by 40.
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-        offset = float(intercept - np.sum(raw_coefficients[order] * scaler.mean_[order]))
+        shares = raw_coefficients[order] * scaler.mean_[order]
+        offset = float(intercept - np.sum(shares))
+        # What cancels to rounding error is zero, as is a rounded-off intercept.
+        if abs(offset) <= _CANCELLED * (abs(intercept) + float(np.sum(np.abs(shares)))):
+            offset = 0.0
     if np.all(np.isfinite(raw_coefficients[order])) and math.isfinite(offset):
         terms = [
             (int(index), float(raw_coefficients[index]))
@@ -141,7 +149,8 @@ def _render_linear_equation(
 
     The terms and constant are those of :func:`_linear_terms`, and no
     ``style`` displays a nonzero coefficient as zero (see
-    ``_format_coefficient``). Shared by the regressor's ``equation`` and the
+    ``_format_coefficient``). A coefficient of exactly 1 and a constant of
+    exactly 0 are left out. Shared by the regressor's ``equation`` and the
     classifier's log-odds ``equation`` so the two cannot drift in
     formatting.
     """
@@ -149,20 +158,23 @@ def _render_linear_equation(
     parts = []
     for index, coefficient in terms:
         sign = "-" if coefficient < 0 else "+"
-        parts.append(
-            f" {sign} {_format_coefficient(abs(coefficient), precision, style)}"
-            f"*{formulas[index]}"
-        )
+        factor = "" if _is_one(coefficient) else _format_coefficient(abs(coefficient), precision, style) + "*"
+        parts.append(f" {sign} {factor}{formulas[index]}")
 
     body = "".join(parts).lstrip()
     body = body.removeprefix("+ ")
     offset_sign = "-" if offset < 0 else "+"
-    constant = f" {offset_sign} {_format_coefficient(abs(offset), precision, style)}"
+    constant = f" {offset_sign} {_format_coefficient(abs(offset), precision, style)}" if offset else ""
     return (
         f"{lhs} = {body}{constant}"
         if body
         else f"{lhs} = {_format_coefficient(offset, precision, style)}"
     )
+
+
+def _is_one(coefficient: Any) -> bool:
+    """Whether a coefficient is 1 or -1, to the rounding of undoing the scaler."""
+    return abs(abs(float(coefficient)) - 1.0) <= _CANCELLED
 
 
 _LATEX_TEXT_ESCAPES = str.maketrans({
@@ -257,12 +269,14 @@ def _render_linear_latex(
         # A feature that starts with a digit would run into the coefficient.
         joiner = r" \cdot " if feature[:1].isdigit() else " "
         number = _latex_number(_format_coefficient(abs(coefficient), precision, style))
-        parts.append(f" {sign} {number}{joiner}{feature}")
+        parts.append(f" {sign} {feature}" if _is_one(coefficient) else f" {sign} {number}{joiner}{feature}")
 
     body = "".join(parts).lstrip()
     body = body.removeprefix("+ ")
     if not body:
         return _latex_number(_format_coefficient(offset, precision, style))
+    if not offset:
+        return body
     offset_sign = "-" if offset < 0 else "+"
     return f"{body} {offset_sign} {_latex_number(_format_coefficient(abs(offset), precision, style))}"
 
@@ -358,11 +372,13 @@ class _EquationsMixin:
         # expression cannot be evaluated on the full training data; pointing
         # that caller at parsimony=None would be advice they have taken.
         dropped = int(getattr(self, "_inputs_dropped_", 0))
-        remedy = (
-            f"; parsimony=None prints all {screened - dropped}" if self.parsimony is not None else ""
-        )
+        whole = int(getattr(self, "_whole_screened_", 0))
+        listed = f"the search's {screened - dropped - whole}" if whole else f"all {screened - dropped}"
+        # parsimony=None leaves the whole equation out, and exact_form=True refuses it.
+        exact = getattr(self, "whole_equation_used_", False) or getattr(self, "exact_form", False) is True
+        remedy = "" if self.parsimony is None or exact else f"; parsimony=None prints {listed}"
         if self._penalized_forward():
-            remedy = f"; equations() lists all {screened - dropped}"
+            remedy = f"; equations() lists {listed}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
         hint = self._alpha_hint(of_these=False)
@@ -422,7 +438,9 @@ class _EquationsMixin:
         if not self.equations_:
             return "no equation list: the screen rejected no null"
 
-        screened = len(self.equations_)
+        # The path leaves out terms input_test dropped and, beside a whole
+        # equation, the terms that are not in the equation used.
+        listed, screened = len(self.equations_), int(self.selection_result_.n_selected)
         alpha_line = getattr(self, "_alpha_stop_", None) if self._alpha_hint(of_these=False) else None
         rows = [
             (
@@ -455,8 +473,11 @@ class _EquationsMixin:
             cells = [cell.rjust(width) for cell, width in zip(row[1:5], widths[1:])]
             return " ".join([row[0].ljust(widths[0]), *cells, row[5]]).rstrip()
 
+        title = f"the {screened} screened term{'' if screened == 1 else 's'}"
+        if listed < screened:
+            title = f"{listed} of {title}"
         lines = [
-            f"Forward path through the {screened} screened term{'' if screened == 1 else 's'}. "
+            f"Forward path through {title}. "
             f"{measure}, on the rows screening used; gain is the R^2 the line's last "
             "term adds.",
             line(header),
@@ -468,7 +489,7 @@ class _EquationsMixin:
                 lines.append(elided)
             previous = int(row[1])
             lines.append(line(row))
-        if previous < screened:
+        if previous < listed:
             lines.append(elided)
         lines.append(self._path_model_note())
         if alpha_line is not None:
@@ -495,7 +516,9 @@ class _EquationsMixin:
                 else "some screened terms could not be evaluated on the full training data"
             )
             return f"No line is the {returned}: {reason}."
-        if self.parsimony is None:
+        if getattr(self, "whole_equation_used_", False):
+            how = "a whole equation, which replaced the forward step's"
+        elif self.parsimony is None:
             how = "parsimony=None keeps the whole screened set"
         elif retested and self.certification_result_.n_selected:
             how = "the forward subset, as re-tested on held-back rows"
@@ -504,7 +527,9 @@ class _EquationsMixin:
         elif self._penalized_forward():
             how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):
-            how = "the forward step keeps every screened term"
+            how = "the forward step keeps every screened term" + (
+                "" if len(self.equations_) == self.selection_result_.n_selected else " left to it"
+            )
         elif marked[0] == self._forward_stop_:
             how = (
                 "the forward step stops before the first gain below "
@@ -526,7 +551,9 @@ class _EquationsMixin:
                 "No line carries the FDR guarantee: fdr_controlled_ is False, since "
                 "selection did not run on rows held out of the search."
             )
-        last = f"the screened set of {screened} term{'' if screened == 1 else 's'} (line {screened})"
+        last = f"the screened set of {screened} term{'' if screened == 1 else 's'}"
+        if len(getattr(self, "equations_", None) or range(screened)) == screened:
+            last += f" (line {screened})"
         if (
             self.fdr_scope_ == "printed equation"
             and self.certification_result_ is not None

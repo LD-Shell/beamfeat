@@ -556,10 +556,9 @@ class PermutationSelector(Selector):
             n_classes = len(classes)
             observed = self._classification_stat(standardised, codes, n_classes)
 
-            null_counts = np.zeros(n_features)
-            for _ in range(n_permutations):
-                permuted = rng.permutation(codes)
-                null_counts += self._classification_stat(standardised, permuted, n_classes) >= observed * tie_factor
+            null_counts = _class_exceedances(
+                standardised, codes, observed * tie_factor, n_permutations, rng
+            )
         else:
             # Observed and permuted statistics share the same target vector.
             unit = _standardise_target(target.astype(np.float64))
@@ -568,20 +567,17 @@ class PermutationSelector(Selector):
             if not np.any(unit):
                 null_counts[:] = n_permutations  # constant target: p-values 1
             else:
-                chunk_size = 512
-                remaining = n_permutations
-                while remaining > 0:
-                    current = min(chunk_size, remaining)
-                    permuted = np.empty((n_samples, current))
-                    for column in range(current):
-                        permuted[:, column] = rng.permutation(unit)
-                    null_stats = np.abs(standardised.T @ permuted) / n_samples
+                for permuted in _permutation_batches(unit, n_permutations, rng, extra=n_features):
+                    null_stats = np.abs(standardised.T @ permuted.T) / n_samples
                     null_counts += np.sum(null_stats >= observed[:, None] * tie_factor, axis=1)
-                    remaining -= current
 
         # Add-one estimator: valid in finite samples, and p-values can never be zero.
         p_values = (null_counts + 1.0) / (n_permutations + 1.0)
 
+        return self._result(p_values, messages)
+
+    def _result(self, p_values, messages):
+        n_features = len(p_values)
         correct = _benjamini_hochberg if self.correction == "bh" else _benjamini_yekutieli
         selected = correct(p_values, self.target_fdr)
         q_values = _adjusted_p_values(p_values, self.correction)
@@ -609,6 +605,47 @@ class PermutationSelector(Selector):
 # Elements in one block of permuted residual vectors, so that a block stays
 # near 32 MB however many rows are tested.
 _BLOCK_ELEMENTS = 1 << 22
+
+
+# A marginal draw feeds one matrix multiply. A conditional draw feeds
+# several projections, so keep its larger set of temporaries in cache.
+_MARGINAL_ELEMENTS = 1 << 18
+_CONDITIONAL_ELEMENTS = 1 << 15
+
+
+def _permutation_batches(
+    vector: np.ndarray, draws: int, rng: np.random.Generator, extra: int = 0, limit: int = _MARGINAL_ELEMENTS
+):
+    """Independent row permutations in bounded, contiguous batches.
+
+    For a seeded stream, permuted on rows consumes the same shuffles as a
+    loop over permutation(vector). The broadcast is a view of one vector.
+    """
+    size = max(1, min(512, limit // (len(vector) + extra)))
+    for start in range(0, draws, size):
+        shape = min(size, draws - start), len(vector)
+        yield rng.permuted(np.broadcast_to(vector, shape), axis=1)
+
+
+def _class_exceedances(matrix, codes, threshold, draws, rng):
+    """Count permuted eta-squared values, in batches over rows of labels."""
+    n, p = matrix.shape
+    counts = np.bincount(codes)
+    exceed = np.zeros(p)
+    # For a statistic near zero, summing in a different order can move
+    # a tie by many relative ulps. Keep the original arithmetic there.
+    if np.any((threshold > 0) & (threshold < 1e-22)) or len(counts) > 16:
+        for _ in range(draws):
+            stat = PermutationSelector._classification_stat(matrix, rng.permutation(codes), len(counts))
+            exceed += stat >= threshold
+        return exceed
+    for labels in _permutation_batches(codes, draws, rng, extra=p):
+        stat = np.zeros((len(labels), p))
+        for klass, count in enumerate(counts):
+            means = (labels == klass).astype(np.float64) @ matrix / count
+            stat += (count / n) * means**2
+        exceed += np.sum(stat >= threshold, axis=0)
+    return exceed
 
 
 def _orthonormal_basis(matrix: np.ndarray) -> np.ndarray:
@@ -675,6 +712,87 @@ def _studentised(
     statistic = np.where(along > 0, np.inf, 0.0)
     np.divide(along, spread, out=statistic, where=spread > 0)
     return statistic
+
+
+def _null_exceedances(
+    rows: np.ndarray, full: np.ndarray, weights: np.ndarray, observed: float
+) -> int:
+    """Compute null HC3 statistics with one projection on the full design.
+
+    The last orthonormal direction is the tested term, so its projection
+    gives the numerator. Subtract all fitted directions together for the
+    denominator. Re-evaluate numerical ties by the observed-statistic
+    path, including its second orthogonalisation pass.
+    """
+    threshold = observed * (1.0 - 1e-12)
+    if not np.isfinite(threshold) or threshold == 0.0 or np.max(weights) > 1e8:
+        return np.count_nonzero(_studentised(rows, full[:, :-1], full[:, -1], weights) >= threshold)
+    coef = rows @ full
+    fitted = coef @ full.T
+    fitted -= rows
+    np.square(fitted, out=fitted)
+    spread = np.sqrt(fitted @ weights)
+    along = np.abs(coef[:, -1])
+    with np.errstate(over="ignore", invalid="ignore"):
+        cutoff = spread * threshold
+        near = (spread == 0.0) | ~np.isfinite(cutoff) | (np.abs(along - cutoff) <= 1e-9 * (along + cutoff))
+    count = np.count_nonzero((along >= cutoff) & ~near)
+    if np.any(near):
+        null = _studentised(rows[near], full[:, :-1], full[:, -1], weights)
+        count += np.count_nonzero(null >= threshold)
+    return count
+
+
+def _paired_select(selector, features, test, extra, target):
+    """For seeded regression, both tests use the same shuffles up to
+    their respective draw limits. Consume the marginal prefix while
+    running the conditional tests, retaining only one block of indices.
+    """
+    if (
+        type(selector) is not PermutationSelector
+        or selector.problem_type != "regression"
+        or not isinstance(selector.random_state, (int, np.integer))
+        or selector.random_state != test.random_state
+    ):
+        return selector.select(features, target), test.select(extra, target)
+    features, target = selector._validate(features, target)
+    n, p = features.shape
+    unit = _standardise_target(target.astype(np.float64))
+    standardised = _standardise(features)
+    threshold = np.abs(standardised.T @ unit) / n * (1.0 - 1e-12)
+    counts = np.zeros(p)
+    draws, messages = selector._permutation_budget(p)
+    remaining = draws
+    size = max(1, _MARGINAL_ELEMENTS // (n + p))
+
+    def marginal(order):
+        nonlocal remaining
+        take = min(len(order), remaining)
+        for start in range(0, take, size):
+            permuted = unit[order[start : min(start + size, take)]]
+            stats = np.abs(standardised.T @ permuted.T) / n
+            counts[:] += np.sum(stats >= threshold[:, None], axis=1)
+        remaining -= take
+
+    result = test._select_permuted(extra, target, marginal)
+    if remaining:  # no testable conditional terms
+        return selector.select(features, target), result
+    return selector._result((counts + 1.0) / (draws + 1.0), messages), result
+
+
+def _test_block(tests, n_samples, draws, seed, p_values, marginal):
+    """Reuse one block of row indices across all fixed-seed conditional tests."""
+    if not tests:
+        return
+    counts = np.zeros(len(tests), dtype=np.intp)
+    rng = np.random.default_rng(seed)
+    for order in _permutation_batches(np.arange(n_samples), draws, rng, limit=_CONDITIONAL_ELEMENTS):
+        if marginal is not None:
+            marginal(order)
+        for j, (_, residual, full, weights, observed) in enumerate(tests):
+            counts[j] += _null_exceedances(residual[order], full, weights, observed)
+    for test, count in zip(tests, counts):
+        p_values[test[0]] = (count + 1.0) / (draws + 1.0)
 
 
 class _ConditionalPermutationSelector(PermutationSelector):
@@ -746,8 +864,12 @@ class _ConditionalPermutationSelector(PermutationSelector):
     """
 
     name = "conditional_permutation"
+    quiet = False  # whether to leave an untestable feature out of the log
 
     def select(self, features: np.ndarray, target: np.ndarray) -> SelectionResult:
+        return self._select_permuted(features, target, None)
+
+    def _select_permuted(self, features, target, marginal):
         features, target = self._validate(features, target)
         if self.problem_type != "regression":
             raise ValueError("the conditional permutation test needs a regression target")
@@ -756,10 +878,10 @@ class _ConditionalPermutationSelector(PermutationSelector):
         numeric = target.astype(np.float64)
         standardised = _standardise(features)
         intercept = np.ones((n_samples, 1))
-        block_size = int(max(1, min(512, _BLOCK_ELEMENTS // n_samples)))
 
         p_values = np.ones(n_features)
         untestable = 0
+        tests = []
         for index in range(n_features):
             basis = _orthonormal_basis(
                 np.hstack([intercept, np.delete(standardised, index, axis=1)])
@@ -779,17 +901,12 @@ class _ConditionalPermutationSelector(PermutationSelector):
             direction = residual_term / term_norm
             weights = _hc3_weights(basis, direction)
             observed = float(_studentised(residual_target[None, :], basis, direction, weights)[0])
-            # One stream per feature, from the same seed: every feature sees
-            # the same permutations, as in the marginal test.
-            rng = np.random.default_rng(self.random_state)
-            exceedances = 0
-            for start in range(0, n_permutations, block_size):
-                size = min(block_size, n_permutations - start)
-                order = rng.permuted(np.tile(np.arange(n_samples), (size, 1)), axis=1)
-                null = _studentised(residual_target[order], basis, direction, weights)
-                # Ties within rounding count against the feature.
-                exceedances += int(np.count_nonzero(null >= observed * (1.0 - 1e-12)))
-            p_values[index] = (exceedances + 1.0) / (n_permutations + 1.0)
+            tests.append((index, residual_target, np.column_stack((basis, direction)), weights, observed))
+            # Do not keep O(n p^2) basis entries on large re-tests.
+            if (len(tests) + 1) * n_samples * (n_features + 3) > _BLOCK_ELEMENTS:
+                _test_block(tests, n_samples, n_permutations, self.random_state, p_values, marginal)
+                tests.clear()
+        _test_block(tests, n_samples, n_permutations, self.random_state, p_values, marginal)
 
         if untestable:
             messages.append(
@@ -798,7 +915,8 @@ class _ConditionalPermutationSelector(PermutationSelector):
                 "others leave nothing of the target, or the rows are too few for the features. "
                 "Their p-value is 1"
             )
-            logger.warning("[beamfeat.selection] %s", messages[-1])
+            if not self.quiet:
+                logger.warning("[beamfeat.selection] %s", messages[-1])
 
         correct = _benjamini_hochberg if self.correction == "bh" else _benjamini_yekutieli
         selected = correct(p_values, self.target_fdr)
@@ -1039,6 +1157,7 @@ def _equation_input_test(
     target_fdr: float,
     correction: str,
     random_state: Any,
+    n_tests: int | None = None,
 ) -> tuple[list[str], np.ndarray] | None:
     """p-values of each column of a fitted linear equation, its coefficients frozen.
 
@@ -1054,7 +1173,8 @@ def _equation_input_test(
     observed equation, after ``L`` draws, with the p-value ``10 / L``
     (Besag & Clifford, 1991); otherwise the p-value is the add-one estimator
     over the budget. A draw on which the equation is not finite counts as
-    fitting as well.
+    fitting as well. ``n_tests`` sets the budget when the correction covers
+    more tests than this equation's columns.
 
     Returns the columns, sorted, and their p-values, or ``None`` when the
     equation is not finite on the test rows.
@@ -1086,11 +1206,11 @@ def _equation_input_test(
     # margin in those same units, including for an exact fit.
     tie_margin = 1e-12 * max(observed, target_var)
     columns = sorted(set().union(*(node.columns() for node in nodes)))
-    n_tests = len(columns)
+    n_tests = len(columns) if n_tests is None else n_tests
     scale = float(np.sum(1.0 / np.arange(1, n_tests + 1))) if correction == "by" else 1.0
     budget = int(min(_EQUATION_TEST_MAX_DRAWS, np.ceil(20 * n_tests * scale / target_fdr)))
     rng = np.random.default_rng(random_state)
-    p_values = np.empty(n_tests)
+    p_values = np.empty(len(columns))
     for position, column in enumerate(columns):
         users = [t for t, node in enumerate(nodes) if column in node.columns()]
         exceedances, drawn, stopped = 0, 0, False

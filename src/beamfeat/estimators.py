@@ -55,6 +55,7 @@ from beamfeat._rendering import (
     _render_linear_equation,
     _render_linear_latex,
 )
+from beamfeat._round_constants import round_constants
 from beamfeat.domain import DomainReport, _report, _stats
 from beamfeat.extrapolation import (
     ExtrapolationPolicy,
@@ -68,6 +69,7 @@ from beamfeat.extrapolation import (
 from beamfeat.scoring import Scorer
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
 from beamfeat.selection import (  # noqa: F401
+    PermutationSelector,
     Selector,
     _ConditionalPermutationSelector,
     _InputPermutationTest,
@@ -466,8 +468,10 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             order: ``"formula"``; ``"p_value"`` and ``"q_value"``, ``None``
             for a knockoff selector, which computes neither; ``"statistic"``;
             ``"screened"``, whether the screen rejected its null, which marks
-            the set the guarantee covers; and ``"kept"``, whether it is among
-            the returned features. ``None`` without a selector.
+            the set the guarantee covers; ``"kept"``, whether it is among
+            the returned features; and ``"given"``, the other terms a whole
+            equation's term was tested given (``exact_form``), empty for a
+            candidate of the search. ``None`` without a selector.
         fdp_inflation_: The size of the certified set divided by the number
             of returned features, |S|/|S'|: the factor by which returning a
             subset can raise the realised false discovery proportion. ``1.0``
@@ -617,6 +621,40 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             on flagged rows. An :class:`~beamfeat.ExtrapolationPolicy`
             supplies explicit limits, including physical bounds for clipping.
             Applies only during prediction and scoring.
+        exact_form: Aim to print a compact law exactly, by two steps.
+            ``"auto"`` (default) runs them unless another setting has no
+            place for them (a selector other than the permutation test,
+            ``selection_holdout=None``, ``parsimony=None``,
+            ``parsimony_holdout`` or ``input_test=True``) or asks for less
+            than the default's operators or ``max_depth=2``; ``True`` raises
+            in the first case and runs in the second; ``False`` runs
+            neither. First, whole equations are fitted at once, which finds
+            laws whose terms matter only together, such as ``3*x - x**2 -
+            2*x*y``, and fractions such as ``(x + y)/(1 + x*y)``. Short
+            fixed lists of terms (monomials, sin and cos, roots of sums of
+            squares, and monomials over a common denominator, each also
+            times a power of some inputs) are fitted on the search rows and
+            cut down to an equation of at most seven terms. On the
+            selection rows each term is tested given the others, in one
+            correction with the search's candidates; that test is exact
+            only as rows grow. The equation replaces the forward step's
+            only when every term's null is rejected, its R² is within
+            ``parsimony_tol`` and its BIC is smaller;
+            ``whole_equation_used_`` says whether it did. With
+            ``input_test="equation"`` every column it reads must have its
+            null rejected too. The lists cover up to seven inputs, not
+            counting those in the power, and this step is skipped with
+            fewer than 50 selection rows. They have operators and depth of
+            their own, but keep to ``max_inputs``, ``include_originals``,
+            ``max_search_rows`` and, for a fitted constant in a
+            denominator, ``"inv_shift"`` in ``fitted_ops``. Second, the
+            constants of the printed equation are rounded: each
+            coefficient, and the intercept, takes the simplest value within
+            ``sqrt(log(n))`` standard errors (0 for the intercept, else a
+            whole number or a small fraction), only when every coefficient
+            is known to within a tenth, and the residual sum of squares
+            rises by at most 2%. They are not rounded when ``alpha`` is a
+            positive number, whose ridge fit is kept.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -655,6 +693,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
     node_penalty = 0.0
     beam_penalty = 0.0
     extrapolation = "warn"
+    exact_form = False
 
     def __init__(
         self,
@@ -692,6 +731,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         node_penalty: float = 0.0,
         beam_penalty: float = 0.0,
         extrapolation: Literal["warn", "raise", "mask"] | ExtrapolationPolicy = "warn",
+        exact_form: bool | str = "auto",
     ) -> None:
         super().__init__(
             scorer=scorer,
@@ -729,6 +769,40 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         self.node_penalty = node_penalty
         self.beam_penalty = beam_penalty
         self.extrapolation = extrapolation
+        self.exact_form = exact_form
+
+    def _resolve_exact_form(self) -> bool:
+        """``exact_form``, with ``"auto"`` resolved: on where the other settings leave it a place."""
+        automatic = isinstance(self.exact_form, str) and self.exact_form == "auto"
+        if not automatic and not isinstance(self.exact_form, (bool, np.bool_)):
+            raise ValueError(f"exact_form must be True, False or 'auto', got {self.exact_form!r}")
+        if not automatic and not self.exact_form:
+            return False
+        permutation = isinstance(self.selector, PermutationSelector) or (
+            isinstance(self.selector, str) and self.selector.lower() in ("permutation", "perm")
+        )
+        allowed = (
+            permutation
+            and self.selection_holdout is not None
+            and self.parsimony == "forward"
+            and self.parsimony_holdout is None
+            and self.input_test in (False, "equation")
+        )
+        if automatic:
+            # The lists have operators and depth of their own, so a search
+            # asked for simpler expressions than the default's gets none.
+            return bool(
+                allowed
+                and self.max_depth >= 2
+                and set(DEFAULT_UNARY) <= set(self.unary_ops)
+                and set(DEFAULT_BINARY) <= set(self.binary_ops)
+            )
+        if not allowed:
+            raise ValueError(
+                "exact_form requires the permutation selector, selection_holdout and forward "
+                "parsimony, without parsimony_holdout; input_test can be False or 'equation'"
+            )
+        return True
 
     def _validate_penalties(self) -> None:
         for name in ("node_penalty", "beam_penalty"):
@@ -738,6 +812,16 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         if self.node_penalty and (self.selector is None or self.parsimony != "forward"):
             raise ValueError("node_penalty requires a selector and forward parsimony")
 
+    def _round_model(self, matrix: np.ndarray, target: np.ndarray) -> None:
+        """Replace the model's coefficients by :func:`round_constants`'s, when it changes any."""
+        rounded = round_constants(matrix, target)
+        if rounded is None:
+            return
+        coefficients, intercept = rounded
+        scale = np.where(self.scaler_.scale_ == 0, 1.0, self.scaler_.scale_)
+        self.model_.coef_ = coefficients * scale
+        self.model_.intercept_ = float(intercept + np.sum(coefficients * self.scaler_.mean_))
+
     @_preserve_fit_on_error
     def fit(self, X, y):
         """Construct features and fit the downstream model."""
@@ -745,6 +829,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         from sklearn.preprocessing import StandardScaler
 
         self._validate_penalties()
+        self._exact_form_ = self._resolve_exact_form()
         auto = isinstance(self.alpha, str) and self.alpha == "auto"
         if not auto and (not _finite_strength(self.alpha) or self.alpha < 0):
             raise ValueError(f"alpha must be a non-negative finite number or 'auto', got {self.alpha!r}")
@@ -778,6 +863,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             model = Ridge(alpha=self.alpha)
         self.model_ = model.fit(self.scaler_.transform(matrix), y)
         self.alpha_ = float(getattr(self.model_, "alpha_", self.alpha))
+        # A ridge penalty given by the caller is kept: rounding refits by least squares.
+        if self._exact_form_ and (auto or self.alpha == 0):
+            self._round_model(matrix, target)
         self.coef_ = self.model_.coef_
         self.intercept_ = self.model_.intercept_
         self._holdout_fit_check(X, y)

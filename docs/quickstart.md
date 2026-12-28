@@ -44,22 +44,26 @@ print(model.fdr_controlled_)
 ```
 
 ```text
-y = 0.9999*(x0 * x1) - 0.003943   [1 of 25 certified terms; parsimony=None prints all 25]
+y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints the search's 25]
 True
 ```
 
 The same equation, typeset from `latex(note=False)`:
 
 $$
-y = 0.9999 x_{0} x_{1} - 0.003943
+y = x_{0} x_{1}
 $$
+
+The coefficient is 1 and the constant 0, so neither is written: where the data
+fix a constant closely enough, it takes the
+[simplest value they do not rule out](settings.md#exact-formulas-exact_form).
 
 Three things matter. `equation()` is the fitted model itself — evaluate it on
 raw feature values and you reproduce `predict()`. `fdr_controlled_` states
 whether the features carry the false-discovery-rate guarantee; check it before
 treating them as statistically vetted. And the suffix says that those two do
 not describe the same set of terms;
-[Reading a fit](guide/reading-a-fit.md#why-the-equation-says-1-of-25)
+[Reading a fit](guide/reading-a-fit.md#why-the-equation-says-1-of-26)
 explains it.
 
 That last point has an attribute as well as a suffix, because a script never

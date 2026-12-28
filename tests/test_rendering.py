@@ -126,7 +126,7 @@ class TestParsimonyNote:
 
     def test_present_when_terms_were_dropped(self, regression_data):
         X, y = regression_data
-        model = _fast(BeamFeatRegressor, selector="permutation", beam_width=25).fit(X, y)
+        model = _fast(BeamFeatRegressor, selector="permutation", beam_width=25, exact_form=False).fit(X, y)
         if model.n_features_out_ >= model.selection_result_.n_selected:
             pytest.skip("this fit pruned nothing, so there is no gap to mark")
         equation = model.equation()
@@ -197,7 +197,7 @@ class TestEquationList:
     @pytest.fixture
     def model(self, regression_data):
         X, y = regression_data
-        return _fast(BeamFeatRegressor, selector="permutation", beam_width=25).fit(X, y)
+        return _fast(BeamFeatRegressor, selector="permutation", beam_width=25, exact_form=False).fit(X, y)
 
     def test_one_record_per_screened_size(self, model):
         records = model.equations_
@@ -406,7 +406,7 @@ class TestLatex:
         pytest.importorskip("sympy")
         X, y = regression_data
         return _fast(BeamFeatRegressor, selector="permutation", beam_width=25,
-                     parsimony_tol=1e-4).fit(X, y)
+                     parsimony_tol=1e-4, exact_form=False).fit(X, y)
 
     def test_same_coefficients_as_the_equation(self, model):
         equation, latex = model.equation(), model.latex()

@@ -58,8 +58,8 @@ These options work with the default search or with size costs.
 
 The stopping rules and column tests also work on `BeamFeatClassifier`
 and `BeamFeatTransformer`, except for `input_test="equation"`.
-Only `BeamFeatRegressor` takes `node_penalty`, `beam_penalty` and
-`extrapolation`.
+Only `BeamFeatRegressor` takes `node_penalty`, `beam_penalty`,
+`exact_form` and `extrapolation`.
 
 ## The three on one dataset
 
@@ -81,7 +81,7 @@ for options in ({}, {"parsimony_alpha": 0.05}, {"input_test": True}):
 
 ```text
 y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
-y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 50]
+y = (x0 * x1)   [1 of 50 certified terms; parsimony=None prints all 50]
 y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 8; input_test dropped 42]
 ```
 
@@ -92,7 +92,7 @@ y = 1.052 x_{0} x_{1} - 0.4088 \frac{x_{0} x_{1}}{x_{0} + x_{6}} - 0.1452 \left(
 $$
 
 $$
-y = 1.013 x_{0} x_{1} - 0.1608
+y = x_{0} x_{1}
 $$
 
 $$
@@ -175,6 +175,72 @@ column that helps only together with the other terms is kept. It needs
 equation whose every column was tested. It is no more accurate than
 `parsimony_alpha` alone and takes as long as `input_test`.
 
+## Exact formulas: `exact_form`
+
+For a compact law of a few inputs, `BeamFeatRegressor()` aims to print the law
+itself. `exact_form="auto"`, the default, adds two steps to the fit:
+
+- **Whole equations** are also fitted, from short fixed lists of terms. This
+  finds laws whose terms matter only together, which the search, scoring one
+  formula at a time, can pass over, and fractions such as
+  `(x0 + x1)/(1 + x0*x1)`.
+- **The constants are rounded.** Each coefficient, and the intercept, takes
+  the simplest value the data do not rule out, when the data fix every
+  coefficient to within a tenth.
+
+```python
+import numpy as np
+from beamfeat import BeamFeatRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(1, 3, size=(600, 5))
+y = 3*X[:, 0] - X[:, 0]**2 - 2*X[:, 0]*X[:, 1] + 0.1*rng.standard_normal(600)
+for exact_form in (False, "auto"):
+    print(BeamFeatRegressor(exact_form=exact_form, random_state=0).fit(X, y).equation())
+```
+
+```text
+y = - 1.404*(x1 * (x0)^1.316) - 0.9379*((x1 / x0) + x0) + 3.689   [2 of 50 certified terms; parsimony=None prints all 50]
+y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
+```
+
+- **Where it applies.** The lists cover squares and products of up to seven
+  inputs, fractions of up to four, and cubes, sines and cosines of up to
+  three, not counting inputs in a power that multiplies the whole law. Beyond
+  that, or with fewer than 50 selection rows, the search's formulas are kept
+  and only their constants are rounded.
+- **Gain:** on 243 published laws that played no part in choosing the lists,
+  1,000 rows each, exact formulas rose from 9.0% to 18.6% without noise and
+  from 0.5% to 6.7% at 10% noise. On the 130 ground-truth problems of SRBench
+  2021, with which the lists were chosen, they rose from 43.3% to 60.5% and
+  from 20.3% to 50.4%. On 43 real tables from PMLB with at most seven inputs,
+  mean held-out R² over 20 splits rose by more than 0.005 on 5 and fell by as
+  much on none.
+- **Cost:** a median of 1.4 times the fit time on the 243 laws, and none on
+  tables with more than seven inputs. The test of a whole equation's terms is
+  approximate where the screen's is exact:
+  [Whole equations](guarantees.md#whole-equations-exact_form).
+- **Turn it off** with `exact_form=False` to print the least-squares constants
+  as fitted, to use the search's formulas only, or to keep the finite-sample
+  guarantee for the whole screened set.
+- **With columns that may be irrelevant,** add `input_test="equation"`,
+  which then tests the columns of both equations. On the SRBench laws with
+  three junk columns added and 10% noise, 1.0% of the equations read a junk
+  column, against 33.8% with neither option, and 39.0% were exact, against
+  10.8%. On small real tables the input test costs accuracy: on the 43 above,
+  held-out R² fell by more than 0.005 on 13, once by 0.89, and rose on 9.
+- `whole_equation_used_` says whether the whole equation was the one kept:
+  every one of its terms must have its null rejected, and it must be the
+  better equation by BIC.
+- `"auto"` leaves both steps out where another setting has no place for them:
+  a selector other than the permutation test, `selection_holdout=None`,
+  `parsimony=None`, `parsimony_holdout` or `input_test=True`. It also does so
+  when the search is asked for less than the default's operators or a
+  `max_depth` below 2, since the lists have their own. `exact_form=True` raises
+  in the first case and runs in the second.
+- [`benchmarks/exact_form/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form)
+  has the tables.
+
 ## Tall data: `max_search_rows`
 
 `BeamFeatRegressor(max_search_rows=10_000)` runs the search on 10,000 rows
@@ -223,8 +289,11 @@ has the details.
 `BeamFeatRegressor(angle_columns=[2])` names column 2 as an angle, in
 radians, and the search tries `sin` and `cos` of it and of no other column,
 so a law such as `x0*x1*sin(x2)` can be built. On 12 AI Feynman laws with an
-angle it printed the exact law in 27 of 60 fits, the default in none. A
-named column with values beyond 2π draws a warning that it is likely in
+angle the search printed the exact law in 27 of 60 fits with it, and in none
+without. [Whole equations](#exact-formulas-exact_form) try sines and cosines
+of up to three inputs unasked, and find those laws too (29 of 60 with or
+without it), so name an angle when the law has more inputs than that. A named
+column with values beyond 2π draws a warning that it is likely in
 degrees. [Angles](guide/search.md#angles) has the details.
 
 ## An unknown frequency

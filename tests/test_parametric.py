@@ -839,7 +839,7 @@ class TestRecovery:
         X, X_test = rng.uniform(1, 5, (500, n_cols)), rng.uniform(1, 5, (500, n_cols))
         signal = make_target(X)
         y = signal + rng.normal(0, 1e-3 * np.std(signal), 500)
-        model = BeamFeatRegressor(max_depth=3, beam_width=40, random_state=0, fitted_ops=("pow",)).fit(X, y)
+        model = BeamFeatRegressor(max_depth=3, beam_width=40, random_state=0, fitted_ops=("pow",), exact_form=False).fit(X, y)
         assert model.score(X_test, make_target(X_test)) > 0.999
         assert len(model.formulas()) == 1
         assert _proportional(model.to_sympy()[0], sympy.sympify(law))

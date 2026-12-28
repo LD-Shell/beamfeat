@@ -20,17 +20,20 @@ y = X[:, 0] * X[:, 1] + rng.normal(0, 0.05, 400)
 model = BeamFeatRegressor(max_depth=2, beam_width=25, random_state=0).fit(X, y)
 ```
 
-## Why the equation says "1 of 25"
+## Why the equation says "1 of 26"
 
-The screen rejected the null for twenty-five formulas, the certified set.
-Each formula's null is that it is independent of the target. On a strong
+The screen rejected the null for twenty-six formulas, the certified set: 25
+of the search's, and one from the
+[whole equation](../settings.md#exact-formulas-exact_form) the fit also tries,
+here the same product. Each formula's null is that it is independent of the
+target. On a strong
 signal every near-duplicate of the true feature really is associated with
 the target, so rejecting its null is correct. A forward step then picks the
 compact subset that predicts best, since an equation of dozens of
 near-duplicates would be unreadable.
 
 The subset is chosen on the rows the screen already used, so the guarantee
-covers the twenty-five, not the one term printed. The suffix records that,
+covers the twenty-six, not the one term printed. The suffix records that,
 and `fdp_inflation_` prices it:
 
 ```python
@@ -38,12 +41,12 @@ print(model.fdp_inflation_)
 ```
 
 ```text
-25.0
+26.0
 ```
 
 That is |S|/|S'|, the factor by which pruning can inflate the realised false
-discovery proportion. With `parsimony=None` the model fits the whole
-screened set, the printed equation *is* the certified set, and the suffix
+discovery proportion. With `parsimony=None` the model fits the search's whole
+certified set, the printed equation *is* the certified set, and the suffix
 disappears:
 
 ```python
@@ -88,14 +91,14 @@ print(model.equations(max_n_terms=3))
 ```
 
 ```text
-Forward path through the 25 screened terms. R^2 is in-sample, on the rows screening used; gain is the R^2 the line's last term adds.
+Forward path through 25 of the 26 screened terms. R^2 is in-sample, on the rows screening used; gain is the R^2 the line's last term adds.
   k complexity    R^2      gain equation
 * 1          4 0.9999    0.9999 y ~ (x0 * x1)
   2         12 0.9999  1.45e-06 y ~ (x0 * x1) + (1/(x0 - 8.1) * 1/(x1 - 8.17))
   3         18 0.9999 8.674e-07 y ~ (x0 * x1) + (1/(x0 - 8.1) * 1/(x1 - 8.17)) + ((x0 + x3) * x1)
   ...
 * the fitted model (the forward step stops before the first gain below parsimony_tol=0.001).
-The FDR guarantee covers the screened set of 25 terms (line 25), not an equation chosen from this list.
+The FDR guarantee covers the screened set of 26 terms, not an equation chosen from this list.
 ```
 
 On a noisy target the marked line can sit further down the list, each term
@@ -278,7 +281,7 @@ print(model.latex_formulas())
 ```
 
 ```text
-y = 0.9999 x_{0} x_{1} - 0.003943 \quad \text{[1 of 25 certified terms; parsimony=None prints all 25]}
+y = x_{0} x_{1} \quad \text{[1 of 26 certified terms; parsimony=None prints the search's 25]}
 ['x_{0} x_{1}']
 ```
 

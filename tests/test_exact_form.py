@@ -1,0 +1,439 @@
+"""Whole equations fitted at once, and the rounding of coefficients."""
+
+import warnings
+
+import numpy as np
+import pytest
+from sklearn.preprocessing import StandardScaler
+
+from beamfeat import BeamFeatRegressor
+from beamfeat._round_constants import _fit as _least_squares
+from beamfeat._round_constants import round_constants
+from beamfeat._whole_equation import eliminate, power_factor, term_lists, whole_equation
+from beamfeat.expression import Evaluator, leaf
+
+
+def _joint_law(n=300, noise=0.0, seed=0):
+    rng = np.random.default_rng(seed)
+    X = rng.uniform(0, 3, (n, 2))
+    y = 3 * X[:, 0] - X[:, 0] ** 2 - 2 * X[:, 0] * X[:, 1]
+    return X, y + noise * rng.standard_normal(n)
+
+
+def _fit(X, y, **settings):
+    settings = {"beam_width": 10, "max_depth": 1, "random_state": 0, **settings}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return BeamFeatRegressor(**settings).fit(X, y)
+
+
+def _found(X, y):
+    evaluator = Evaluator({f"x{i}": X[:, i] for i in range(X.shape[1])})
+    nodes = whole_equation(evaluator.leaf_nodes(), evaluator.transform_values, X, y, 0)
+    design = np.column_stack([np.ones(len(y))] + [evaluator.transform_values(node) for node in nodes])
+    residual = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+    return nodes, 1 - residual.var() / y.var()
+
+
+@pytest.mark.parametrize("n_inputs, sizes", [
+    (1, [3, 2, 6]), (2, [9, 8, 24, 6]), (3, [19, 18, 60, 20]), (4, [14, 26]), (5, [20]), (7, [35]), (8, []),
+])
+def test_list_sizes(n_inputs, sizes):
+    lists = term_lists([leaf(f"x{i}") for i in range(n_inputs)])
+    assert [len(nodes) for nodes in lists] == sizes
+    for nodes in lists:
+        assert len({node.key for node in nodes}) == len(nodes)
+
+
+def test_monomials_have_the_right_values():
+    rng = np.random.default_rng(1)
+    data = {name: rng.uniform(1, 2, 20) for name in "abc"}
+    evaluator = Evaluator(data)
+    values = {tuple(np.round(evaluator.transform_values(n), 9)) for n in term_lists(evaluator.leaf_nodes())[0]}
+    a, b, c = data.values()
+    expected = [a, b, c, a*a, a*b, a*c, b*b, b*c, c*c, a**3, a*a*b, a*a*c, a*b*b, a*b*c, a*c*c, b**3, b*b*c, b*c*c, c**3]
+    assert values == {tuple(np.round(v, 9)) for v in expected}
+
+
+def test_elimination_finds_terms_that_matter_only_together():
+    rng = np.random.default_rng(2)
+    matrix = rng.standard_normal((200, 10))
+    assert eliminate(matrix, matrix[:, [1, 4, 7]] @ [3.0, -1.0, -2.0] + 5)[1] == [1, 4, 7]
+    wide = rng.standard_normal((200, 90))
+    assert sorted(eliminate(wide, wide[:, [3, 80]] @ [1.0, 2.0])[1]) == [3, 80]
+    assert eliminate(np.ones((20, 3)), np.arange(20.0)) is None
+    assert eliminate(matrix, np.ones(200)) is None
+
+
+def test_power_factor():
+    X = np.random.default_rng(3).uniform(1, 5, (2000, 4))
+    y = X[:, 0] ** 2 / np.sqrt(X[:, 1]) * (X[:, 2] ** 2 - 9 * X[:, 3])
+    assert power_factor(X, y) == {0: 2.0, 1: -0.5}
+    assert power_factor(X, X[:, 0] + X[:, 1]) == {}
+    assert power_factor(X[:, :1], X[:, 0]) == {}
+
+
+@pytest.mark.parametrize("law, n_inputs, n_terms", [
+    (lambda x: (x[0] + x[1]) / (1 + x[0] * x[1] / x[2] ** 2), 3, 2),
+    (lambda x: (x[0] * x[2] + x[1] * x[3]) / (x[0] + x[1]), 4, 2),
+    (lambda x: 20 - x[0] - x[0] * x[1] / (1 + 0.5 * x[0] ** 2), 2, 2),
+    (lambda x: 1 / (1 / x[0] + x[1] / x[2]), 3, 1),
+    (lambda x: x[0] * np.sqrt(x[1] ** 2 + x[2] ** 2 + x[3] ** 2), 4, 1),
+    (lambda x: x[0] ** 2 / np.sqrt(x[3]) * (x[1] ** 2 + x[2] ** 2), 4, 2),
+    (lambda x: 0.5 * np.sin(x[0] - x[1]) - np.sin(x[0]), 2, 2),
+    (lambda x: x[0] - np.cos(x[1]) / x[0], 2, 2),
+    (lambda x: np.sqrt(x[0] * x[1] / x[2]), 3, 1),
+])
+def test_finds_laws_exactly(law, n_inputs, n_terms):
+    X = np.random.default_rng(4).uniform(1, 4, (400, n_inputs))
+    nodes, r2 = _found(X, law(X.T))
+    assert len(nodes) == n_terms and r2 > 1 - 1e-9
+
+
+@pytest.mark.parametrize("noise", [0.0, 0.05])
+def test_recovers_a_law_whose_terms_matter_only_together(noise):
+    X, y = _joint_law(noise=noise)
+    model = _fit(X, y, exact_form=True)
+    assert model.whole_equation_used_ and model.fdr_controlled_
+    weights = dict(zip(model.feature_formulas_, model.coef_ / model.scaler_.scale_))
+    assert weights == pytest.approx({"x0": 3.0, "(x0)^2": -1.0, "(x0 * x1)": -2.0})
+    assert model.intercept_ == pytest.approx(np.sum(model.coef_ / model.scaler_.scale_ * model.scaler_.mean_))
+    assert model.score(X, y) > 0.99
+    kept = [row for row in model.selection_report_ if row["kept"]]
+    assert len(kept) == 3 and all(row["screened"] for row in kept)
+    assert [record["model"] for record in model.equations_] == [False, False, True]
+    assert "(x0)^2" in str(model.equation())
+    # exact_form refuses parsimony=None, so the note does not suggest it.
+    assert "certified terms]" in str(model.equation()) and "parsimony=None" not in str(model.equation())
+
+
+def test_on_by_default():
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, max_depth=2)
+    assert model.exact_form == "auto" and model.whole_equation_used_
+    assert model.equation() == _fit(X, y, max_depth=2, exact_form=True).equation()
+    assert model.get_params()["exact_form"] == "auto"
+
+
+@pytest.mark.parametrize("settings", [
+    {"exact_form": False},
+    {"selector": "knockoff"},
+    {"selector": None},
+    {"selection_holdout": None},
+    {"parsimony": None},
+    {"parsimony_holdout": 0.3},
+    {"input_test": True},
+    {"max_depth": 1},
+    {"unary_ops": ("log", "sqrt")},
+    {"binary_ops": ("mul", "add")},
+])
+def test_the_default_steps_aside(settings):
+    # Where exact_form=True raises, or the search was asked for less than the default's operators and depth.
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, **{"max_depth": 2, **settings})
+    off = _fit(X, y, **{"max_depth": 2, **settings, "exact_form": False})
+    assert model.whole_equation_used_ is False
+    np.testing.assert_array_equal(model.predict(X), off.predict(X))
+    assert model.equation() == off.equation()
+
+
+def test_same_terms_when_there_is_no_list():
+    X, y = _joint_law(noise=0.1)
+    wide = np.column_stack([X, np.random.default_rng(4).uniform(1, 2, (len(y), 6))])
+    off, on = _fit(wide, y), _fit(wide, y, exact_form=True)
+    assert not on.whole_equation_used_ and on.feature_formulas_ == off.feature_formulas_
+    # The constants are still rounded, which may raise the squared error by 2% at most.
+    assert np.sum((y - on.predict(wide)) ** 2) <= 1.02 * np.sum((y - off.predict(wide)) ** 2)
+
+
+def test_skipped_on_few_selection_rows():
+    X, y = _joint_law(98)
+    off, on = _fit(X, y), _fit(X, y, exact_form=True)
+    assert not on.whole_equation_used_ and on.feature_formulas_ == off.feature_formulas_
+    assert len(on.selection_report_) == len(off.selection_report_)
+
+
+def test_constant_columns_are_ignored():
+    X, y = _joint_law()
+    model = _fit(np.column_stack([np.full(len(y), 2.0), X]), y, exact_form=True)
+    assert model.whole_equation_used_ and len(model.features_) == 3
+
+
+def test_keeps_the_search_equation_when_it_is_as_good():
+    X = np.random.default_rng(5).uniform(1, 5, (300, 2))
+    model = _fit(X, X[:, 0] / X[:, 1], exact_form=True)
+    assert not model.whole_equation_used_ and model.feature_formulas_ == ["(x0 / x1)"]
+
+
+def test_units_leave_out_forbidden_terms():
+    pytest.importorskip("pint")
+    X, y = _joint_law()
+    model = _fit(X, y, exact_form=True, units={"x0": "metre", "x1": "second"})
+    assert model.whole_equation_used_ and len(model.features_) == 3
+
+
+@pytest.mark.parametrize("settings", [
+    {"exact_form": "poly"}, {"exact_form": None}, {"exact_form": 1},
+    {"exact_form": True, "selector": None}, {"exact_form": True, "selector": "knockoff"},
+    {"exact_form": True, "selection_holdout": None}, {"exact_form": True, "parsimony": None},
+    {"exact_form": True, "parsimony_holdout": 0.5}, {"exact_form": True, "input_test": True},
+])
+def test_rejects_unsupported_settings(settings):
+    X, y = _joint_law(60)
+    with pytest.raises(ValueError, match="exact_form"):
+        _fit(X, y, **settings)
+
+
+def test_round_constants():
+    rng = np.random.default_rng(6)
+    matrix = rng.uniform(1, 3, (2000, 3))
+    noise = 0.05 * rng.standard_normal(2000)
+    weights, intercept = round_constants(matrix, matrix @ [2.0, -0.5, 1.2345] + noise)
+    assert weights[0] == 2.0 and weights[1] == -0.5 and intercept == 0.0
+    assert weights[2] == pytest.approx(1.2345, abs=0.01) and weights[2] not in (1.25, 1.2)
+    assert round_constants(matrix, matrix @ [0.0123, 0.0456, 0.0789] + 7.7777) is None
+    assert round_constants(matrix[:4], np.arange(4.0)) is None
+
+
+def test_rounding_keeps_uncertain_coefficients():
+    rng = np.random.default_rng(7)
+    matrix = rng.standard_normal((60, 1))
+    target = 0.37 * matrix[:, 0] + 5.03 + 2 * rng.standard_normal(60)
+    assert round_constants(matrix, target) is None
+    off, on = _fit(matrix, target), _fit(matrix, target, exact_form=True)
+    np.testing.assert_array_equal(on.predict(matrix), off.predict(matrix))
+
+
+def test_rounded_model_agrees_everywhere():
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, exact_form=True)
+    sympy = pytest.importorskip("sympy")
+    expression = model.sympy_equation()
+    values = sympy.lambdify(sorted(expression.free_symbols, key=str), expression, "numpy")(*X.T)
+    np.testing.assert_allclose(values, model.predict(X), atol=1e-9)
+    np.testing.assert_allclose(model.predict(X), 3 * X[:, 0] - X[:, 0] ** 2 - 2 * X[:, 0] * X[:, 1], atol=1e-9)
+
+
+def test_input_test_covers_both_equations():
+    X, y = _joint_law(400, noise=0.2)
+    junk = np.random.default_rng(11).permutation(X[:, 1])
+    wide = np.column_stack([X, junk])
+    model = _fit(wide, y, exact_form=True, input_test="equation")
+    assert model.whole_equation_used_
+    assert set().union(*(node.columns() for node in model.features_)) == {"x0", "x1"}
+    columns = [row["column"] for row in model.input_report_]
+    assert columns == sorted(set(columns)) and {"x0", "x1"} <= set(columns)
+    assert all(row["null_rejected"] for row in model.input_report_ if row["column"] in ("x0", "x1"))
+
+
+def test_whole_equation_needs_every_input_confirmed(monkeypatch):
+    from beamfeat import _base
+
+    X, y = _joint_law(noise=0.1)
+    seen = []
+
+    def fails_to_reject_x1(nodes, *args, n_tests=None, **kwargs):
+        columns = sorted(set().union(*(node.columns() for node in nodes)))
+        seen.append((columns, n_tests))
+        return columns, np.array([0.8 if column == "x1" else 1e-4 for column in columns])
+
+    monkeypatch.setattr(_base, "_equation_input_test", fails_to_reject_x1)
+    model = _fit(X, y, exact_form=True, input_test="equation")
+    assert not model.whole_equation_used_ and len(seen) == 2
+    assert all(n_tests == 4 for _, n_tests in seen)
+    report = {row["column"]: row for row in model.input_report_}
+    # Both equations read x0: twice the smaller p-value.
+    assert report["x0"]["p_value"] == pytest.approx(2e-4) and not report["x1"]["null_rejected"]
+    assert all(node.columns() == {"x0"} for node in model.features_)
+
+
+def test_input_test_alone_is_unchanged_when_no_whole_equation_is_found():
+    X = np.random.default_rng(12).uniform(1, 5, (80, 2))
+    y = X[:, 0] / X[:, 1]
+    off, on = (_fit(X, y, input_test="equation", exact_form=w) for w in (False, True))
+    assert not on.whole_equation_used_ and on.feature_formulas_ == off.feature_formulas_
+    assert on.input_report_ == off.input_report_
+
+
+def test_partly_certified_whole_equation_is_not_an_empty_fit(monkeypatch):
+    from dataclasses import replace
+
+    from beamfeat import _base
+
+    original = _base._BeamFeatBase._screen_whole
+
+    def one_term_certified(self, *args):
+        matrix, nodes, result, order = original(self, *args)
+        return matrix, nodes, replace(result, selected=np.array(order[:1])), order
+
+    monkeypatch.setattr(_base._BeamFeatBase, "_screen_whole", one_term_certified)
+    X, y = _joint_law(noise=0.1)
+    model = _fit(X, y, exact_form=True, on_no_discoveries="raise")
+    assert not model.whole_equation_used_ and len(model.features_) == 1 and model.fdr_controlled_
+
+
+def test_whole_equation_is_used_when_the_search_certified_nothing(monkeypatch):
+    from dataclasses import replace
+
+    from beamfeat import _base
+
+    original = _base._BeamFeatBase._screen_whole
+
+    def only_whole_certified(self, *args):
+        matrix, nodes, result, order = original(self, *args)
+        return matrix, nodes, replace(result, selected=np.array(order)), order
+
+    monkeypatch.setattr(_base._BeamFeatBase, "_screen_whole", only_whole_certified)
+    X, y = _joint_law(noise=0.1)
+    model = _fit(X, y, exact_form=True)
+    assert model.whole_equation_used_ and len(model.features_) == 3
+
+
+def test_refuses_a_pole_at_the_edge_of_the_rows(monkeypatch):
+    # With x0 running up to 9.9999, 1/(x0 - 10) explodes on a row just beyond.
+    from beamfeat import _whole_equation
+
+    rng = np.random.default_rng(12)
+    X = np.column_stack([np.append(rng.uniform(-10, 9.9, 399), 9.9999), rng.uniform(-10, 10, 400)])
+    y = X[:, 0] / (X[:, 0] - 10) + 0.01 * rng.standard_normal(400)
+    assert not any("x0 - 10" in node.name for node in _found(X, y)[0])
+    monkeypatch.setattr(_whole_equation, "_input_clear_of_pole", lambda values: True)
+    assert [node.name for node in _found(X, y)[0]] == ["1/(x0 - 10)"]
+
+
+@pytest.mark.parametrize("settings, allowed", [
+    ({"max_inputs": 1}, lambda node: len(node.columns()) <= 1),
+    ({"include_originals": False}, lambda node: not node.is_leaf),
+    ({"fitted_ops": ()}, lambda node: node.n_constants == 0),
+])
+def test_keeps_to_the_search_limits(settings, allowed):
+    X, y = _joint_law(noise=0.05)
+    ratio = (X[:, 0] + X[:, 1]) / (1 + X[:, 0] * X[:, 1])
+    for target in (y, ratio):
+        model = _fit(X, target, exact_form=True, **settings)
+        assert model.features_ and all(allowed(node) for node in model.features_)
+
+
+def test_runs_on_the_rows_the_search_runs_on(monkeypatch):
+    from beamfeat import _base
+
+    seen, find = [], _base.whole_equation
+    monkeypatch.setattr(_base, "whole_equation", lambda *args: seen.append(len(args[2])) or find(*args))
+    X, y = _joint_law(noise=0.05)
+    assert _fit(X, y, exact_form=True, max_search_rows=80).features_
+    assert seen == [80]
+
+
+def test_a_given_ridge_penalty_is_kept():
+    rng = np.random.default_rng(13)
+    x = rng.uniform(-1, 1, (300, 1))
+    y = 2 * x[:, 0] + 0.05 * rng.standard_normal(300)
+    shrunk = _fit(x, y, exact_form=True, max_depth=0, alpha=1e6)
+    assert shrunk.alpha_ == 1e6 and abs(shrunk.coef_[0]) < 0.01
+    assert _fit(x, y, exact_form=True, max_depth=0).coef_ / x.std() == pytest.approx([2.0])
+
+
+def test_refit_clears_the_flag():
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, exact_form=True)
+    assert model.whole_equation_used_
+    assert not model.set_params(exact_form=False).fit(X, y).whole_equation_used_
+
+
+def test_the_list_and_the_report_say_what_was_screened():
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, exact_form=True)
+    certified = model.selection_result_.n_selected
+    assert certified > len(model.equations_) == 3
+    text = model.equations()
+    assert f"through 3 of the {certified} screened terms" in text and "a whole equation" in text
+    assert f"covers the screened set of {certified} terms, not" in text
+    given = [row["given"] for row in model.selection_report_]
+    assert [len(names) for names in given[-3:]] == [2, 2, 2] and not any(given[:-3])
+
+
+def test_exact_constants_are_written_plainly():
+    pytest.importorskip("sympy")
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X, y, max_depth=2)
+    assert model.whole_equation_used_
+    body = model.equation().split("   [")[0]
+    assert sorted(body.removeprefix("y = ").replace("- ", "-").replace("+ ", "+").split(" ")) == sorted(
+        "-2*(x0 * x1) -(x0)^2 +3*x0".split(" "))
+    assert " + 0" not in model.latex(note=False) and "1 x" not in model.latex(note=False)
+
+
+def test_an_intercept_of_rounding_error_is_zero():
+    from beamfeat._rendering import _linear_terms
+
+    rng = np.random.default_rng(15)
+    matrix = rng.uniform(1, 9, (300, 3)) * [1, 1e3, 1e-2]
+    scaler = StandardScaler().fit(matrix)
+    raw = np.array([1.5, 1 / 3, 7.0])
+    coefficients, intercept = raw * scaler.scale_, float(np.sum(raw * scaler.mean_))
+    terms, offset = _linear_terms(coefficients, intercept, scaler, None)
+    assert offset == 0.0 and sorted(value for _, value in terms) == pytest.approx(sorted(raw))
+    assert _linear_terms(coefficients, intercept + 1e-9, scaler, None)[1] == pytest.approx(1e-9, rel=1e-3)
+
+
+def test_the_hint_counts_what_parsimony_none_prints():
+    # A weak whole equation is screened but not used; parsimony=None leaves it out.
+    rng = np.random.default_rng(5)
+    X = rng.uniform(1, 4, (400, 5))
+    y = X[:, 0] * X[:, 1] / X[:, 2] + 0.5 * np.log(X[:, 3]) + rng.normal(0, 0.05, 400)
+    model = _fit(X, y, max_depth=2, beam_width=40)
+    whole = [row for row in model.selection_report_ if row["given"]]
+    assert whole and not model.whole_equation_used_
+    printed = len(_fit(X, y, max_depth=2, beam_width=40, parsimony=None).features_)
+    assert f"parsimony=None prints the search's {printed}" in model.equation()
+
+
+def test_respects_a_capped_number_of_permutations():
+    from beamfeat.selection import PermutationSelector
+
+    X, y = _joint_law(noise=0.05)
+    selector = PermutationSelector(n_permutations=250, max_permutations=250, auto_permutations=False, correction="by")
+    with pytest.warns(UserWarning, match="permutations"):
+        model = BeamFeatRegressor(max_depth=1, beam_width=10, random_state=0, exact_form=True, selector=selector,
+                                  on_no_discoveries="empty").fit(X, y)
+    np.testing.assert_allclose(model.selection_result_.p_values * 251 % 1, 0, atol=1e-9)
+
+
+@pytest.mark.parametrize("inputs, target, used", [(1e120, 1.0, False), (1.0, 1e160, True), (1.0, 1e-170, True)])
+def test_extreme_numbers_do_not_break_the_fit(inputs, target, used):
+    X, y = _joint_law(noise=0.05)
+    model = _fit(X * inputs, y * target, exact_form=True)
+    assert model.whole_equation_used_ is used
+    assert np.isfinite(model.predict(X * inputs)).all()
+
+
+def test_rounding_errors_far_from_zero():
+    rng = np.random.default_rng(3)
+    x = 1e9 + rng.uniform(-1, 1, 600)
+    centred = x - x.mean()
+    y = 2 * centred + 0.03 * rng.standard_normal(600)
+    weights, errors, _ = _least_squares(np.column_stack([x, np.ones(600)]), y)
+    share = centred / (centred @ centred)
+    residual = y - y.mean() - centred * (share @ y)
+    assert weights[0] == pytest.approx(share @ y, rel=1e-6)
+    assert errors[0] == pytest.approx(np.linalg.norm(share * residual), rel=1e-6)
+    assert round_constants(np.column_stack([centred, 2 * centred]), y) is None
+
+
+@pytest.mark.parametrize("order", [[0, 1, 2], [2, 0, 1], [1, 2, 0]])
+def test_rounding_without_noise_leaves_no_rounding_error(order):
+    X, y = _joint_law()
+    matrix = np.column_stack([X[:, 0], X[:, 0] ** 2, X[:, 0] * X[:, 1]])
+    weights, intercept = round_constants(matrix[:, order], y)
+    assert weights.tolist() == np.array([3.0, -1.0, -2.0])[order].tolist() and intercept == 0.0
+
+
+def test_category_codes_are_not_numbers():
+    X, y = _joint_law(noise=0.05)
+    codes = np.random.default_rng(14).integers(0, 4, len(y)).astype(float)
+    wide = np.column_stack([X, codes])
+    model = _fit(wide, y + 2 * (codes == 2), exact_form=True, categorical_columns=[2])
+    whole = [row["formula"] for row in model.selection_report_ if row.get("given")]
+    assert whole and not any("x2" in formula for formula in whole)
+    only = _fit(codes[:, None], 1.0 * (codes == 2), exact_form=True, categorical_columns=[0])
+    assert not only.whole_equation_used_

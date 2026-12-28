@@ -49,13 +49,13 @@ print(model.fdr_controlled_, "|", model.fdr_scope_)
 ```
 
 ```text
-y = 0.9991*((V / R) * V) - 0.01078   [1 of 50 certified terms; parsimony=None prints all 50]
+y = ((V / R) * V)   [1 of 51 certified terms; parsimony=None prints the search's 50]
 True | screened set
 ```
 
 The equation is the law, without `temp` or `humidity`, and `model.predict`
 evaluates it on new rows. The second line says that the guarantee holds, and
-that it covers the 50 formulas that passed the test, from which the equation
+that it covers the 51 formulas that passed the test, from which the equation
 was chosen.
 
 `latex()` typesets the equation and simplifies each formula. It needs SymPy
@@ -66,11 +66,11 @@ print(model.latex(note=False))
 ```
 
 ```text
-y = 0.9991 \frac{V^{2}}{R} - 0.01078
+y = \frac{V^{2}}{R}
 ```
 
 ```math
-y = 0.9991 \frac{V^{2}}{R} - 0.01078
+y = \frac{V^{2}}{R}
 ```
 
 pandas is optional: with a NumPy array, the columns are named `x0`, `x1` and
@@ -200,6 +200,9 @@ certified set, of which the printed equation is by default a compact subset.
 A formula is a false discovery only when it is independent of the target, so
 `(x0*x1)/(x1 + x8)` is a true one when `y = x0*x1`, however unrelated `x8`
 is; `input_test=True` tests each column inside each formula.
+For regression the default also fits one whole equation from short lists of
+terms and tests each of its terms given the others, in the same correction;
+that test is exact only as rows grow, and `exact_form=False` leaves it out.
 If no null is rejected, the model uses no formulas and warns.
 [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
 gives each procedure's assumptions and what was measured.

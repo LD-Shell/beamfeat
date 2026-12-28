@@ -17,6 +17,7 @@ measured calibration and the knockoff selectors.
 | What | Guarantee | When | Null for each candidate |
 | :-- | :-- | :-- | :-- |
 | The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | default | the formula is independent of the target |
+| The same with a whole equation's terms, in one correction | FDR ≤ `target_fdr`; approximate for those terms, whose test is exact only as rows grow | default for regression; `exact_form=False` leaves them out | for those terms, that the term adds nothing linear given the equation's others |
 | A knockoff selection | FDR ≤ `target_fdr`, fixed-X under a linear model with Gaussian noise | `selector="knockoff"` | the formula is independent of the target given the other candidates |
 | The printed equation | FDR ≤ `target_fdr` | `parsimony_holdout` (re-tested on rows held back), or `parsimony=None` (the screened set printed whole) | as the screen's; with `certify_test="conditional"`, the term adds nothing given the other printed terms (approximate) |
 | The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test` | the column is independent of the target and of the term's other columns |
@@ -176,6 +177,31 @@ end-to-end study above gives the same result with `fitted_ops` and
 `max_search_rows`, `units` and the choice of `unary_ops` and `binary_ops` act
 the same way and were not measured separately.
 
+### Whole equations (`exact_form`)
+
+For regression the default also fits a whole equation from short fixed lists
+of terms ([Exact formulas](settings.md#exact-formulas-exact_form)). Its terms
+are chosen on the search rows, like any candidate, but are tested
+differently: each one given the others, by the conditional test of
+`certify_test="conditional"`, because a term that matters only beside the
+others can be independent of the target alone. Their p-values enter one
+step-up correction with the search's candidates, so `target_fdr` covers both.
+
+**What this changes.** The null for such a term is that, given the
+equation's other terms, it adds nothing linear, and its p-value is
+approximate: the test becomes exact as rows grow. A fit that screened a whole
+equation therefore controls the FDR approximately, where the search's
+candidates alone are controlled in finite samples. The rows of
+`selection_report_` tested this way list the other terms under `given`.
+`exact_form=False` leaves the whole equation out and keeps the finite-sample
+guarantee for the whole screened set.
+
+On four designs with 600 replicates each (pure noise, and a linear, a
+skewed-noise and a curved law beside an unrelated column), the measured false
+discovery rate was at most 2.3% with whole equations and 2.8% without them,
+both on pure noise, against the nominal 10% (`benchmarks/exact_form/`). The
+rounding of constants comes after the selection and changes coefficients only.
+
 ## Columns inside a term (`input_test`)
 
 The screen's null is that a term is independent of the target, so
@@ -194,7 +220,17 @@ pairs whose null was rejected.
 equation instead: the forward step chooses and fits the equation on the
 search rows, and on the selection rows each column is permuted with the
 coefficients held fixed, the statistic being the mean squared error.
-`input_test_equation_` records the equation tested.
+`input_test_equation_` records the equation tested. When a whole equation was
+fitted, its columns are tested in the same way, a column in both
+equations gets twice the smaller of its two p-values, and the whole equation
+is used only when the null of every column it reads is rejected.
+
+This matters more than the screen's low error rate suggests. On 130 physical
+laws, each with three junk columns added, the share of equations of the
+search's terms (`exact_form=False`) that read a junk column was 22.1%, 33.8% and 95.4% at 1%, 10% and
+100% noise, since a term such as `x0*junk` is associated with the target
+through `x0`. With whole equations and `input_test="equation"`
+it was 0.8%, 1.0% and 13.8% (`benchmarks/exact_form/`).
 
 Measured on 20 seeds of `y = x0*x1` among 10 junk columns, `input_test=True`
 cut the printed equations with a junk column from 14 to 1, with held-out R²
@@ -227,7 +263,7 @@ drawn from, not the terms kept. `equation()` says so whenever terms were
 dropped:
 
 ```text
-y = 0.9999*(x0 * x1) - 0.003943   [1 of 25 certified terms; parsimony=None prints all 25]
+y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints the search's 25]
 ```
 
 `fdr_scope_` records the same for code. `selection_report_` keeps the whole
@@ -236,8 +272,8 @@ reports |S|/|S'|, the factor by which pruning could inflate the false
 discovery proportion: the count of false discoveries cannot rise, but the
 proportion can.
 
-**`parsimony=None`** prints the whole screened set, so the guarantee covers
-what is printed and `fdp_inflation_` is 1.0. On wide data the equation runs to
+**`parsimony=None`** prints the whole screened set, without a whole equation,
+so the guarantee covers what is printed and `fdp_inflation_` is 1.0. On wide data the equation runs to
 dozens of terms.
 
 **`parsimony_holdout`** splits the selection rows again. Screening and the

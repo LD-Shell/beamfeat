@@ -1,0 +1,30 @@
+
+[default operators]  solved 12/12 (R^2>0.999)  exact-form 8  mean 0.5s/eq
+  SOLVED exact  lorentz_qvB            R2 1.0000   0.9s  (x2 * (x0 * x1))
+  SOLVED exact  spring_energy          R2 1.0000   0.4s  (x1 * (x0 * x1))
+  SOLVED exact  coulomb                R2 1.0000   0.5s  ((x0 * x1) / (x2)^2)
+  SOLVED exact  pendulum_period        R2 1.0000   0.3s  sqrt((x0 / x1))
+  SOLVED exact  ohmic_power            R2 1.0000   0.4s  ((x0)^2 / x1)
+  SOLVED exact  uniform_accel          R2 1.0000   0.6s  (x0 + (x1 * x2))
+  SOLVED exact  ideal_gas_T            R2 1.0000   0.5s  ((x0 * x1) / x2)
+  SOLVED        weighted_mean          R2 1.0000   0.7s  ((x0 * x1) / (x0 + x2))
+  SOLVED exact  gravitational_pe       R2 1.0000   0.6s  ((x2 * (x0 * x1)) / x3)
+  SOLVED        gaussian               R2 1.0000   0.2s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+  SOLVED        distance_2d            R2 1.0000   0.6s  sqrt((((x0 - x1))^2 + ((x2 - x3))^2))
+
+[with exp enabled]  solved 12/12 (R^2>0.999)  exact-form 8  mean 0.5s/eq
+  SOLVED exact  lorentz_qvB            R2 1.0000   0.6s  (x2 * (x0 * x1))
+  SOLVED exact  spring_energy          R2 1.0000   0.4s  (x1 * (x0 * x1))
+  SOLVED exact  coulomb                R2 1.0000   0.5s  ((x0 * x1) / (x2)^2)
+  SOLVED exact  pendulum_period        R2 1.0000   0.5s  sqrt((x0 / x1))
+  SOLVED exact  ohmic_power            R2 1.0000   0.4s  ((x0)^2 / x1)
+  SOLVED exact  uniform_accel          R2 1.0000   0.6s  (x0 + (x1 * x2))
+  SOLVED exact  ideal_gas_T            R2 1.0000   0.6s  ((x0 * x1) / x2)
+  SOLVED        weighted_mean          R2 1.0000   0.7s  ((x0 * x1) / (x0 + x2))
+  SOLVED exact  gravitational_pe       R2 1.0000   0.7s  ((x2 * (x0 * x1)) / x3)
+  SOLVED        gaussian               R2 1.0000   0.1s  exp(-0.5*(x0)^2)
+  SOLVED        relativistic_velocity  R2 1.0000   0.4s  ((x0 + x1) * 1/((x0 * x1) + 1))
+  SOLVED        distance_2d            R2 1.0000   0.6s  sqrt((((x0 - x1))^2 + ((x2 - x3))^2))
+
+wrote benchmarks/feynman_results.json

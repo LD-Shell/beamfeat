@@ -1090,10 +1090,10 @@ It is in the coefficient. `g` never varies, so no expression containing it can
 be distinguished from the same expression without it: `rho * g` is just
 `9.81 * rho`, perfectly collinear with `rho`, and the redundancy pass keeps one
 representative of the pair. The scaling then lands in the linear model, which
-is why the fitted coefficient reads 9.80 rather than 1. Under
-`parsimony=None` the same scaling is shared across fifty collinear terms and
-the leading coefficient reads lower, which is why a constant is easiest to
-read off the compact fit.
+is why the coefficient reads 9.8 rather than 1: the simplest value the data do
+not rule out (`exact_form`). Under `parsimony=None` the same scaling is shared
+across fifty collinear terms and the leading coefficient reads lower, which is
+why a constant is easiest to read off the compact fit.
 
 This generalises. A multiplicative constant is absorbed into the coefficient
 rather than recovered as a symbol, so its absence from the formula is not a
@@ -1629,7 +1629,8 @@ fit("parsimony_alpha", parsimony_alpha=0.05)
     ),
     markdown(
         """
-The law alone, with a coefficient near 1.
+The law itself. Its fitted coefficient and intercept were rounded to 1 and 0,
+the simplest values the data do not rule out (`exact_form`, on by default).
 
 ## Charging for size: `node_penalty` and `beam_penalty`
 
@@ -1744,18 +1745,19 @@ R² and `equation_nodes_` are still there. Compare settings on those two: take
 the smallest equation whose mean score is within about 0.005 of the best, and
 check the worst fold as well as the mean, since on real data a setting can
 lose badly on one split. Here that is the one-term law of
-`parsimony_alpha=0.05`, which also has the best worst fold. The default's six
+`parsimony_alpha=0.05`, whose worst fold is among the best too. The default's six
 extra terms buy nothing on these rows: its mean score is below the law's. On
 real data, whose targets carry many modest effects, the default usually
 predicts better, and the documentation's
 [Choosing a setting](https://ld-shell.github.io/beamfeat/settings/) page
 measures by how much.
 
-`input_test` also comes within 0.005 of the best, at 52 nodes against 9. The
-re-test matches `parsimony_alpha` fold for fold: the rows it held back still
-left enough to choose the same law each time. With fewer rows to choose on, a
-hold-back can cost the first term, so use it when the selection rows number a
-few hundred or more.
+`input_test` comes within 0.008 of the best, at 52 nodes against 9. The
+re-test chooses the same law as `parsimony_alpha` in every fold: the rows it
+held back still left enough. Its mean score is a little lower because it keeps
+the least-squares constants, where `parsimony_alpha` rounds them to the law's.
+With fewer rows to choose on, a hold-back can cost the first term, so use it
+when the selection rows number a few hundred or more.
 
 ## What each setting guarantees
 

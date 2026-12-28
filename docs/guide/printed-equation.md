@@ -39,7 +39,7 @@ print(BeamFeatRegressor(random_state=0, parsimony_alpha=0.05).fit(X, y).equation
 
 ```text
 y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
-y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 50]
+y = (x0 * x1)   [1 of 50 certified terms; parsimony=None prints all 50]
 ```
 
 The same equations, typeset from `latex(note=False)`:
@@ -49,7 +49,7 @@ y = 1.052 x_{0} x_{1} - 0.4088 \frac{x_{0} x_{1}}{x_{0} + x_{6}} - 0.1452 \left(
 $$
 
 $$
-y = 1.013 x_{0} x_{1} - 0.1608
+y = x_{0} x_{1}
 $$
 
 The default's other three terms attach unrelated columns, `x6`, `x3` and
@@ -172,7 +172,7 @@ has the measurements.
 `parsimony=None` skips the forward step and fits every certified formula.
 The guarantee then covers the printed equation itself (`fdr_scope_` is
 `"printed equation"`), and the equation is long: 25 terms in the
-[first example](reading-a-fit.md#why-the-equation-says-1-of-25) of Reading a
+[first example](reading-a-fit.md#why-the-equation-says-1-of-26) of Reading a
 fit, dozens on wide data. `equation(max_terms=...)` shortens what is
 displayed without changing the model.
 

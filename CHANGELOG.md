@@ -5,10 +5,61 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
-## [Unreleased]
+## [0.11.0] - unreleased
+
+`BeamFeatRegressor` now aims to print a compact law exactly, by a new setting,
+`exact_form`, that is on by default. With `exact_form=False` the fits are
+0.10.0's, on all 1,430 items of `benchmarks/release_comparison/`.
+
+### Changed
+
+- **The default regression fit adds two steps** (`exact_form="auto"`). It
+  also fits whole equations, from short fixed lists of terms, on the search
+  rows, and tests each term given the others on the selection rows, in one
+  correction with the search's candidates: this finds laws whose terms matter
+  only together, such as `3*x - x**2 - 2*x*y`, and fractions such as
+  `(x + y)/(1 + x*y)`. It then gives each coefficient, and the intercept, the
+  simplest value within its error. On 243 published laws that played no part
+  in choosing the lists, exact formulas rose from 9.0% to 18.6% without noise
+  and from 0.5% to 6.7% at 10% noise, at a median of 1.36 times the fit time
+  (`benchmarks/exact_form/new_laws/`). On 43 PMLB datasets with at most seven
+  inputs, mean held-out R² rose by more than 0.005 on 5 and fell by as much
+  on none; none of 78 datasets with more inputs changed.
+- **The default's guarantee is approximate for a whole equation's terms.** The
+  test of a term given the others is exact only as rows grow; the search's
+  candidates keep the finite-sample test. In 600 replicates of each of four
+  designs the false discovery rate was at most 2.3% with the new steps and
+  2.8% without, at a nominal 10% (`benchmarks/exact_form/`).
+  `exact_form=False` leaves the whole equations out.
+- `equation()`, `equations()` and `latex()` write a term whose coefficient is
+  exactly 1 without it, and leave out an intercept of 0.
+
+### Added
+
+- `BeamFeatRegressor(exact_form=...)`: `"auto"`, the default, leaves both
+  steps out where another setting has no place for them, such as
+  `parsimony=None` or `input_test=True`, or asks the search for less than the
+  default does; `True` raises instead in the first case and runs in the
+  second; `False` turns them off. `whole_equation_used_` says whether the whole
+  equation was the one kept, and `selection_report_` lists, under `"given"`,
+  the terms each of its terms was tested given.
+- `input_test="equation"` with `exact_form` tests the columns of both
+  equations, in one correction. On SRBench's ground-truth laws with three
+  junk columns added and 10% noise, equations that read a junk column fell
+  from 33.8% to 1.0%, and exact formulas rose from 10.8% to 39.0%. On small
+  real tables the input test costs accuracy: held-out R² fell by more than
+  0.005 on 13 of 43 and rose on 9.
 
 ### Benchmarks
 
+- `exact_form/`: the setting, and each of its steps, on SRBench's ground-truth
+  problems, the same laws with junk columns, PMLB regression datasets and
+  simulated designs; `exact_form/new_laws/`: the study that decided the
+  default, on published laws that played no part in choosing its lists.
+- `angles/`: 0.11.0 on the 19 laws with an angle. Its default prints the exact
+  law in 29 of 60 fits, with or without `angle_columns`.
+- `release_comparison/` has 0.11.0, at its default, with `exact_form=False` and
+  with `input_test="equation"`.
 - `partial_scorer/`: a search scorer that residualises each candidate as
   well as the target, beside the default on the release comparison, the
   paper's panels and SRBench. Not adopted: Friedman #1 rose from 0.796 to
@@ -23,6 +74,8 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 ### Documentation
 
+- The guarantees page says how often the default's printed equation reads a
+  junk column, and which options prevent it.
 - The README opens with a runnable example and its output, then links by
   task. The options are a table of what to try when, and the release notes are
   in this changelog only.

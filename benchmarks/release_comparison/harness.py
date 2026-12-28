@@ -144,10 +144,17 @@ CONFIGS = {
         "size_light": {"node_penalty": 0.0001, "beam_penalty": 0.002},
         "frequency": {"fitted_ops": ("exp_scaled", "pow", "inv_shift", "log_shift", "sin_scaled", "cos_scaled")},
     },
+    "0.11.0": {
+        # exact_form is part of the default, for regression; without it the
+        # fits must reproduce 0.10.0's.
+        "default": {},
+        "no_exact_form": {"exact_form": False},
+        "exact_tested": {"input_test": "equation"},
+    },
 }
 REGRESSION_ONLY = {"magnitude_slots", "conditional_retest", "whole_conditional", "alpha_conditional", "residual_slots",
                    "residual_alpha", "equation", "alpha_equation", "gaps_whole_conditional", "gaps_alpha_conditional",
-                   "size_light"}
+                   "size_light", "no_exact_form", "exact_tested"}
 COLUMN = re.compile(r"x(\d+)")
 
 
