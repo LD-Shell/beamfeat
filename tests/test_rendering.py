@@ -350,7 +350,7 @@ class TestEquationList:
         assert sorted(marked["formulas"]) == sorted(model.feature_formulas_)
         text = model.equations()
         assert "logit P(y = 1) ~ " in text
-        assert "integer-coded labels" in text
+        assert "class indicators" in text
 
     def test_multiclass_and_string_labels(self, rng):
         X = rng.uniform(1.0, 6.0, (400, 4))

@@ -17,6 +17,16 @@ the default) controls the false discovery rate among the kept terms under
 any dependence between their p-values; Benjamini-Hochberg (``"bh"``) needs
 positive dependence.
 
+**The conditional test** (``test="conditional"``). Terms can matter only
+together: in ``3*x - x**2 - 2*x*y`` each of ``x`` and ``x**2`` is nearly
+uncorrelated with the target, and the marginal test misses them. The
+conditional test asks of each term whether it adds anything linear given the
+equation's other terms (a Freedman-Lane permutation test with a
+heteroscedasticity-consistent statistic, the one beamfeat's own fits use for
+whole equations). Its p-values are approximate, where the marginal test's are
+exact, and they depend on which terms the equation has: a term that repeats
+the others cannot be tested and is not kept.
+
 **The input test** (``input_test=True``). The marginal test keeps a term such
 as ``x0*x7`` when ``x0`` carries it, whatever ``x7`` is. The input test asks,
 of each variable of each term that uses more than one, whether the term needs
@@ -57,7 +67,7 @@ from typing import Any
 
 import numpy as np
 
-from beamfeat.selection import PermutationSelector
+from beamfeat.selection import PermutationSelector, _ConditionalPermutationSelector
 
 __all__ = ["EquationScreen", "screen_equation"]
 
@@ -83,9 +93,9 @@ class EquationScreen:
         terms: The equation's top-level additive terms that use a variable, each
             as written, in sympy's order of the sum's terms. A constant term
             carries no variable and is left out.
-        p_values: The marginal test's p-value of each term; NaN for a term that
-            cannot be tested.
-        marginal: Indices of the terms whose marginal null is rejected.
+        p_values: The p-value of each term; NaN for a term that is undefined
+            or constant.
+        marginal: Indices of the terms whose null is rejected by ``test``.
         kept: Indices of the kept terms: those of :attr:`marginal` and, with
             the input test, whose every variable's null is rejected as well.
         untestable: Indices of the terms undefined or constant on the rows.
@@ -98,6 +108,7 @@ class EquationScreen:
         correction: ``"by"`` (Benjamini-Yekutieli) or ``"bh"``
             (Benjamini-Hochberg).
         input_test: Whether the input test ran.
+        test: ``"marginal"`` or ``"conditional"``.
         n_rows: The number of rows the terms were tested on.
     """
 
@@ -113,6 +124,7 @@ class EquationScreen:
     correction: str = "by"
     input_test: bool = False
     n_rows: int = 0
+    test: str = "marginal"
 
     @property
     def kept_terms(self) -> list:
@@ -126,7 +138,7 @@ class EquationScreen:
 
     def summary(self) -> str:
         """One line per term: its p-value, whether its nulls are rejected, and whether it is kept."""
-        method = f"marginal {self.correction.upper()} at q = {self.q:g}" + (", input test" if self.input_test else "")
+        method = f"{self.test} {self.correction.upper()} at q = {self.q:g}" + (", input test" if self.input_test else "")
         lines = [f"screen_equation: {len(self.kept)} of {len(self.terms)} terms kept ({method}, {self.n_rows} rows)"]
         pairs: dict[int, list[str]] = {}
         rejected = set(self.input_rejected)
@@ -157,6 +169,7 @@ def screen_equation(
     input_test: bool = False,
     feature_names: Any = None,
     random_state: int | None = 0,
+    test: str = "marginal",
 ) -> EquationScreen:
     """Test another tool's equation, term by term, on rows the tool did not see.
 
@@ -182,6 +195,9 @@ def screen_equation(
         feature_names: The columns' names. Default: a DataFrame's column names,
             else ``x0, x1, ...``. Each name must be a Python identifier.
         random_state: Seed for the permutations.
+        test: ``"marginal"`` (each term against the target, exact) or
+            ``"conditional"`` (each term given the equation's others,
+            approximate), for an equation whose terms cancel one another.
 
     Returns:
         An :class:`EquationScreen`.
@@ -196,6 +212,8 @@ def screen_equation(
         raise ValueError(f"q must be in (0, 1), got {q}")
     if correction not in ("by", "bh"):
         raise ValueError(f"correction must be 'by' or 'bh', got {correction!r}")
+    if test not in ("marginal", "conditional"):
+        raise ValueError(f"test must be 'marginal' or 'conditional', got {test!r}")
     names = _names(X, feature_names)
     X = np.asarray(X, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
@@ -212,7 +230,7 @@ def screen_equation(
     compiled = [_compiled(sympy, term, columns) for term in terms]
     values = [_values(function, X, indices, flag) for indices, function, flag in compiled]
     usable = [bool(np.all(np.isfinite(v)) and np.ptp(v) > 0) for v in values]
-    p_values, marginal = _marginal(values, usable, y, q, correction, random_state)
+    p_values, marginal = _test_terms(values, usable, y, q, correction, random_state, test)
     kept = marginal
     pairs: list[tuple[int, int]] = []
     pair_p, rejected = np.empty(0), []
@@ -227,6 +245,7 @@ def screen_equation(
         untestable=tuple(i for i, u in enumerate(usable) if not u),
         input_pairs=tuple((i, names[j]) for i, j in pairs), input_p_values=pair_p, input_rejected=tuple(rejected),
         q=float(q), correction=correction, input_test=bool(input_test), n_rows=int(X.shape[0]),
+        test=test,
     )
 
 
@@ -286,14 +305,15 @@ def _values(function: Any, X: np.ndarray, indices: list[int], complex_values: bo
         np.float64)
 
 
-def _marginal(values: list, usable: list, y: np.ndarray, q: float, correction: str,
-              random_state: int | None) -> tuple[np.ndarray, list[int]]:
-    """Each term's marginal p-value (NaN where it cannot be tested) and the indices whose null is rejected."""
+def _test_terms(values: list, usable: list, y: np.ndarray, q: float, correction: str,
+                random_state: int | None, test: str) -> tuple[np.ndarray, list[int]]:
+    """Each term's p-value (NaN where it is undefined or constant) and the indices whose null is rejected."""
     p_values = np.full(len(values), np.nan)
     tested = [i for i, u in enumerate(usable) if u]
     if not tested:
         return p_values, []
-    selector = PermutationSelector(target_fdr=q, correction=correction, random_state=random_state)
+    kind = PermutationSelector if test == "marginal" else _ConditionalPermutationSelector
+    selector = kind(target_fdr=q, correction=correction, random_state=random_state)
     result = selector.select(np.column_stack([values[i] for i in tested]), y)
     p_values[tested] = result.p_values
     return p_values, [tested[int(j)] for j in result.selected]

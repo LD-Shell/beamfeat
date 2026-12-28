@@ -289,6 +289,11 @@ def _factor_node(leaves: Sequence[Node], powers: dict[int, float]) -> Node | Non
 # --------------------------------------------------------------------------- #
 
 
+def _one_sign(q: np.ndarray) -> bool:
+    """Whether a denominator stays away from zero on these rows, on one side of it."""
+    return bool((np.sign(q) == np.sign(q[0])).all() and np.abs(q).min() > 1e-6)
+
+
 class _DenominatorScan:
     """Fits of ``factor * (P1 + P2/q)`` over denominators ``q``, for polynomials ``P1`` and ``P2``."""
 
@@ -342,7 +347,7 @@ class _DenominatorScan:
 
     def loss(self, q: np.ndarray, pivot: int | None = None) -> float:
         """Residual sum of squares, infinite when the denominator is unsafe."""
-        if not (np.sign(q) == np.sign(q[0])).all() or np.abs(q).min() <= 1e-6:
+        if not _one_sign(q):
             return float("inf")
         if self._basis is not None and pivot is not None:
             # Least squares in the orthogonal complement of the polynomial
@@ -448,6 +453,9 @@ def fraction_lists(
             inverse = _build([lambda m=first, a=value: transform("inv_shift", m, a)])
             over = [lambda t=t, q=q: combine("mul", t, q) for t in monomials for q in inverse]
         else:
+            # The scan saw a sample of the rows; on the rest it may cross zero.
+            if not _one_sign(whole.monomials[:, i] + value * whole.monomials[:, j]):
+                continue
             second = _product([leaves[k] for k in whole.picks[j]])
             below = _build([lambda a=first, b=second, op="add" if value > 0 else "sub": combine(op, a, b)])
             inverse = _build([lambda q=q: transform("reciprocal", q) for q in below])

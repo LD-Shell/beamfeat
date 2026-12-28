@@ -451,7 +451,7 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             formula strings and :class:`~beamfeat.expression.Node`
             expressions in the order the path adds them; ``"r2"``, the
             in-sample R^2 of a least-squares fit of them on the rows
-            screening used (of the integer-coded labels for
+            screening used (of 0/1 class indicators for
             classification, a ranking heuristic); ``"complexity"``, the
             number of nodes in their expression trees plus one per term for
             its coefficient and one per fitted constant; and ``"model"``, whether they are the returned
@@ -1146,8 +1146,8 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         equations_: The forward path through the screened set, one record
             per number of terms, with the record of the fitted model marked;
             see :class:`BeamFeatTransformer` and :meth:`equations`. Its R^2
-            is of the integer-coded labels, the forward step's ranking
-            heuristic.
+            is of 0/1 class indicators, one per class, the forward step's
+            ranking heuristic.
 
     The other fitted attributes, such as :attr:`selection_report_`, are those
     of :class:`BeamFeatTransformer`.

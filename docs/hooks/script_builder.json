@@ -416,6 +416,12 @@
       "help": "by (Benjamini-Yekutieli) holds under any dependence between terms; bh (Benjamini-Hochberg) needs positive dependence.",
       "link": "guide/other-tools/#hold-rows-out-then-screen",
       "control": {"type": "choice", "choices": ["by", "bh"]}
+    },
+    "test": {
+      "group": "selection", "label": "Test of a term",
+      "help": "marginal tests each term against the target, exactly; conditional tests it given the equation's other terms, approximately, for terms that cancel one another.",
+      "link": "guide/other-tools/#terms-that-cancel-one-another",
+      "control": {"type": "choice", "choices": ["marginal", "conditional"]}
     }
   },
   "set_by_questions": {

@@ -82,6 +82,25 @@ removes such a term whole. A variable correlated with a true input is not null
 in this sense, so the null of a stand-in for a true input can be rejected: no
 test of association can tell the two apart.
 
+## Terms that cancel one another
+
+A term can matter only beside the others. In `3*x0 - x0**2 - 2*x0*x1`, with
+`x0` between 0 and 2, `x0` and `x0**2` are each nearly uncorrelated with `y`,
+so a test of each term against `y` alone misses them. `test="conditional"`
+tests each term given the equation's other terms:
+
+```python
+found = screen_equation(reported, X_held, y_held, test="conditional")
+```
+
+On that law, with noise at half the signal's standard deviation, it kept all
+three terms in 1,199 of 1,200 runs of 50 to 500 rows, and the default in 3 to
+6% of them (`benchmarks/screen_conditional/`). It also drops a term the others
+make redundant. Its p-values are approximate, becoming exact as rows grow,
+where the default's are exact, and they depend on which terms the equation
+has. Use it when terms of the equation can offset one another, as the powers
+of one input with opposite signs do.
+
 ## What to do with the result
 
 `found.kept_terms` holds the kept terms as the tool wrote them. To use them,

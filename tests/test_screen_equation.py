@@ -93,6 +93,36 @@ def test_a_list_of_terms_keeps_each_term_whole(rows):
     assert as_list.kept == (0, 1)
 
 
+def test_terms_that_cancel_need_the_conditional_test():
+    """In 3x - x^2 - 2xy, x and x^2 are each nearly uncorrelated with the target."""
+    rng = np.random.default_rng(5)
+    X = np.column_stack([rng.uniform(0, 2, 200), rng.uniform(0, 1, 200), rng.uniform(0, 2, 200)])
+    y = 3 * X[:, 0] - X[:, 0] ** 2 - 2 * X[:, 0] * X[:, 1] + rng.normal(scale=0.2, size=200)
+    equation = "3*x0 - x0**2 - 2*x0*x1 + 0.1*x2"
+    marginal, conditional = (screen_equation(equation, X, y, test=test) for test in ("marginal", "conditional"))
+    assert len(marginal.kept) < 3
+    assert {str(t) for t in conditional.kept_terms} == {"3*x0", "-x0**2", "-2*x0*x1"}
+    assert conditional.test == "conditional"
+    assert conditional.summary().startswith("screen_equation: 3 of 4 terms kept (conditional BY at q = 0.1, 200 rows)")
+
+
+def test_a_term_that_repeats_the_others_is_not_kept(rows):
+    X, y = rows
+    found = screen_equation(["x0", "x1", "x0 + x1"], X, y, test="conditional")
+    np.testing.assert_array_equal(found.p_values, 1.0)
+    assert found.kept == ()
+
+
+def test_the_conditional_screen_under_the_null():
+    rng = np.random.default_rng(11)
+    kept = 0
+    for seed in range(40):
+        X = rng.uniform(1, 3, (100, 3))
+        found = screen_equation("x0 + x1**2 + x0*x2", X, rng.normal(size=100), test="conditional", random_state=seed)
+        kept += bool(found.kept)
+    assert kept <= 10
+
+
 def test_the_same_seed_gives_the_same_screen(rows):
     X, y = rows
     a = screen_equation("1.5*x0 + 0.05*x0*x3 + x2", X, y, input_test=True, random_state=3)
@@ -126,6 +156,7 @@ def test_the_summary_names_each_terms_outcome(rows):
     (dict(equation="x9"), "x9, which is not among the columns"),
     (dict(q=1.0), "q must be in"),
     (dict(correction="holm"), "correction must be"),
+    (dict(test="joint"), "test must be"),
     (dict(y=np.full(250, np.nan)), "y must be finite"),
     (dict(y=np.zeros(10)), "y must be finite"),
     (dict(feature_names=["a", "b", "c d", "e"]), "Python identifiers"),

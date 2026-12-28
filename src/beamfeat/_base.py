@@ -25,7 +25,7 @@ from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regressi
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
 from beamfeat._whole_equation import MIN_ROWS, bic, whole_equation
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
-from beamfeat.scoring import Scorer, is_constant
+from beamfeat.scoring import Scorer, _as_codes, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
 from beamfeat.selection import (
     Selector,
@@ -265,8 +265,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         equation *is* the certified object; ``parsimony_holdout`` keeps it
         compact and certified both, at a cost in rows.
 
-        Features are added while the incremental in-sample R^2 (on integer-
-        coded labels for classification, as a ranking heuristic) improves by
+        Features are added while the incremental in-sample R^2 (of 0/1
+        class indicators for classification, as a ranking heuristic) improves by
         at least ``parsimony_tol`` and, with ``parsimony_alpha``, while the
         gain rejects the null that it is chance (:func:`_chance_p_value`); at
         least one feature is always kept.
@@ -845,6 +845,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
         units = self._resolve_units(feature_names)
         n_samples = X.shape[0]
+        if self._problem_type == "classification":
+            y = _as_codes(y)
 
         self._warn_constant_columns(X, feature_names)
         rows = self._split_rows(n_samples)

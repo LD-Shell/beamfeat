@@ -47,6 +47,7 @@ from __future__ import annotations
 import math
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import Any, Literal, NamedTuple
 
 import numpy as np
@@ -129,9 +130,24 @@ def _standardise(values: np.ndarray) -> np.ndarray:
     return scaled / float(np.sqrt(np.mean(scaled**2)))
 
 
+def _class_indicators(target: np.ndarray) -> np.ndarray:
+    """A 0/1 column per class, in the order of :func:`_as_codes`."""
+    codes = _as_codes(target)
+    return (codes[:, None] == np.arange(codes.max(initial=-1) + 1)).astype(np.float64)
+
+
+def _standardise_residual(residual: np.ndarray) -> np.ndarray:
+    """:func:`_standardise`; the columns of a matrix, one per class, are scaled together to a total variance of 1."""
+    if residual.ndim == 1:
+        return _standardise(residual)
+    centred = residual - residual.mean(axis=0)
+    scale = float(np.sqrt(np.sum(centred**2) / len(centred)))
+    return centred / scale if scale > 0.0 else np.zeros_like(centred)
+
+
 # Columns standardised together at most this many bytes at a time, so that
 # scoring a wide matrix does not hold several full-size temporaries at once.
-_BLOCK_BYTES = 16 * 2**20
+_BLOCK_BYTES = 2**20
 
 
 class ColumnStats(NamedTuple):
@@ -163,9 +179,15 @@ def column_stats(values: np.ndarray) -> ColumnStats:
     values = np.asfortranarray(values)
     with np.errstate(all="ignore"):
         mean = values.mean(axis=0)
-        centred = values - mean
-        variance = np.mean(centred**2, axis=0)
-        magnitude = np.mean(np.abs(values), axis=0)
+        variance, magnitude = np.empty_like(mean), np.empty_like(mean)
+        step = max(1, _BLOCK_BYTES // max(1, 8 * values.shape[0]))
+        for start in range(0, values.shape[1], step):
+            part = slice(start, start + step)
+            work = values[:, part] - mean[part]
+            np.square(work, out=work)
+            variance[part] = work.mean(axis=0)
+            np.abs(values[:, part], out=work)
+            magnitude[part] = work.mean(axis=0)
     return ColumnStats(mean, variance, magnitude)
 
 
@@ -335,8 +357,9 @@ class Scorer(ABC):
         well it explains what the incumbent logistic model cannot. A linear
         least-squares residual of a 0/1 target underweights multiplicative
         boundaries such as ``x0*x1 > x2*x3``; the working residual does not.
-        Multiclass targets fall back to the numeric projection of the integer
-        class codes, documented as a heuristic.
+        With more than two classes the target is one 0/1 column per class, and
+        the residual a column for each from least squares, so the names and the
+        order of the classes play no part.
         """
         numeric_target = target.astype(np.float64)
 
@@ -356,6 +379,8 @@ class Scorer(ABC):
                 if np.all(np.isfinite(residual)):
                     return residual
                 return binary - binary.mean()  # pragma: no cover - defensive
+            if len(classes) > 2:
+                numeric_target = _class_indicators(target)
 
         if incumbent is None or incumbent.shape[1] == 0:
             return numeric_target
@@ -366,7 +391,7 @@ class Scorer(ABC):
         residual = numeric_target - design @ coefficients
         if not np.all(np.isfinite(residual)):  # pragma: no cover - defensive
             return numeric_target
-        spread = _scaled_std(numeric_target - numeric_target.mean())
+        spread = _scaled_std(numeric_target - numeric_target.mean(axis=0))
         if _scaled_std(residual) <= 1e-9 * spread:
             # The incumbent reproduces the target to float precision; what is
             # left is rounding dust, and standardising dust would hand the
@@ -423,7 +448,7 @@ class CorrelationScorer(Scorer):
 
     def _prepare_validated(self, target: np.ndarray, incumbent: np.ndarray | None) -> np.ndarray | None:
         """Standardised residual, or ``None`` when nothing is left to explain."""
-        scaled_residual = _standardise(self._residualise(target, incumbent))
+        scaled_residual = _standardise_residual(self._residualise(target, incumbent))
         if not np.any(scaled_residual):
             # The incumbent set explains the target completely; nothing to add.
             return None
@@ -432,10 +457,7 @@ class CorrelationScorer(Scorer):
     def score_prepared(
         self, candidates: np.ndarray, prepared: np.ndarray | None, stats: ColumnStats | None = None
     ) -> np.ndarray:
-        candidates = _as_matrix(candidates)
-        if prepared is None:
-            return np.zeros(candidates.shape[1])
-        return _absolute_correlations(candidates, prepared, stats)
+        return _absolute_correlations(candidates, (prepared,), stats)
 
 
 def _as_matrix(candidates: np.ndarray) -> np.ndarray:
@@ -448,26 +470,45 @@ def _as_matrix(candidates: np.ndarray) -> np.ndarray:
     return candidates
 
 
-def _absolute_correlations(
-    candidates: np.ndarray, scaled_residual: np.ndarray, stats: ColumnStats | None = None
-) -> np.ndarray:
-    """|Pearson correlation| of each candidate column with a standardised residual.
+def _column_dots(columns: np.ndarray, vectors: np.ndarray) -> np.ndarray:
+    """Each column's dot product with a vector, or with each column of a matrix.
 
-    Columns are standardised a block at a time and each is then reduced with
-    its own dot product: a matrix-vector product would sum in a different
-    order, and scores that differ in the last bit can rank differently.
+    A stack of one-row products: a matrix-vector product would sum in a
+    different order, and scores that differ in the last bit can rank differently.
     """
+    return (columns.T[:, None, :] @ vectors)[:, 0]
+
+
+def _absolute_correlations(
+    candidates: np.ndarray, references: Sequence[np.ndarray | None], stats: ColumnStats | None = None
+) -> np.ndarray:
+    """The largest |Pearson correlation| of each candidate column with the standardised residuals.
+
+    A reference of ``None``, a target fully explained, scores zero.
+    With one residual column per class the score is the square root of the
+    summed squares of the candidate's correlations, each weighted by its
+    column's share of the variance: the root of the share a least-squares fit
+    on the candidate explains.
+
+    Columns are standardised a block at a time, once for all the references.
+    """
+    candidates = _as_matrix(candidates)
     n_samples, n_candidates = candidates.shape
-    scores = np.empty(n_candidates)
+    scores = np.zeros(n_candidates)
+    references = [reference for reference in references if reference is not None]
+    if not references:
+        return scores
     step = max(1, _BLOCK_BYTES // max(1, 8 * n_samples))
     for start in range(0, n_candidates, step):
         block = candidates[:, start : start + step]
         block_stats = column_stats(block) if stats is None else stats.take(slice(start, start + step))
         standardised = _standardise_block(block, block_stats)
-        for offset, column in enumerate(standardised.T):
-            scores[start + offset] = abs(float(column @ scaled_residual) / n_samples)
-
-    return np.nan_to_num(scores, nan=0.0, posinf=0.0, neginf=0.0)
+        best = scores[start : start + step]
+        for reference in references:
+            dots = _column_dots(standardised, reference)
+            found = np.abs(dots / n_samples) if dots.ndim == 1 else np.linalg.norm(dots, axis=1) / n_samples
+            np.maximum(best, np.nan_to_num(found, nan=0.0, posinf=0.0, neginf=0.0), out=best)
+    return scores
 
 
 def _average_ranks(matrix: np.ndarray) -> np.ndarray:
@@ -759,9 +800,15 @@ class _BoostingRound(NamedTuple):
 
 
 def _as_codes(target: np.ndarray) -> np.ndarray:
-    """Map class labels to contiguous integer codes."""
-    _, codes = np.unique(target, return_inverse=True)
-    return codes
+    """Number the classes 0, 1, ... in the order they first appear.
+
+    Sorted order would let a class's name decide its number, and through it
+    how ties between candidates are broken.
+    """
+    labels, first, codes = np.unique(target, return_index=True, return_inverse=True)
+    order = np.empty(len(labels), dtype=np.intp)
+    order[np.argsort(first)] = np.arange(len(labels))
+    return order[codes]
 
 
 # --------------------------------------------------------------------------- #
@@ -825,7 +872,7 @@ class SpearmanScorer(CorrelationScorer):
         # all tied: the standardised ranks are then zero, as for Pearson.
         if self.problem_type == "regression":
             residual = _average_ranks(residual.reshape(-1, 1))[:, 0]
-        scaled_residual = _standardise(residual)
+        scaled_residual = _standardise_residual(residual)
         if not np.any(scaled_residual):
             return None
         return scaled_residual
@@ -837,7 +884,7 @@ class SpearmanScorer(CorrelationScorer):
         candidates = _as_matrix(candidates)
         if prepared is None:
             return np.zeros(candidates.shape[1])
-        scores = _absolute_correlations(_average_ranks(candidates), prepared)
+        scores = _absolute_correlations(_average_ranks(candidates), (prepared,))
         # Ranks would order an infinite or NaN value like any other; Pearson
         # scores such a column zero, and so does this scorer.
         scores[~np.all(np.isfinite(candidates), axis=0)] = 0.0

@@ -11,8 +11,10 @@ from beamfeat.scoring import (
     MutualInformationScorer,
     Scorer,
     SpearmanScorer,
+    _absolute_correlations,
     _average_ranks,
     _standardise,
+    _standardise_block,
     column_stats,
     is_constant,
     make_scorer,
@@ -558,6 +560,32 @@ def _awkward_candidates(rng, n=240):
 
 
 SEPARABLE = ["correlation", "spearman", "gradient_boosting"]
+
+
+class TestAgainstOneColumnAtATime:
+    """Blocks and shared work give each column the score it gets on its own, to the last bit."""
+
+    @pytest.mark.parametrize("n_rows", [23, 311, 1001])
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_statistics(self, n_rows, dtype):
+        values = np.random.default_rng(n_rows).normal(size=(n_rows, 907)).astype(dtype)
+        stats = column_stats(values)
+        for j in (0, 1, 400, 906):
+            column = values[:, j].copy()
+            assert stats.mean[j] == column.mean()
+            assert stats.variance[j] == np.mean((column - column.mean()) ** 2)
+            assert stats.magnitude[j] == np.mean(np.abs(column))
+
+    @pytest.mark.parametrize("n_rows", [23, 311, 1001])
+    def test_scores(self, n_rows):
+        rng = np.random.default_rng(n_rows)
+        values = np.asfortranarray(rng.normal(size=(n_rows, 227)))
+        values[:, 0] = 1.0
+        references = [rng.normal(size=n_rows) for _ in range(2)]
+        standardised = _standardise_block(values, column_stats(values))
+        expected = [max(abs(float(column @ r)) / n_rows for r in references) for column in standardised.T]
+        np.testing.assert_array_equal(_absolute_correlations(values, [references[0], None, references[1]]), expected)
+        np.testing.assert_array_equal(_absolute_correlations(values, [None]), 0.0)
 
 
 class TestScoringInPieces:

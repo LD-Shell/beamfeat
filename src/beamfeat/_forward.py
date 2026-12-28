@@ -15,7 +15,7 @@ import math
 
 import numpy as np
 
-from beamfeat.scoring import is_constant
+from beamfeat.scoring import _as_codes, _class_indicators, is_constant
 
 
 def _project_out(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
@@ -67,7 +67,8 @@ def _chance_p_value(
     wild-bootstrap draws of the residual (each row's residual times an
     independent standard normal), net of the chosen columns: the draws keep
     the residual's scale row by row and the correlation among the columns,
-    and are associated with none of them. This is the best fit the remaining
+    and are associated with none of them. With a residual per class, a row's
+    residuals share its multiplier, and lengths are taken over the classes. This is the best fit the remaining
     columns reach against noise, the multiplier bootstrap of Fan & Zhou
     (2016, *JMLR* 17). The p-value is the share of draws at least as large, counting
     the observed one among them.
@@ -82,6 +83,18 @@ def _chance_p_value(
     if not live.any() or left <= 1e-12 * float(np.linalg.norm(numeric - numeric.mean())):
         return 1.0
     directions = reduced[:, live] / norms[live]
+    if residual.ndim == 2:
+        # Squared lengths of the draws and of their parts along the chosen
+        # and the remaining columns, summed over the classes.
+        noise = rng.standard_normal((len(residual), _CHANCE_DRAWS))
+        lengths = np.sum(residual**2, axis=1) @ noise**2
+        gains = np.zeros((directions.shape[1], _CHANCE_DRAWS))
+        for column in residual.T:
+            lengths -= np.sum(((basis * column[:, None]).T @ noise) ** 2, axis=0)
+            gains += ((directions * column[:, None]).T @ noise) ** 2
+        observed = float(np.max(np.sum((directions.T @ residual / left) ** 2, axis=1)))
+        null = np.max(gains, axis=0) / np.where(lengths > 0.0, lengths, 1.0)
+        return float((1 + np.sum(null >= observed)) / (1 + _CHANCE_DRAWS))
     draws = residual[:, None] * rng.standard_normal((residual.size, _CHANCE_DRAWS))
     draws = _project_out(basis, draws)
     draws /= np.where(np.linalg.norm(draws, axis=0) > 0.0, np.linalg.norm(draws, axis=0), 1.0)
@@ -128,7 +141,8 @@ def _extend_forward_path(
         norms = np.linalg.norm(candidates, axis=0)
         live = norms > floor
         safe = np.where(live, norms, 1.0)
-        gains = np.where(live, (residual @ candidates / safe) ** 2, 0.0)
+        gains = (residual.T @ candidates / safe) ** 2
+        gains = np.where(live, gains if gains.ndim == 1 else gains.sum(axis=0), 0.0)
         position = int(np.argmax(gains))
         if live[position]:
             direction = candidates[:, position] / norms[position]
@@ -137,7 +151,7 @@ def _extend_forward_path(
         order.append(remaining.pop(position))
         candidates = np.delete(candidates, position, axis=1)
         floor = np.delete(floor, position)
-        scores.append(1.0 - float(np.var(residual)) / total_variance)
+        scores.append(1.0 - _variance(residual) / total_variance)
     return order, scores
 
 
@@ -186,12 +200,12 @@ def forward_order(
 
 
 def _numeric_target(target: np.ndarray, classification: bool) -> np.ndarray:
-    """The target as floats: the forward step fits integer-coded labels for classification."""
+    """The target as floats: 0/1 for two classes, a 0/1 column per class for more."""
     # Labels are encoded before any numeric cast: the transformer passes
     # its target through unencoded, and string labels cannot be cast.
     if classification:
-        _, numeric = np.unique(target, return_inverse=True)
-        return numeric.astype(np.float64)
+        codes = _as_codes(target)
+        return codes.astype(np.float64) if codes.max(initial=0) < 2 else _class_indicators(target)
     return np.asarray(target, dtype=np.float64)
 
 
@@ -200,10 +214,15 @@ def _chance_stream(random_state: int | None) -> np.random.Generator:
     return np.random.default_rng(np.random.SeedSequence(random_state).spawn(2)[1])
 
 
+def _variance(values: np.ndarray) -> float:
+    """The variance, summed over the columns when there is one per class."""
+    return float(np.sum(np.var(values, axis=0)))
+
+
 def _normalise_extreme_target(numeric: np.ndarray) -> tuple[np.ndarray, float]:
     """Keep ordinary targets untouched; rescale only when variance overflows or underflows."""
     with np.errstate(over="ignore", under="ignore"):
-        total_variance = float(np.var(numeric))
+        total_variance = _variance(numeric)
     if math.isfinite(total_variance) and total_variance > 0.0:
         return numeric, total_variance
     shifted = numeric - numeric.mean()
@@ -279,7 +298,7 @@ def forward_path(
             design = np.column_stack([intercept] + [matrix[:, j].reshape(-1, 1) for j in chosen + [index]])
             coefficients, *_ = np.linalg.lstsq(design, numeric, rcond=None)
             residual = numeric - design @ coefficients
-            scores.append(1.0 - float(np.var(residual)) / total_variance)
+            scores.append(1.0 - _variance(residual) / total_variance)
         ranked = scores if penalties is None else np.asarray(scores) - penalties[remaining]
         best_position = int(np.argmax(ranked))
         if chosen and (

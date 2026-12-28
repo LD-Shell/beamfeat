@@ -34,7 +34,7 @@
     classification: "BeamFeatClassifier",
     features: "BeamFeatTransformer",
   };
-  const SCREEN_PARAMETERS = ["q", "correction", "random_state"];
+  const SCREEN_PARAMETERS = ["q", "correction", "test", "random_state"];
   const TEXT_FIELDS = ["file", "target", "equation", "angles", "units", "time"];
   const LINE = 79;
 

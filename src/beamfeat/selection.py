@@ -677,6 +677,21 @@ def _residual(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
 # has a residual of 0 whatever the target, so its weight multiplies 0.
 _LEVERAGE_FLOOR = 1e-12
 
+# A regression whose residual is below this share of the target fits it exactly.
+_EXACT_FIT = 128 * float(np.finfo(np.float64).eps)
+
+
+def _centred(target: np.ndarray) -> np.ndarray:
+    """The target centred and scaled by a power of two.
+
+    Subtracting one of its values first keeps equal values equal, and a
+    constant target exactly zero, where the mean alone leaves rounding.
+    """
+    values = np.ldexp(target, -1) if np.abs(target).max() > np.finfo(np.float64).max / 4 else target
+    values = values - values[0]
+    values = np.ldexp(values, -int(np.frexp(np.abs(values).max())[1]))
+    return values - values.mean()
+
 
 def _hc3_weights(basis: np.ndarray, direction: np.ndarray) -> np.ndarray:
     """``direction**2 / (1 - leverage)**2``, with the full regression's leverages.
@@ -709,6 +724,9 @@ def _studentised(
     along = np.abs(projection)
     remainder = rows - projection[..., None] * direction
     spread = np.sqrt((remainder * remainder) @ weights)
+    # What an exact fit leaves is rounding, which differs between rows that tie.
+    exact = np.linalg.norm(remainder, axis=-1) <= _EXACT_FIT * np.linalg.norm(rows, axis=-1)
+    spread = np.where(exact, 0.0, spread)
     statistic = np.where(along > 0, np.inf, 0.0)
     np.divide(along, spread, out=statistic, where=spread > 0)
     return statistic
@@ -839,9 +857,11 @@ class _ConditionalPermutationSelector(PermutationSelector):
     target is independent of the feature.
 
     A feature whose residual on the others vanishes (it is a linear
-    combination of them on these rows), or one left with no residual
+    combination of them on these rows), one that rests on a row of leverage
+    1, whose standard error is undefined, or one left with no residual
     degrees of freedom, cannot be tested: its p-value is 1 and a message in
-    ``warnings_raised`` counts it. Regression only.
+    ``warnings_raised`` counts it. So is every feature when the target is
+    constant. Regression only.
 
     References:
         Anderson, M. J. & Robinson, J. (2001). Permutation tests for linear
@@ -875,7 +895,7 @@ class _ConditionalPermutationSelector(PermutationSelector):
             raise ValueError("the conditional permutation test needs a regression target")
         n_samples, n_features = features.shape
         n_permutations, messages = self._permutation_budget(n_features)
-        numeric = target.astype(np.float64)
+        numeric = _centred(target.astype(np.float64))
         standardised = _standardise(features)
         intercept = np.ones((n_samples, 1))
 
@@ -889,16 +909,21 @@ class _ConditionalPermutationSelector(PermutationSelector):
             term = standardised[:, index]
             residual_term = _residual(basis, term)
             term_norm = float(np.linalg.norm(residual_term))
-            residual_target = _residual(basis, numeric)
+            # With no other feature the target itself is permuted, its ties intact.
+            residual_target = _residual(basis, numeric) if basis.shape[1] > 1 else numeric
             target_norm = float(np.linalg.norm(residual_target))
             if (
                 term_norm <= 1e-10 * float(np.linalg.norm(term))
-                or target_norm <= 1e-10 * float(np.linalg.norm(numeric - numeric.mean()))
+                or target_norm <= 1e-10 * float(np.linalg.norm(numeric))
                 or basis.shape[1] + 1 >= n_samples
             ):
                 untestable += 1
                 continue
             direction = residual_term / term_norm
+            leverage = np.einsum("ij,ij->i", basis, basis) + direction**2
+            if np.any((1.0 - leverage <= _LEVERAGE_FLOOR) & (np.abs(direction) > 1e-10)):
+                untestable += 1
+                continue
             weights = _hc3_weights(basis, direction)
             observed = float(_studentised(residual_target[None, :], basis, direction, weights)[0])
             tests.append((index, residual_target, np.column_stack((basis, direction)), weights, observed))
@@ -912,7 +937,8 @@ class _ConditionalPermutationSelector(PermutationSelector):
             messages.append(
                 f"{untestable} of {n_features} features could not be tested given the others "
                 f"on these {n_samples} rows: each is a linear combination of the others, the "
-                "others leave nothing of the target, or the rows are too few for the features. "
+                "others leave nothing of the target, it rests on a single row, or the rows are too "
+                "few for the features. "
                 "Their p-value is 1"
             )
             if not self.quiet:

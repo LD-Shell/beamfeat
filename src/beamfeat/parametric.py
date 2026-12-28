@@ -143,7 +143,8 @@ def fit_constants(
         spec: A parametric operator (one with a ``constant_grid``).
         operand: The operand's values on the search rows.
         target: The target, centred and scaled to unit variance, as
-            :meth:`~beamfeat.scoring.CorrelationScorer.prepare` returns it.
+            :meth:`~beamfeat.scoring.CorrelationScorer.prepare` returns it:
+            one column per class with more than two classes.
         partners: Optional ``(n_rows, n_partners)`` matrix of expressions the
             result may be multiplied by later. When given, the constant that
             best fits the product with the best partner is returned as well.
@@ -417,7 +418,10 @@ def _correlations(columns: np.ndarray, target: np.ndarray, partners: np.ndarray 
     with np.errstate(all="ignore"):
         mean = factors.T @ filled / n_rows
         second = (factors**2).T @ filled**2 / n_rows
-        covariance = (factors * target[:, None]).T @ filled / n_rows
+        if target.ndim == 1:
+            covariance = (factors * target[:, None]).T @ filled / n_rows
+        else:
+            covariance = np.sqrt(sum(((factors * one[:, None]).T @ filled / n_rows) ** 2 for one in target.T))
         variance = second - mean**2
         correlation = np.abs(covariance) / np.sqrt(variance)
     usable = valid[None, :] & np.isfinite(correlation) & (variance > 1e-12 * second)
@@ -431,7 +435,11 @@ def _correlation_rows(values: np.ndarray, target: np.ndarray) -> np.ndarray:
         centred = values - values.sum(axis=1, keepdims=True) / n_rows
         spread = np.sqrt((centred * centred).sum(axis=1) / n_rows)
         scale = np.abs(values).sum(axis=1) / n_rows
-        correlation = np.minimum(np.abs((centred * target).sum(axis=1)) / (n_rows * spread), 1.0)
+        if target.ndim == 1:
+            product = np.abs((centred * target).sum(axis=1))
+        else:
+            product = np.linalg.norm(centred @ target, axis=1)
+        correlation = np.minimum(product / (n_rows * spread), 1.0)
     valid = np.isfinite(spread) & (spread > 1e-12 * scale) & (spread != 0.0)
     return np.where(valid, correlation, np.nan)
 

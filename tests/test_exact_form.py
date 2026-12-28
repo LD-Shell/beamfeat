@@ -9,7 +9,7 @@ from sklearn.preprocessing import StandardScaler
 from beamfeat import BeamFeatRegressor
 from beamfeat._round_constants import _fit as _least_squares
 from beamfeat._round_constants import round_constants
-from beamfeat._whole_equation import eliminate, power_factor, term_lists, whole_equation
+from beamfeat._whole_equation import eliminate, fraction_lists, power_factor, term_lists, whole_equation
 from beamfeat.expression import Evaluator, leaf
 
 
@@ -437,3 +437,18 @@ def test_category_codes_are_not_numbers():
     assert whole and not any("x2" in formula for formula in whole)
     only = _fit(codes[:, None], 1.0 * (codes == 2), exact_form=True, categorical_columns=[0])
     assert not only.whole_equation_used_
+
+
+def test_a_denominator_is_checked_on_every_row():
+    """The scan reads 400 rows; a denominator that crosses zero on another one is not offered."""
+    rng = np.random.default_rng(0)
+    x = rng.uniform(1, 2, (3000, 2))
+    x[:, 1] = x[:, 0] - 0.2 - rng.uniform(0, 0.5, 3000)
+    scanned = np.random.default_rng(0).choice(3000, 400, replace=False)
+    y = x[:, 0] / (x[:, 0] - x[:, 1])
+    leaves = [leaf("x0"), leaf("x1")]
+    offered = [str(node) for nodes in fraction_lists(leaves, x, np.ones(3000), y, 0) for node in nodes]
+    assert "(x0 / (x0 - x1))" in offered
+    x[np.setdiff1d(np.arange(3000), scanned)[0]] = [1.5, 1.6]
+    offered = [str(node) for nodes in fraction_lists(leaves, x, np.ones(3000), y, 0) for node in nodes]
+    assert not any("(x0 - x1))" in formula for formula in offered)

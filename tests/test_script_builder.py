@@ -78,6 +78,7 @@ ALTERNATIVES = {
     "verbose": [1, 2],
     "q": [0.2],
     "correction": ["bh"],
+    "test": ["conditional"],
 }
 
 
@@ -205,6 +206,8 @@ def test_the_choices_are_beamfeats(data):
     X = rng.uniform(1, 2, (40, 2))
     for value in control["correction"]["choices"]:
         screen_equation("x0", X, X[:, 0], correction=value)
+    for value in control["test"]["choices"]:
+        screen_equation("x0", X, X[:, 0], test=value)
 
 
 # A fit this small draws notes from the selectors, such as knockoff+ needing

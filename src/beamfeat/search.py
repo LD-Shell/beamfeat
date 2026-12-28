@@ -90,10 +90,13 @@ from beamfeat.expression import (
 )
 from beamfeat.parametric import SNAP_LR, _correlation_rows, _statistic, fit_constants_many
 from beamfeat.scoring import (
+    _BLOCK_BYTES,
     ColumnStats,
     CorrelationScorer,
     ProblemType,
     Scorer,
+    _absolute_correlations,
+    _column_dots,
     _standardise,
     _standardise_block,
     column_stats,
@@ -2031,6 +2034,8 @@ def _run_chunk(
         )
     if references is None:
         return outcome, None, magnitudes
+    if type(scorer) is CorrelationScorer:
+        return outcome._replace(values=None), _absolute_correlations(values, references, stats), magnitudes
     scores = scorer.score_prepared(values, references[0], stats)
     for prepared in references[1:]:
         scores = np.maximum(scores, scorer.score_prepared(values, prepared, stats))
@@ -2074,7 +2079,7 @@ def magnitude_scores(
     scores = np.zeros(n_candidates)
     if not references:
         return scores
-    step = max(1, (16 * 2**20) // max(1, 8 * n_samples))
+    step = max(1, _BLOCK_BYTES // max(1, 8 * n_samples))
     for start in range(0, n_candidates, step):
         block = candidates[:, start : start + step]
         block_stats = column_stats(block) if stats is None else stats.take(slice(start, start + step))
@@ -2084,11 +2089,10 @@ def magnitude_scores(
         standardised = _standardise_block(transformed, column_stats(transformed))
         # One dot product per column and reference, as the correlation
         # scorer computes its scores: a matrix product sums in another order.
-        for offset, column in enumerate(standardised.T):
-            best = 0.0
-            for reference in references:
-                best = max(best, abs(float(column @ reference)))
-            scores[start + offset] = best / n_samples
+        best = scores[start : start + step]
+        for reference in references:
+            np.fmax(best, np.abs(_column_dots(standardised, reference)), out=best)
+        best /= n_samples
     return np.nan_to_num(scores, nan=0.0, posinf=0.0, neginf=0.0)
 
 

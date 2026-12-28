@@ -955,6 +955,43 @@ class TestConditionalPermutation:
 # --------------------------------------------------------------------------- #
 
 
+class TestConditionalTies:
+    """Rounding must not separate permutations that fit equally well."""
+
+    @pytest.mark.parametrize("value", [0.0, 1.0, 0.1, 1e170])
+    @pytest.mark.parametrize("columns", [1, 3])
+    def test_a_constant_target_rejects_nothing(self, value, columns):
+        for seed in range(5):
+            features = np.random.default_rng(seed).normal(size=(50, columns))
+            result = _ConditionalPermutationSelector(random_state=seed).select(features, np.full(50, value))
+            np.testing.assert_array_equal(result.p_values, 1.0)
+
+    def test_a_perfect_split_ties_with_its_mirror_image(self):
+        """Of the 70 ways to split eight rows in half, two fit perfectly."""
+        x = np.array([0.0, 1.0] * 4)
+        rng = np.random.default_rng(3)
+        orders = np.array([rng.permutation(8) for _ in range(1999)])
+        perfect = np.all(x[orders] == x, axis=1) | np.all(x[orders] == 1 - x, axis=1)
+        selector = _ConditionalPermutationSelector(n_permutations=1999, auto_permutations=False, random_state=3)
+        for target in (x, 1 - x, x + 1000, 0.1 * x + 0.7, x * 1e200, x * 1e-200):
+            assert selector.select(x[:, None], target).p_values[0] == (1 + perfect.sum()) / 2000
+
+    def test_the_unit_of_the_target_changes_nothing(self):
+        rng = np.random.default_rng(129)
+        features = rng.normal(size=(200, 4))
+        target = features[:, 1] + rng.normal(size=200)
+        selector = _ConditionalPermutationSelector()
+        expected = selector.select(features, target).p_values
+        for scale, shift in ((1e-200, 0), (-1e160, 0), (0.25, 1e6)):
+            np.testing.assert_array_equal(selector.select(features, scale * target + shift).p_values, expected)
+
+    def test_a_term_that_rests_on_one_row_cannot_be_tested(self):
+        single = np.eye(10)[:, :1]
+        result = _ConditionalPermutationSelector().select(single, single[:, 0])
+        assert result.p_values[0] == 1.0
+        assert any("single row" in message for message in result.warnings_raised)
+
+
 class TestLassoEntryStatistic:
     """The fixed-X path's statistic sees the data only through X'X and X'y."""
 

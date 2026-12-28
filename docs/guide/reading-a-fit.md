@@ -115,8 +115,8 @@ input columns, `(x0 * x1)` being 3 — plus one per term for its coefficient
 and one per [fitted constant](search.md#constants-inside-expressions).
 The lines are written `y ~ a + b`, without coefficients, because only the
 marked one has been fitted; `equation()` prints its coefficients. For a
-classifier the R² is that of the integer-coded labels, the heuristic the
-forward step ranks by, not a classification metric.
+classifier the R² is that of 0/1 class indicators, one per class, the
+heuristic the forward step ranks by, not a classification metric.
 
 Keep the output's last line in mind: every line is chosen on the rows the
 screen used, so picking line 3 because it looks better is the same kind of

@@ -411,8 +411,8 @@ class _EquationsMixin:
         Each line is written ``y ~ a + b``: a linear model in those terms,
         without coefficients, since only the marked line has fitted ones,
         which the regressor's and classifier's ``equation()`` prints. For classification the R^2 is that of
-        the integer-coded labels, the ranking heuristic the forward step
-        uses, and not a classification metric.
+        0/1 class indicators, one per class, the ranking heuristic the
+        forward step uses, and not a classification metric.
 
         The FDR guarantee covers the screened set, the last line, and not an
         equation chosen from this list: every line is a subset of the
@@ -463,7 +463,7 @@ class _EquationsMixin:
         header = ("", "k", "complexity", "R^2", "gain", "equation")
         widths = [max(len(row[column]) for row in [header, *rows]) for column in range(5)]
         measure = (
-            "R^2 is of the integer-coded labels, a ranking heuristic rather than a "
+            "R^2 is of 0/1 class indicators, a ranking heuristic rather than a "
             "classification metric"
             if self._problem_type == "classification"
             else "R^2 is in-sample"
