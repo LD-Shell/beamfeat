@@ -60,6 +60,10 @@ _SCAN_KEPT = 6
 # degree of freedom.
 _SNAP_LR = 10.83
 
+# A denominator's constant smaller than this, against the typical size of its
+# monomial, is a rounding error.
+_NO_CONSTANT = 1e-9
+
 Evaluate = Callable[[Node], "np.ndarray | None"]
 
 
@@ -93,6 +97,63 @@ def _times(left: Node, right: Node) -> Node:
 
 def _product(factors: Sequence[Node]) -> Node:
     return reduce(_times, factors)
+
+
+def _factors(node: Node) -> tuple[list[Node], list[Node]]:
+    """The factors above and below the line of a product or quotient."""
+    if node.op in ("mul", "div"):
+        (top, bottom), (other, under) = (_factors(child) for child in node.children)
+        return (top + other, bottom + under) if node.op == "mul" else (top + under, bottom + other)
+    if node.op == "square":
+        top, bottom = _factors(node.children[0])
+        return top * 2, bottom * 2
+    if node.op == "reciprocal":
+        top, bottom = _factors(node.children[0])
+        return bottom, top
+    return [node], []
+
+
+def _cancelled(node: Node) -> Node:
+    """The term without the inputs that cancel out of it.
+
+    ``x0*x2/(x0*x2 + x1*x2)`` becomes ``x0/(x0 + x1)``, which has the same
+    values wherever both are defined, ``x0*x1/(x0 + x0*x1)`` becomes
+    ``x1/(x1 + 1)``, and so on. A minus sign can be lost, so the coefficient
+    has to be fitted afterwards.
+    """
+    top, below = _factors(node)
+    bottom: list[Node] = []
+    changed = False
+    try:
+        for part in below:
+            if part in top:
+                top.remove(part)
+                changed = True
+                continue
+            if part.op in ("add", "sub"):
+                (left, under_left), (right, under_right) = (_factors(child) for child in part.children)
+                shared = [] if under_left or under_right else [x for x in set(left) if x in right and x in top]
+                for x in sorted(shared, key=lambda x: x.key):
+                    while x in left and x in right and x in top:
+                        for factors in (left, right, top):
+                            factors.remove(x)
+                if shared:
+                    changed = True
+                    if left and right:
+                        part = combine(part.op, _product(left), _product(right))
+                    elif left or right:
+                        top.append(transform("inv_shift", _product(left or right), 1.0 if part.op == "add" else -1.0))
+                        continue
+                    else:
+                        return node
+            bottom.append(part)
+        if not changed or not (top or bottom):
+            return node
+        if not bottom:
+            return _product(top)
+        return combine("div", _product(top), _product(bottom)) if top else transform("reciprocal", _product(bottom))
+    except (UnitError, NodeError):
+        return node
 
 
 def _monomial_picks(n_inputs: int, degree: int) -> list[tuple[int, ...]]:
@@ -463,9 +524,11 @@ def fraction_lists(
             loss, value = whole.refine(i, value, 0.05 * abs(value) + 1e-6, 14, 2.0)
             if not np.isfinite(loss):
                 continue
+            if abs(value) <= _NO_CONSTANT * float(np.median(np.abs(whole.monomials[:, i]))):
+                value = 0.0
             # A denominator that comes near zero at the edge of these rows can
             # reach it on a new one, and rounding its constant can move it there.
-            simple = _simple_constant(whole, i, value, loss, total)
+            simple = _simple_constant(whole, i, value, loss, total) if value else 0.0
             if _keeps_from_zero(whole, i, simple):
                 value = simple
             elif not _keeps_from_zero(whole, i, value):
@@ -475,8 +538,12 @@ def fraction_lists(
             if (i, value) in seen:
                 continue
             seen.add((i, value))
-            inverse = _build([lambda m=first, a=value: transform("inv_shift", m, a)])
-            over = [lambda t=t, q=q: combine("mul", t, q) for t in monomials for q in inverse]
+            if value:
+                inverse = _build([lambda m=first, a=value: transform("inv_shift", m, a)])
+                over = [lambda t=t, q=q: combine("mul", t, q) for t in monomials for q in inverse]
+            else:
+                inverse = _build([lambda m=first: transform("reciprocal", m)])
+                over = [lambda t=t, m=first: combine("div", t, m) for t in monomials]
         else:
             # The scan saw a sample of the rows; on the rest it may cross zero.
             if not _one_sign(whole.monomials[:, i] + value * whole.monomials[:, j]):
@@ -507,7 +574,11 @@ def term_lists(leaves: Sequence[Node]) -> list[list[Node]]:
 def _best_equation(
     leaves: Sequence[Node], evaluate: Evaluate, inputs: np.ndarray, target: np.ndarray, seed: int | None
 ) -> tuple[float, list[Node]] | None:
-    """The equation of smallest extended BIC over all the lists of these inputs, after that BIC."""
+    """The equation of smallest extended BIC over all the lists of these inputs, after that BIC.
+
+    A denominator and any multiple of it can fit equally well, so inputs that
+    cancel out of a term are cancelled before the terms are returned.
+    """
     best: tuple[float, list[Node]] | None = None
     powers = power_factor(inputs, target)
     for factors in [{}, powers] if powers else [{}]:
@@ -527,7 +598,10 @@ def _best_equation(
             found = eliminate(np.column_stack([column for _, column in pairs]), target) if pairs else None
             if found is not None and (best is None or found[0] < best[0]):
                 best = (found[0], [pairs[j][0] for j in found[1]])
-    return best
+    if best is None:
+        return None
+    shorter = [_cancelled(node) for node in best[1]]
+    return best[0], [new if evaluate(new) is not None else old for new, old in zip(shorter, best[1])]
 
 
 def _octiles(values: np.ndarray) -> np.ndarray:

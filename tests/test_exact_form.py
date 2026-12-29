@@ -12,6 +12,7 @@ from beamfeat._operators import _input_clear_of_pole
 from beamfeat._round_constants import _fit as _least_squares
 from beamfeat._round_constants import round_constants
 from beamfeat._whole_equation import (
+    _cancelled,
     _full_rank,
     eliminate,
     fraction_lists,
@@ -20,7 +21,7 @@ from beamfeat._whole_equation import (
     term_lists,
     whole_equation,
 )
-from beamfeat.expression import Evaluator, leaf
+from beamfeat.expression import Evaluator, combine, leaf, transform
 
 
 def _joint_law(n=300, noise=0.0, seed=0):
@@ -35,6 +36,10 @@ def _fit(X, y, **settings):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return BeamFeatRegressor(**settings).fit(X, y)
+
+
+def _sum(a, b):
+    return combine("add", a, b)
 
 
 def _found(X, y):
@@ -557,3 +562,50 @@ def test_a_square_plus_a_constant_is_measured_on_the_input():
     # One gap nearer 0, a sum with a small constant would be a fraction of its least value.
     x[:, 0] = np.concatenate([np.linspace(1, 10, 10), rng.uniform(10, 16, 390)])
     assert not any("(x0)^2 + 0.0" in formula for formula in offered(x, x[:, 1] / (x[:, 0] ** 2 + 0.01)))
+
+
+@pytest.mark.parametrize("build, expected", [
+    (lambda a, b, c: combine("div", combine("mul", a, c), _sum(combine("mul", a, c), combine("mul", b, c))), "x0/(x0 + x1)"),
+    (lambda a, b, c: combine("div", combine("mul", a, b), _sum(transform("square", a), combine("mul", a, b))), "x1/(x0 + x1)"),
+    (lambda a, b, c: combine("div", combine("mul", a, b), _sum(a, combine("mul", a, b))), "x1/(x1 + 1)"),
+    (lambda a, b, c: combine("div", c, combine("sub", c, combine("mul", a, c))), "1/(x0 - 1)"),
+    (lambda a, b, c: combine("div", combine("mul", a, c), a), "x2"),
+    (lambda a, b, c: transform("reciprocal", combine("mul", b, combine("div", a, b))), "1/x0"),
+    # Nothing to cancel: the numerator, or one side of the sum, lacks the input.
+    (lambda a, b, c: combine("div", b, _sum(combine("mul", a, c), combine("mul", b, c))), "x1/(x0*x2 + x1*x2)"),
+    (lambda a, b, c: combine("div", a, _sum(a, b)), "x0/(x0 + x1)"),
+    (lambda a, b, c: combine("div", a, transform("square", combine("sub", a, b))), "x0/(x0 - x1)**2"),
+])
+def test_inputs_that_cancel_out_are_cancelled(build, expected):
+    a, b, c = leaf("x0"), leaf("x1"), leaf("x2")
+    node = build(a, b, c)
+    short = _cancelled(node)
+    assert str(short.to_sympy()) == expected
+    X = np.random.default_rng(0).uniform(1.5, 4, (50, 3))
+    evaluator = Evaluator({f"x{i}": X[:, i] for i in range(3)})
+    old, new = evaluator.transform_values(node), evaluator.transform_values(short)
+    np.testing.assert_allclose(new * np.sign(new[0] * old[0]), old, rtol=1e-12)
+
+
+@pytest.mark.parametrize("noise", [0.0, 0.01])
+@pytest.mark.parametrize("law", [lambda a, b: a * b / (a + b), lambda a, b: a * b / (b - a)], ids=["parallel", "lens"])
+def test_an_input_that_cancels_out_is_not_printed(law, noise):
+    exact = 0
+    for seed in range(6):
+        rng = np.random.default_rng(seed)
+        X = np.column_stack([rng.uniform(1, 3, 400), rng.uniform(4, 9, 400), rng.uniform(1, 10, 400)])
+        y = law(X[:, 0], X[:, 1])
+        nodes, _ = _found(X, y + noise * y.std() * rng.standard_normal(400))
+        if len(nodes) == 1:
+            exact += 1
+            assert str(nodes[0].to_sympy()) in {"x0*x1/(x0 + x1)", "x0*x1/(-x0 + x1)", "x0*x1/(x0 - x1)"}
+    assert exact >= 3
+
+
+def test_a_denominator_without_a_constant_is_written_without_one():
+    rng = np.random.default_rng(0)
+    X = np.column_stack([rng.uniform(0.5, 3, 300), rng.uniform(-2, 2, 300)])
+    nodes, r2 = _found(X, X[:, 1] / X[:, 0] + 0.5 * X[:, 1])
+    assert r2 > 1 - 1e-12
+    assert {str(node.to_sympy()) for node in nodes} == {"x1", "x1/x0"}
+    assert not any(node.n_constants for node in nodes)
