@@ -66,8 +66,8 @@ from beamfeat.extrapolation import (
     _row_report,
     _training_maxima,
 )
-from beamfeat.report import FitReport, _fit_report, condition_number
-from beamfeat.scoring import Scorer
+from beamfeat.report import FitReport, _fit_report, _row_keys, condition_number
+from beamfeat.scoring import Scorer, _as_codes, _r2
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, report
 from beamfeat.selection import (  # noqa: F401
     PermutationSelector,
@@ -111,6 +111,22 @@ def _preserve_fit_on_error(fit):
             raise
 
     return guarded
+
+
+def _name_classes(model, classes: np.ndarray, order: np.ndarray) -> None:
+    """Turn a logistic model fitted on the codes 0, 1, ... into one of the class labels.
+
+    ``order[c]`` is the position in ``classes``, which is sorted, of the
+    class with code ``c``. A binary model holds one row, the log-odds of code
+    1: it changes sign when that is the first of ``classes``.
+    """
+    if len(classes) == 2:
+        if order[1] == 0:
+            model.coef_, model.intercept_ = -model.coef_, -model.intercept_
+    else:
+        place = np.argsort(order)
+        model.coef_, model.intercept_ = model.coef_[place], model.intercept_[place]
+    model.classes_ = classes
 
 
 def _finite_strength(value: Any) -> bool:
@@ -646,7 +662,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             ``parsimony_tol`` and its BIC is smaller;
             ``whole_equation_used_`` says whether it did. With
             ``input_test="equation"`` every column it reads must have its
-            null rejected too. The lists cover up to seven inputs, not
+            null rejected too, unless that leaves no certified term at all:
+            the input test is then not applied, which a warning and
+            :meth:`fit_report` say. The lists cover up to seven inputs, not
             counting those in the power; with five to twelve inputs and at
             least 200 search rows the two to four most associated with the
             target are also tried on their own. This step is skipped with
@@ -844,6 +862,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         _policy(self.extrapolation, names)
         target = np.asarray(y, dtype=np.float64)
         matrix = self._run_pipeline(X, target, names)
+        self._training_keys_ = _row_keys(X, target)
         self.target_scale_ = _stats(target)[1]
         self.exponent_maxima_ = _training_maxima(self.features_, X, names)
 
@@ -956,8 +975,6 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
                 row. R^2 over the remaining rows would be a different
                 quantity, so it is not returned in its place.
         """
-        from sklearn.metrics import r2_score
-
         predictions = self.predict(X)
         undefined = int(np.count_nonzero(np.isnan(predictions)))
         if undefined:
@@ -970,7 +987,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
                 "expression and have no prediction, so R^2 is undefined on this data; "
                 "drop or impute those rows before scoring."
             )
-        return float(r2_score(y, predictions, sample_weight=sample_weight))
+        return _r2(y, predictions, sample_weight)
 
     def _prediction_note(self) -> str:
         """Describe any change to the usual handling of the raw equation."""
@@ -1267,12 +1284,18 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
 
         # Scorers and selectors operate numerically, so labels are encoded to
         # integer codes here. Encoding at the boundary keeps the rest of the
-        # library free of label-type handling, and predictions are mapped back
-        # through classes_ by the downstream model, which is fitted on the
-        # original labels.
+        # library free of label-type handling.
         encoded = np.searchsorted(self.classes_, y)
+        # The classes in the order they first appear, which no name changes:
+        # the logistic model is fitted in it, and ties go to the first.
+        codes = _as_codes(encoded)
+        self._class_order_ = encoded[np.unique(codes, return_index=True)[1]]
+        # predict cannot return NaN as a label, so a row it cannot evaluate is
+        # given the prediction of a model with no features at all.
+        self._majority_class_ = self.classes_[self._class_order_[int(np.argmax(np.bincount(codes)))]]
 
         matrix = self._run_pipeline(X, encoded, self._input_names(X, X.shape[1]))
+        self._training_keys_ = _row_keys(X, encoded)
 
         if matrix.shape[1] == 0:
             # Empty outcome of on_no_discoveries="empty": no features were
@@ -1286,11 +1309,6 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             return self
 
         self.scaler_ = StandardScaler().fit(matrix)
-        # predict cannot return NaN as a label, so a row it cannot evaluate is
-        # given the prediction of a model with no features at all.
-        counts = np.array([np.sum(y == klass) for klass in self.classes_])
-        self._majority_class_ = self.classes_[int(np.argmax(counts))]
-
         if len(self.classes_) < 2:
             # A single-class training set has nothing to discriminate; store
             # the constant so predict still returns something coherent.
@@ -1301,7 +1319,8 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
 
         design = self.scaler_.transform(matrix)
         self._condition_ = condition_number(design)
-        self.model_ = logistic_regression(C=self.C, max_iter=2000, random_state=self.random_state).fit(design, y)
+        self.model_ = logistic_regression(C=self.C, max_iter=2000, random_state=self.random_state).fit(design, codes)
+        _name_classes(self.model_, self.classes_, self._class_order_)
         self.coef_ = self.model_.coef_
         self.intercept_ = self.model_.intercept_
         self._holdout_fit_check(X, y)
@@ -1336,7 +1355,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
         X = _validate_input(self, X, dtype=np.float64, reset=False)
         if self.model_ is None:
             if hasattr(self, "class_prior_"):
-                return np.full(X.shape[0], self.classes_[int(np.argmax(self.class_prior_))])
+                return np.full(X.shape[0], self._majority_class_)
             return np.full(X.shape[0], self.classes_[0])
         labels, defined = self._model_output(
             X, "predict", "are assigned the most frequent training class"

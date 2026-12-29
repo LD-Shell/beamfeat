@@ -2,7 +2,8 @@
 
 Up to 0.10.0 the search and the forward step treated class numbers as quantities, so class 2 was twice as far from class 0
 as class 1, and naming the classes differently gave another model. 0.11.0 ranks by one 0/1 indicator column per class, the sum of
-their squared correlations, and numbers the classes in the order they first appear.
+their squared correlations, and numbers the classes in the order they first appear, for the final logistic fit and for ties as well:
+no naming changed an accuracy, a formula or, beyond rounding, a probability.
 
 `run.py` fits each table on five stratified 70/30 splits, each under three namings of the classes, with 0.10.0 (`before`) and
 0.11.0 (`after`). `report.py` writes [`TABLES.md`](TABLES.md). Tables are cut to 4,000 rows and to classes of at least ten rows.

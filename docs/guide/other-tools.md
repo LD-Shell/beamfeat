@@ -94,12 +94,14 @@ found = screen_equation(reported, X_held, y_held, test="conditional")
 ```
 
 On that law, with noise at half the signal's standard deviation, it kept all
-three terms in 1,199 of 1,200 runs of 50 to 500 rows, and the default in 3 to
+three terms in 1,198 of 1,200 runs of 50 to 500 rows, and the default in 3 to
 6% of them (`benchmarks/screen_conditional/`). It also drops a term the others
 make redundant. Its p-values are approximate, becoming exact as rows grow,
 where the default's are exact, and they depend on which terms the equation
 has. Use it when terms of the equation can offset one another, as the powers
-of one input with opposite signs do.
+of one input with opposite signs do. Every term must be defined on every row:
+leaving one out would change what the others are tested given, so then no term
+is tested, and `found.undefined` names the ones to look at.
 
 ## What to do with the result
 

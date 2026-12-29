@@ -44,7 +44,7 @@ print(model.fdr_controlled_)
 ```
 
 ```text
-y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints the search's 25]
+y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints every term it certifies]
 True
 ```
 

@@ -49,7 +49,7 @@ print(model.fdr_controlled_, "|", model.fdr_scope_)
 ```
 
 ```text
-y = ((V / R) * V)   [1 of 51 certified terms; parsimony=None prints the search's 50]
+y = ((V / R) * V)   [1 of 51 certified terms; parsimony=None prints every term it certifies]
 True | screened set
 ```
 

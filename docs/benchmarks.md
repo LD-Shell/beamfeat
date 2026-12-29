@@ -25,15 +25,15 @@ measures `exact_form`, which is on by default for regression, against
 
 | data | noise | `exact_form=False` | default |
 | :-- | :-- | --: | --: |
-| [243 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.9% | 18.5% |
-| | 1% | 3.2% | 10.6% |
-| | 10% | 0.3% | 6.5% |
+| [246 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.8% | 18.3% |
+| | 1% | 3.2% | 10.5% |
+| | 10% | 0.3% | 6.4% |
 | SRBench 2021's 130 laws, with which they were chosen, exact formulas | none | 43.3% | 60.5% |
 | | 10% | 20.3% | 50.4% |
 
-The study of the 243 laws fixed its conditions before any fit. Of its 3,639
+The study of the 246 laws fixed its conditions before any fit. Of its 3,690
 splits, 3 lost an exact formula and 285 gained one, and the median fit took
-1.43 times as long. Mean held-out R² rose by more than 0.005 on 8 of 43 PMLB
+1.42 times as long. Mean held-out R² rose by more than 0.005 on 8 of 43 PMLB
 tables with at most seven inputs and on 6 of 78 with more, and fell by as much
 on none; of those that rose, 3 and 6 are simulated data.
 
@@ -378,16 +378,20 @@ paper's release against the current one, at their defaults:
 | search stress laws, exact recovery | 0.883 | 1.000 |
 | riders at signal to noise 1 (conditional FDR) | 0.736 | 0.723 |
 | 7 real datasets, mean held-out score | 0.725 | 0.726 |
-| fit time, relative to 0.4.2 | 1 | 0.6 |
+| fit time, relative to 0.4.2, 67 datasets | 1 | 0.9 |
 | peak fit memory, relative to 0.4.2 | 1 | 0.2 |
 
 The [report](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)
 has the releases in between, and measures each option against its release's
 default.
+[`benchmarks/speed_by_dataset/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/speed_by_dataset)
+has the fit time of each release on every dataset. 0.11.0 is slower than
+0.10.0 on tables of up to four inputs, by 0.1 seconds on several hundred
+rows, and faster on wide ones.
 
 ## Test suite
 
-The 1,544 tests include scikit-learn's full estimator-conformance checks.
+The 1,568 tests include scikit-learn's full estimator-conformance checks.
 CI enforces a 90% statement coverage floor.
 
 <a id="corrections-since-the-paper"></a>

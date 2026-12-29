@@ -455,14 +455,16 @@ def stability_report(
     from sklearn.utils.validation import _num_samples, indexable
 
     _check_estimator(estimator)
-    _check_arguments(n_splits, test_size, random_state, n_jobs)
+    if cv is None:
+        _check_splits(n_splits, test_size)
+    _check_arguments(random_state, n_jobs)
     if resample not in ("splits", "seeds"):
         raise ValueError(f"resample must be 'splits' or 'seeds', got {resample!r}")
     if y is None:
         raise ValueError("stability_report requires y; feature construction is supervised")
     X, y = indexable(X, y)
     n_samples = _num_samples(X)
-    n_test = math.ceil(float(test_size) * n_samples)
+    n_test = 0 if cv is not None else math.ceil(float(test_size) * n_samples)
     given = None if cv is None else _given_splits(cv, X, y, groups, resample, n_samples)
     if groups is not None and cv is None:
         raise ValueError("groups needs cv, such as GroupKFold(), to say how the groups are split")
@@ -587,8 +589,8 @@ def _check_estimator(estimator: Any) -> None:
         )
 
 
-def _check_arguments(n_splits: Any, test_size: Any, random_state: Any, n_jobs: Any) -> None:
-    """Reject arguments that are out of range or of the wrong type."""
+def _check_splits(n_splits: Any, test_size: Any) -> None:
+    """Reject a number or size of splits that is out of range; not read when ``cv`` gives them."""
     if isinstance(n_splits, bool) or not isinstance(n_splits, numbers.Integral) or n_splits < 2:
         raise ValueError(f"n_splits must be an integer of at least 2, got {n_splits!r}")
     if (
@@ -597,6 +599,10 @@ def _check_arguments(n_splits: Any, test_size: Any, random_state: Any, n_jobs: A
         or not 0.0 < float(test_size) < 1.0
     ):
         raise ValueError(f"test_size must be a fraction strictly between 0 and 1, got {test_size!r}")
+
+
+def _check_arguments(random_state: Any, n_jobs: Any) -> None:
+    """Reject arguments that are out of range or of the wrong type."""
     if random_state is not None and (
         isinstance(random_state, bool)
         or not isinstance(random_state, numbers.Integral)
@@ -612,13 +618,23 @@ def _check_arguments(n_splits: Any, test_size: Any, random_state: Any, n_jobs: A
 def _given_splits(
     cv: Any, X: Any, y: Any, groups: Any, resample: str, n_samples: int
 ) -> list[tuple[np.ndarray, np.ndarray]]:
-    """The splits of ``cv`` as sorted row positions, checked to keep the two parts apart."""
+    """The splits of ``cv`` as sorted row positions, checked to keep the two parts apart.
+
+    A repeated row, as a bootstrap draws them, is refused: the fit splits its
+    rows into those it searches and those it tests on, and copies of one row
+    could land in both.
+    """
     if resample != "splits":
         raise ValueError("cv makes its own splits, so resample must be 'splits'")
     pairs = cv.split(X, y, groups) if hasattr(cv, "split") else cv
     splits = []
     for pair in pairs:
-        train, test = (np.unique(np.arange(n_samples)[np.asarray(rows)]) for rows in pair)
+        train, test = (np.sort(np.arange(n_samples)[np.asarray(rows)]) for rows in pair)
+        if np.any(np.diff(train) == 0) or np.any(np.diff(test) == 0):
+            raise ValueError(
+                "a split of cv repeats a row, whose copies could be both searched and tested on; "
+                "give each row once, for instance a subsample without replacement"
+            )
         if len(train) < 2 or len(test) < 2 or np.intersect1d(train, test).size:
             raise ValueError("each split of cv needs at least 2 rows to fit and 2 others to score")
         splits.append((train, test))

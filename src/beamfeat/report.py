@@ -12,7 +12,16 @@ be too good; on rows that played no part the terms are fixed beforehand, and
 the usual inference holds. Each term's null is tested, given the equation's
 other terms for regression and against the classes for classification, with
 one correction over the terms, and the regression coefficients are estimated
-again by least squares with 95% intervals from HC3 standard errors.
+again by least squares with 95% intervals from HC3 standard errors. The
+regression tests and intervals are approximate: their levels are nominal, and
+come near as the rows that determine a term grow in number.
+
+A row equal to a row of the fit in every input and in the target is taken to
+be that row, wherever it stands, and is left out of the scores and the tests.
+Data that repeat their own rows can match by chance, so there a few equal rows
+are only counted. No report can tell that the other rows are independent of
+the fit: that they were not repeats of the same experiments, nor used to choose
+its settings, is for the caller to know.
 """
 
 from __future__ import annotations
@@ -25,14 +34,17 @@ from typing import Any
 
 import numpy as np
 
+from beamfeat.extrapolation import _policy, _row_report
+from beamfeat.scoring import _r2, _root_mean_square
 from beamfeat.selection import (
     PermutationSelector,
     _ConditionalPermutationSelector,
+    _few_rows_df,
     _orthonormal_basis,
     _residual,
 )
 
-__all__ = ["FitReport", "NewRows", "TermReport"]
+__all__ = ["FitReport", "NewRows", "Retest", "TermReport"]
 
 # Above this, a coefficient depends on what the other terms explain (Belsley, Kuh & Welsch, 1980).
 _CONDITION = 30.0
@@ -63,6 +75,12 @@ class TermReport:
         effective_rows: Regression only: how many new rows the coefficient
             rests on, ``sum(d**2)**2 / sum(d**4)`` for the part ``d`` of the
             term that the other terms do not explain.
+        few_rows: Regression only: whether those are fewer than 50. The test
+            then rejects a true null more often than its level says, and a
+            rejection is not a confirmation of the term.
+        retest_p_value: The p-value of the ``parsimony_holdout`` re-test, or
+            ``None`` without one.
+        retest_q_value: That p-value adjusted for the terms re-tested.
     """
 
     formula: str
@@ -76,6 +94,28 @@ class TermReport:
     new_coefficient: float | None = None
     new_interval: tuple[float, float] | None = None
     effective_rows: float | None = None
+    few_rows: bool | None = None
+    retest_p_value: float | None = None
+    retest_q_value: float | None = None
+
+
+@dataclass(frozen=True)
+class Retest:
+    """The re-test of the chosen terms on rows held back for it (``parsimony_holdout``).
+
+    Attributes:
+        test: ``"marginal"`` or ``"conditional"``, ``certify_test``.
+        tested: How many terms were re-tested.
+        rejected: How many of their nulls were rejected.
+        n_rows: The rows it ran on, which neither the search nor the screen saw.
+        target_fdr: Its level, over the terms re-tested alone.
+    """
+
+    test: str
+    tested: int
+    rejected: int
+    n_rows: int
+    target_fdr: float
 
 
 @dataclass(frozen=True)
@@ -92,8 +132,16 @@ class NewRows:
             ``"log_loss"``, of the equation itself on the defined rows; empty
             without targets.
         n_tested: Rows the terms were tested on, or 0 when they were not.
-        training_rows: The rows are the very ones of the fit, so the scores
-            are in-sample and no term is tested.
+        training_rows: Every row is one of the fit's, in any order, so the
+            scores are in-sample and no term is tested.
+        n_repeated: Rows equal to a row of the fit in every input and the
+            target; ``None`` without targets.
+        overlap: What that number means. ``"reused"``: they are the fit's
+            own rows, and are left out of the scores and the tests when
+            there are others. ``"possible"``: the fit's rows repeat among
+            themselves, and no more match than that explains, so they count
+            as new. ``"none found"``: no row is equal, which does not show
+            the rows to be independent of the fit. ``None`` without targets.
     """
 
     n_rows: int
@@ -102,6 +150,8 @@ class NewRows:
     scores: dict[str, float]
     n_tested: int
     training_rows: bool
+    n_repeated: int | None = None
+    overlap: str | None = None
 
 
 @dataclass(frozen=True)
@@ -115,16 +165,30 @@ class FitReport:
             ``None`` for a classifier.
         inputs: The input columns the equation reads.
         n_inputs: The number of input columns of the fit.
-        rows: How many training rows each stage used: ``"search"``,
-            ``"selection"`` and ``"retest"``.
+        rows: How many training rows each stage used: ``"search"``, the rows
+            the search ran on; ``"checked"``, those its expressions were then
+            checked on, more than the first with ``max_search_rows``;
+            ``"selection"``, the rows the screen tested on; ``"retest"``, those
+            held back for ``parsimony_holdout``.
+        selection_reused: Whether the screen ran on the search's own rows
+            (``selection_holdout=None``, or too few rows to split), so that
+            its p-values are too good.
         hypotheses: For each test, ``"marginal"`` and ``"conditional"``, how
             many nulls were ``"tested"`` and how many ``"rejected"``. One
             correction covers both.
         target_fdr: The level of the screen, or ``None`` without one.
+        correction: ``"by"`` (Benjamini-Yekutieli) or ``"bh"``
+            (Benjamini-Hochberg), or ``None`` for a screen without p-values.
         fdr_controlled: ``fdr_controlled_``.
         fdr_scope: ``fdr_scope_``: the set the level is a statement about.
         whole_equation: What became of the whole equation of ``exact_form``:
             ``"used"``, or why it was not; ``None`` for a classifier.
+        retest: The :class:`Retest`, or ``None`` when none ran.
+        input_test: What became of ``input_test``: ``"applied"``, or why the
+            terms were used without it; ``None`` when it was not asked for.
+        inputs_not_rejected: Inputs the equation reads whose null the input
+            test did not reject. Not empty only when ``input_test`` was not
+            applied.
         condition: The condition number of the standardised terms on the
             training rows: 1 when they are uncorrelated, infinite when one
             is a combination of the others.
@@ -139,13 +203,18 @@ class FitReport:
     inputs: tuple[str, ...]
     n_inputs: int
     rows: dict[str, int]
+    selection_reused: bool
     hypotheses: dict[str, dict[str, int]]
     target_fdr: float | None
+    correction: str | None
     fdr_controlled: bool | None
     fdr_scope: str | None
     whole_equation: str | None
     condition: float | None
     restrictions: tuple[str, ...] | None
+    retest: Retest | None = None
+    input_test: str | None = None
+    inputs_not_rejected: tuple[str, ...] = ()
     new_rows: NewRows | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -177,17 +246,36 @@ class FitReport:
         lines = []
         names = {"marginal": "candidates of the search, each against the target",
                  "conditional": "terms of a whole equation, each given the others (approximate)"}
+        seen = "the search's own rows" if self.selection_reused else "rows the search did not see"
+        if self.hypotheses:
+            lines.append(f"  screen, on {self.rows['selection']:,} {seen}:")
         for test, counts in self.hypotheses.items():
             what = names.get(test, f"candidates of the search, {test} test")
-            lines.append(f"  {counts['rejected']} of {_count(counts['tested'], 'null')} rejected: {what}")
+            lines.append(f"    {counts['rejected']} of {_count(counts['tested'], 'null')} rejected: {what}")
+        again = self.retest
+        if again is not None:
+            what = "given the others (approximate)" if again.test == "conditional" else "against the target"
+            lines.append(f"  re-test, on {_count(again.n_rows, 'row')} neither had seen:")
+            lines.append(f"    {again.rejected} of {_count(again.tested, 'null')} rejected: the terms chosen, each {what}")
         if not self.hypotheses:
             lines.append("  no screen ran, so no term was tested")
         elif self.fdr_controlled:
-            retested = self.fdr_scope == "printed equation" and self.rows["retest"]
-            lines.append(f"  false discovery rate at most {self.target_fdr:g} over the {self.fdr_scope}, "
-                         f"tested on {_count(retested or self.rows['selection'], 'row')} the search did not see")
+            certified = again is not None and again.rejected and self.fdr_scope == "printed equation"
+            tests = {again.test} if certified else set(self.hypotheses)
+            if "conditional" in tests:
+                level, why = "nominally", "; conditional tests are approximate"
+            elif self.correction == "bh":
+                level, why = "at most", ", if the tests depend on each other positively (Benjamini-Hochberg)"
+            else:
+                level, why = "at most" if tests == {"marginal"} else "nominally", ""
+            lines.append(f"  false discovery rate {level} {self.target_fdr:g} over the {self.fdr_scope}, "
+                         f"by the {'re-test' if certified else 'screen'}{why}")
         else:
             lines.append("  no false discovery rate is guaranteed")
+        if self.input_test is not None:
+            lines.append(f"  input test: {self.input_test}")
+        if self.inputs_not_rejected:
+            lines.append(f"    so the equation reads {', '.join(self.inputs_not_rejected)}, whose null was not rejected")
         if self.whole_equation is not None:
             lines.append(f"  whole equation: {self.whole_equation}")
         if self.condition is not None and len(self.terms) > 1:
@@ -202,6 +290,8 @@ class FitReport:
         tested = self.new_rows is not None and self.new_rows.n_tested > 0
         intervals = any(term.new_interval is not None for term in self.terms)
         head = ["term", "coefficient", "p"]
+        if self.retest is not None:
+            head.append("p, re-test")
         if intervals:
             head += ["on new rows", "95% interval"]
         if tested:
@@ -210,11 +300,14 @@ class FitReport:
         for term in self.terms:
             several = isinstance(term.coefficient, tuple)
             row = [term.formula, "per class" if several else f"{term.coefficient:.4g}", _p(term.p_value)]
+            if self.retest is not None:
+                row.append(_p(term.retest_p_value))
             if intervals:
                 low, high = term.new_interval or (math.nan, math.nan)
                 row += [_number(term.new_coefficient), f"{low:.4g} to {high:.4g}" if math.isfinite(high - low) else "-"]
             if tested:
-                row += [_p(term.new_p_value), "rejected" if term.new_rejected else "not rejected"]
+                verdict = "rejected" if term.new_rejected else "not rejected"
+                row += [_p(term.new_p_value), verdict + (" (few rows)" if term.new_rejected and term.few_rows else "")]
             rows.append(row)
         widths = [max(len(row[i]) for row in rows) for i in range(len(head))]
         return ["  ".join([row[0].ljust(widths[0]), *(cell.rjust(w) for cell, w in zip(row[1:], widths[1:], strict=True))]).rstrip()
@@ -223,9 +316,15 @@ class FitReport:
     def _new_lines(self) -> list[str]:
         new = self.new_rows
         if new.training_rows:
-            lines = [f"The {_count(new.n_rows, 'row')} passed are those of the fit: the scores are in-sample and no term is tested"]
+            lines = [f"The {_count(new.n_rows, 'row')} passed are rows of the fit: the scores are in-sample and no term is tested"]
+        elif new.overlap == "reused":
+            lines = [f"On {_count(new.n_rows - new.n_repeated, 'new row')}; "
+                     f"{new.n_repeated:,} more are rows of the fit, left out of the scores and tests"]
         else:
             lines = [f"On {_count(new.n_rows, 'new row')}"]
+        if new.overlap == "possible":
+            lines.append(f"  {_count(new.n_repeated, 'row')} equal to a row of the fit, no more than the repeats among the fit's "
+                         "own rows explain, so counted as new")
         names = {"r2": "R^2", "rmse": "RMSE", "accuracy": "accuracy", "log_loss": "log loss"}
         if new.scores:
             lines.append("  " + ", ".join(f"{names[name]} {value:.4g}" for name, value in new.scores.items()))
@@ -235,14 +334,18 @@ class FitReport:
             lines.append(f"  {_count(new.n_flagged, 'row')} flagged as extrapolation")
         if new.n_tested:
             rejected = sum(bool(term.new_rejected) for term in self.terms)
-            against = "given the equation's others" if self.restrictions is not None else "against the classes on its own"
+            regression = self.restrictions is not None
+            against = "given the equation's others" if regression else "against the classes on its own"
             lines.append(f"  {rejected} of {_count(len(self.terms), 'null')} rejected again, each term {against}, "
-                         f"at false discovery rate {self._level():g}")
-            if against.startswith("given") and rejected < len(self.terms):
+                         f"at {'nominal ' if regression else ''}false discovery rate {self._level():g}")
+            if regression and rejected < len(self.terms):
                 lines.append("  not rejected: the others do about as well without that term; near-copies can each read so")
-            few = [t.formula for t in self.terms if t.effective_rows is not None and t.effective_rows < _FEW_ROWS]
+            few = [t.formula for t in self.terms if t.few_rows]
             if few:
-                lines.append(f"  fewer than {_FEW_ROWS} rows determine {', '.join(few)}: its test rejects too often")
+                lines.append(f"  fewer than {_FEW_ROWS} rows determine {', '.join(few)}: its test rejects too often, "
+                             "so a rejection does not confirm it")
+            lines.append(f"  the tests {'and intervals are approximate, and ' if regression else ''}hold only if these rows "
+                         "played no part in the fit or its settings, which this report cannot check")
         elif new.scores and not new.training_rows and self.terms:
             lines.append("  too few rows to test the terms")
         return lines
@@ -287,17 +390,24 @@ def condition_number(standardised: np.ndarray) -> float:
 def _intervals(matrix: np.ndarray, target: np.ndarray) -> list[tuple[float, tuple[float, float], float]]:
     """Each column's least-squares coefficient, its 95% interval and the rows it rests on.
 
-    The interval uses the HC3 standard error and Student's t. A column that
-    the others explain, or that rests on one row, gets an infinite interval.
+    The interval uses the HC3 standard error and Student's t on one degree of
+    freedom less than those rows, and at most the residual's: a coefficient
+    that few rows determine has a standard error as uncertain as if there
+    were no others (benchmarks/fit_report/). A column that the others explain,
+    or that rests on one row, gets an infinite interval.
     """
     from scipy.stats import t
 
     n_rows, n_terms = matrix.shape
-    peak = np.abs(matrix).max(axis=0)
-    scaled = matrix / np.where(peak > 0, peak, 1.0)
-    level = max(float(np.abs(target).max()), np.finfo(np.float64).tiny)
-    y = target / level
-    quantile = float(t.ppf(0.975, n_rows - n_terms - 1))
+    # Centred first: a large common offset would leave the differences between rows below the rank tolerance.
+    shifted = matrix - matrix[0]
+    centred = shifted - shifted.mean(axis=0)
+    peak = np.abs(centred).max(axis=0)
+    # A constant column's differences are 0 exactly, since its first value was subtracted.
+    scaled = centred / np.where(peak > 0, peak, 1.0)
+    moved = target - target[0]
+    level = max(float(np.abs(moved).max()), np.finfo(np.float64).tiny)
+    y = moved / level
     found = []
     for j in range(n_terms):
         basis = _orthonormal_basis(np.column_stack([np.ones(n_rows), np.delete(scaled, j, axis=1)]))
@@ -308,25 +418,52 @@ def _intervals(matrix: np.ndarray, target: np.ndarray) -> list[tuple[float, tupl
             continue
         rest = _residual(basis, y)
         estimate = float(part @ rest) / length
+        rows = length**2 / float(np.sum(part**4))
         leverage = np.einsum("ij,ij->i", basis, basis) + part**2 / length
         if np.any((1.0 - leverage <= 1e-12) & (np.abs(part) > 1e-10 * math.sqrt(length))):
             half = math.inf
         else:
             error = (rest - estimate * part) / np.maximum(1.0 - leverage, 1e-12)
+            quantile = float(t.ppf(0.975, _few_rows_df(part, n_rows - basis.shape[1] - 1)))
             half = quantile * math.sqrt(float(np.sum((part * error) ** 2))) / length
         unit = level / float(peak[j])
-        found.append((estimate * unit, ((estimate - half) * unit, (estimate + half) * unit),
-                      length**2 / float(np.sum(part**4))))
+        found.append((estimate * unit, ((estimate - half) * unit, (estimate + half) * unit), rows))
     return found
 
 
-def _same_rows(model: Any, matrix: np.ndarray) -> bool:
-    """Whether these are the rows of the fit: as many, with the same mean of every term to the last bit."""
-    from sklearn.preprocessing import StandardScaler
+def _row_keys(X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """A 64-bit number per row, the same for two rows equal in every input and in the target.
 
-    if model.scaler_ is None or len(matrix) != model.scaler_.n_samples_seen_ or not np.isfinite(matrix).all():
-        return False
-    return np.array_equal(StandardScaler().fit(matrix).mean_, model.scaler_.mean_)
+    Two rows that differ get the same number about once in 2**64 pairs.
+    """
+    keys = np.zeros(len(X), dtype=np.uint64)
+    for column in (*np.asarray(X, dtype=np.float64).T, np.asarray(y, dtype=np.float64)):
+        keys += np.uint64(0x9E3779B97F4A7C15)
+        keys ^= (column + 0.0).view(np.uint64)  # adding 0 makes -0 and 0 the same bits
+        for shift, factor in ((30, 0xBF58476D1CE4E5B9), (27, 0x94D049BB133111EB)):
+            keys ^= keys >> np.uint64(shift)
+            keys *= np.uint64(factor)
+        keys ^= keys >> np.uint64(31)
+    return keys
+
+
+def _overlap(fitted: np.ndarray, new: np.ndarray) -> tuple[np.ndarray, str]:
+    """Which new rows equal a row of the fit, and whether that shows they are its rows.
+
+    ``fitted`` and ``new`` are :func:`_row_keys`. Rows made of a few values
+    each repeat by chance. How often is read from the fit's own rows, the
+    share that equal another of them; more matches than that gives, by three
+    standard deviations, or the same rows exactly, are the fit's rows.
+    """
+    repeated = np.isin(new, fitted)
+    count = int(np.count_nonzero(repeated))
+    if count == 0:
+        return repeated, "none found"
+    if len(new) == len(fitted) and np.array_equal(np.sort(new), np.sort(fitted)):
+        return repeated, "reused"
+    _, sizes = np.unique(fitted, return_counts=True)
+    chance = len(new) * float(sizes[sizes > 1].sum()) / len(fitted)
+    return repeated, "reused" if count > chance + 3.0 * math.sqrt(chance) else "possible"
 
 
 def _retest(model: Any, matrix: np.ndarray, y: np.ndarray, regression: bool, level: float) -> list[dict[str, Any]]:
@@ -338,50 +475,65 @@ def _retest(model: Any, matrix: np.ndarray, y: np.ndarray, regression: bool, lev
     kind = _ConditionalPermutationSelector if regression else PermutationSelector
     test = kind(target_fdr=level, correction=correction, random_state=model.random_state)
     test.problem_type = "regression" if regression else "classification"
-    test.quiet = True
+    test.quiet = test.student = True
     result = test.select(matrix, y)
     chosen = set(int(i) for i in result.selected)
     found = [{"new_p_value": float(result.p_values[i]), "new_q_value": float(result.q_values[i]), "new_rejected": i in chosen}
              for i in range(n_terms)]
     if regression:
         for record, (estimate, interval, rows) in zip(found, _intervals(matrix, y), strict=True):
-            record.update(new_coefficient=estimate, new_interval=interval, effective_rows=rows)
+            record.update(new_coefficient=estimate, new_interval=interval, effective_rows=rows, few_rows=rows < _FEW_ROWS)
     return found
 
 
 def _on_new_rows(model: Any, X: np.ndarray, y: np.ndarray | None, level: float) -> tuple[NewRows, list[dict[str, Any]]]:
     """Scores, flags and tests of the equation itself, before any prediction policy."""
-    from sklearn.metrics import accuracy_score, log_loss, r2_score
+    from sklearn.metrics import accuracy_score, log_loss
 
     regression = model._problem_type == "regression"
     matrix = model._apply(X, warn=False)
     defined = np.isfinite(matrix).all(axis=1)
     if regression:
-        audit = model.extrapolation_report(X)
+        names = model._input_names(None, model.n_features_in_)
+        audit = _row_report(model, X, names, _policy(model.extrapolation, names))
         defined = defined & np.isfinite(audit.raw)
         flagged = int(np.count_nonzero(audit.flagged))
     else:
         flagged = None
-    training = _same_rows(model, matrix)
     scores: dict[str, float] = {}
     evidence: list[dict[str, Any]] = []
-    if y is not None and defined.sum() >= 2:
-        truth = y[defined]
+    n_repeated = overlap = None
+    training, usable = False, defined
+    if y is not None and len(X):
+        repeated, overlap = _overlap(model._training_keys_, _row_keys(X, y if regression else _codes(model, y)))
+        n_repeated = int(np.count_nonzero(repeated))
+        training = overlap == "reused" and n_repeated == len(X)
+        if overlap == "reused" and not training:
+            usable = defined & ~repeated
+    if y is not None and usable.sum() >= 2:
+        truth = y[usable]
         if regression:
-            raw = audit.raw[defined]
-            scores = {"r2": float(r2_score(truth, raw)), "rmse": float(np.sqrt(np.mean((truth - raw) ** 2)))}
+            raw = audit.raw[usable]
+            scores = {"r2": _r2(truth, raw), "rmse": _root_mean_square(truth - raw)}
         else:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                scores = {"accuracy": float(accuracy_score(truth, model.predict(X[defined])))}
-                if set(np.unique(truth)) <= set(model.classes_):
-                    scores["log_loss"] = float(log_loss(truth, model.predict_proba(X[defined]), labels=model.classes_))
+                scores = {"accuracy": float(accuracy_score(truth, model.predict(X[usable])))}
+                # One class has no log loss to speak of: its probability is 1 whatever the row.
+                if len(model.classes_) > 1 and set(np.unique(truth)) <= set(model.classes_):
+                    scores["log_loss"] = float(log_loss(truth, model.predict_proba(X[usable]), labels=model.classes_))
         if not training and matrix.shape[1]:
-            evidence = _retest(model, matrix[defined], truth, regression, level)
+            evidence = _retest(model, matrix[usable], truth, regression, level)
     return NewRows(
         n_rows=len(X), n_undefined=int(len(X) - defined.sum()), n_flagged=flagged, scores=scores,
-        n_tested=int(defined.sum()) if evidence else 0, training_rows=training,
+        n_tested=int(usable.sum()) if evidence else 0, training_rows=training, n_repeated=n_repeated, overlap=overlap,
     ), evidence
+
+
+def _codes(model: Any, y: np.ndarray) -> np.ndarray:
+    """The position of each label in ``classes_``, as the fit numbered them; -1 for a class it never saw."""
+    known = {label: code for code, label in enumerate(model.classes_.tolist())}
+    return np.array([known.get(label, -1) for label in np.asarray(y).tolist()], dtype=np.float64)
 
 
 def _new_data(model: Any, X: Any, y: Any, regression: bool) -> tuple[np.ndarray | None, np.ndarray | None]:
@@ -427,21 +579,33 @@ def _fit_report(model: Any, X: Any, y: Any) -> FitReport:
         coefficients = np.zeros((1, len(model.feature_formulas_)))
     else:
         coefficients = np.atleast_2d(model.coef_) / model.scaler_.scale_
+    certified, retested, retest = model.certification_result_, {}, None
+    if certified is not None:
+        retested = {name: {"retest_p_value": float(p), "retest_q_value": float(q)}
+                    for name, p, q in zip(model._retested_, certified.p_values, certified.q_values, strict=True)}
+        retest = Retest(test=model.certify_test, tested=len(retested), rejected=int(certified.n_selected),
+                        n_rows=model._stage_rows_["retest"], target_fdr=float(certified.target_fdr))
     terms = []
     for i, formula in enumerate(model.feature_formulas_):
         record = kept.get(formula, {})
         values = tuple(float(v) for v in coefficients[:, i])
         terms.append(TermReport(
             formula=formula, coefficient=values[0] if len(values) == 1 else values, test=record.get("test"),
-            p_value=record.get("p_value"), q_value=record.get("q_value"), **(evidence[i] if evidence else {}),
+            p_value=record.get("p_value"), q_value=record.get("q_value"), **retested.get(formula, {}),
+            **(evidence[i] if evidence else {}),
         ))
     used = set().union(*(node.columns() for node in model.features_)) if model.features_ else set()
+    missed = {row["column"] for row in (model.input_report_ or []) if not row["null_rejected"]
+              and ("formula" not in row or row["formula"] in model.feature_formulas_)}
     names = model._input_names(None, model.n_features_in_)
     return FitReport(
         equation=model.equation(note=False) if regression else model.equation().removesuffix(model._parsimony_note()),
         terms=tuple(terms), nodes=model.equation_nodes_ if regression else None,
         inputs=tuple(name for name in names if name in used), n_inputs=len(names), rows=dict(model._stage_rows_),
-        hypotheses=hypotheses, target_fdr=level, fdr_controlled=model.fdr_controlled_, fdr_scope=model.fdr_scope_,
+        selection_reused=bool(hypotheses) and model._holdout_rows_ is None, hypotheses=hypotheses, target_fdr=level,
+        correction=model._correction_, fdr_controlled=model.fdr_controlled_, fdr_scope=model.fdr_scope_,
         whole_equation=model._whole_status_ if regression else None, condition=model._condition_,
-        restrictions=tuple(r.condition for r in model.domain_report().restrictions) if regression else None, new_rows=new,
+        restrictions=tuple(r.condition for r in model.domain_report().restrictions) if regression else None,
+        retest=retest, input_test=model._input_status_, inputs_not_rejected=tuple(name for name in names if name in used & missed),
+        new_rows=new,
     )

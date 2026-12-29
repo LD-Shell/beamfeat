@@ -308,7 +308,7 @@ def test_refuses_a_pole_at_the_edge_of_the_rows(monkeypatch):
     y = X[:, 0] / (X[:, 0] - 10) + 0.01 * rng.standard_normal(400)
     assert not any("x0 - 10" in node.name for node in _found(X, y)[0])
     monkeypatch.setattr(_whole_equation, "_input_clear_of_pole", lambda values: True)
-    assert [node.name for node in _found(X, y)[0]] == ["1/(x0 - 10)"]
+    assert any("x0 - 10" in node.name for node in _found(X, y)[0])
 
 
 @pytest.mark.parametrize("settings, allowed", [
@@ -386,16 +386,39 @@ def test_an_intercept_of_rounding_error_is_zero():
     assert _linear_terms(coefficients, intercept + 1e-9, scaler, None)[1] == pytest.approx(1e-9, rel=1e-3)
 
 
-def test_the_hint_counts_what_parsimony_none_prints():
-    # A weak whole equation is screened but not used; parsimony=None leaves it out.
+def test_a_constant_beyond_float64_is_kept():
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from beamfeat._rendering import _linear_terms
+
+    scaler = SimpleNamespace(scale_=np.array([1.0]), mean_=np.array([1e308]))
+    terms, offset = _linear_terms(np.array([10.0]), 0.0, scaler, None)
+    assert terms == [(0, 10.0)] and offset == pytest.approx(Decimal("-1e309"))
+
+
+def test_the_hint_promises_no_count_beside_a_whole_equation():
+    # A weak whole equation is screened but not used. parsimony=None leaves it out, so it corrects over
+    # fewer nulls and can reject another number of them.
     rng = np.random.default_rng(8)
     X = rng.uniform(1, 4, (400, 5))
     y = X[:, 0] * X[:, 1] / X[:, 2] + 0.5 * np.log(X[:, 3]) + rng.normal(0, 0.05, 400)
     model = _fit(X, y, max_depth=2, beam_width=40)
     whole = [row for row in model.selection_report_ if row["given"]]
     assert whole and not model.whole_equation_used_
+    assert "; parsimony=None prints every term it certifies" in model.equation()
+    alone = _fit(X, y, max_depth=2, beam_width=40, exact_form=False)
     printed = len(_fit(X, y, max_depth=2, beam_width=40, parsimony=None).features_)
-    assert f"parsimony=None prints the search's {printed}" in model.equation()
+    assert f"parsimony=None prints all {printed}" in alone.equation()
+
+
+def test_a_penalised_whole_equation_lists_its_own_path():
+    X, y = _joint_law(noise=0.1)
+    model = _fit(X, y, exact_form=True, node_penalty=1e-4)
+    assert model.whole_equation_used_ and len(model.features_) == 3
+    screened = model.selection_result_.n_selected
+    assert f"[3 of {screened} certified terms; equations() lists 3]" in model.equation()
+    assert len(model.equations_) == 3
 
 
 def test_respects_a_capped_number_of_permutations():

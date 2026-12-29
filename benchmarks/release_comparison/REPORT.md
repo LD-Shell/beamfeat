@@ -70,8 +70,11 @@ paper's numbers).
   and 0.99 times), 0.8.3 takes 0.8.2's (0.99 and 1.00 times), 0.9.0
   takes 1.02 times 0.8.3's time (1.07 on riboflavin, the most) with the
   same memory, and 0.10.0 takes 1.03 times 0.9.0's time (1.09 on diabetes,
-  1.07 on tecator) with the same memory. 0.11.0 takes 0.10.0's time
-  (0.97 times, 1.28 on california_housing, the most) and 0.86 times its memory.
+  1.07 on tecator) with the same memory. On the eight items
+  timed here 0.11.0 takes 0.97 times 0.10.0's time and 0.86 times its memory,
+  but seven of them have eight inputs or more. Over 70 datasets it takes 1.11
+  times 0.10.0's time: 1.34 times with one to four inputs at the default
+  search, and 0.87 times with 81 or more (`benchmarks/speed_by_dataset/`).
 - **Fixed along the way.** 0.4.2 replaced a formula that fails on any
   prediction row with zeros on every row (fixed in 0.5.0); on one California
   split that cost it 0.045 of R². 0.6.0's `input_test` ran out of memory on

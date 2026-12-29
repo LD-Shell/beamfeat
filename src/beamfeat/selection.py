@@ -681,6 +681,18 @@ _LEVERAGE_FLOOR = 1e-12
 _EXACT_FIT = 128 * float(np.finfo(np.float64).eps)
 
 
+def _few_rows_df(direction: np.ndarray, residual: int) -> float:
+    """Degrees of freedom for a coefficient that rests on a few of the rows.
+
+    ``direction`` is the feature's residual on the others. A coefficient it
+    spreads evenly rests on all rows, one that a few rows determine on about
+    ``sum(d**2)**2 / sum(d**4)``, whose standard error is as uncertain as
+    if there were no others.
+    """
+    squares = np.square(direction / np.abs(direction).max())
+    return max(1.0, min(float(squares.sum() ** 2 / np.sum(squares**2)) - 1.0, residual))
+
+
 def _centred(target: np.ndarray) -> np.ndarray:
     """The target centred and scaled by a power of two.
 
@@ -885,6 +897,9 @@ class _ConditionalPermutationSelector(PermutationSelector):
 
     name = "conditional_permutation"
     quiet = False  # whether to leave an untestable feature out of the log
+    # Whether a p-value is at least Student's for the same statistic, on one degree of freedom less than
+    # the rows the coefficient rests on. The permutations alone reject too often when those are few.
+    student = False
 
     def select(self, features: np.ndarray, target: np.ndarray) -> SelectionResult:
         return self._select_permuted(features, target, None)
@@ -899,7 +914,9 @@ class _ConditionalPermutationSelector(PermutationSelector):
         standardised = _standardise(features)
         intercept = np.ones((n_samples, 1))
 
-        p_values = np.ones(n_features)
+        if self.student:
+            from scipy.stats import t as student_t
+        p_values, floors = np.ones(n_features), np.zeros(n_features)
         untestable = 0
         tests = []
         for index in range(n_features):
@@ -926,12 +943,15 @@ class _ConditionalPermutationSelector(PermutationSelector):
                 continue
             weights = _hc3_weights(basis, direction)
             observed = float(_studentised(residual_target[None, :], basis, direction, weights)[0])
+            if self.student:
+                floors[index] = 2.0 * student_t.sf(observed, _few_rows_df(direction, n_samples - basis.shape[1] - 1))
             tests.append((index, residual_target, np.column_stack((basis, direction)), weights, observed))
             # Do not keep O(n p^2) basis entries on large re-tests.
             if (len(tests) + 1) * n_samples * (n_features + 3) > _BLOCK_ELEMENTS:
                 _test_block(tests, n_samples, n_permutations, self.random_state, p_values, marginal)
                 tests.clear()
         _test_block(tests, n_samples, n_permutations, self.random_state, p_values, marginal)
+        p_values = np.maximum(p_values, floors)
 
         if untestable:
             messages.append(

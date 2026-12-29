@@ -161,24 +161,26 @@ y = 0.9296*((x0 / x11) + (x0 * x1)) + 0.01138*((x0 + x9) * (x0 * x1)) + 0.009805
 5 terms, 49 nodes, 6 of 12 inputs (x0, x1, x2, x8, x9, x11)
 
 Evidence from the fit
-  50 of 50 nulls rejected: candidates of the search, each against the target
-  1 of 1 null rejected: terms of a whole equation, each given the others (approximate)
-  false discovery rate at most 0.1 over the screened set, tested on 250 rows the search did not see
+  screen, on 250 rows the search did not see:
+    50 of 50 nulls rejected: candidates of the search, each against the target
+    1 of 1 null rejected: terms of a whole equation, each given the others (approximate)
+  false discovery rate nominally 0.1 over the screened set, by the screen; conditional tests are approximate
   whole equation: not used, the search's equation is better for its size
   coefficients: condition number 9.97
 
 term                      coefficient        p  on new rows         95% interval  p, new rows          null
-((x0 / x11) + (x0 * x1))       0.9296  0.00022       0.7549      0.4121 to 1.098        0.001      rejected
-((x0 + x2) * (x0 * x1))     -0.005885  0.00022      0.01691  -0.01116 to 0.04498         0.24  not rejected
-((x0 + x9) * (x0 * x1))       0.01138  0.00022      0.01494  -0.01508 to 0.04496         0.32  not rejected
-((x0 + x8) * (x0 * x1))      0.009805  0.00022    -0.006131   -0.04096 to 0.0287         0.72  not rejected
-((x11 / x1) - x0)               0.381  0.00022       0.2449    -0.2608 to 0.7505         0.35  not rejected
+((x0 / x11) + (x0 * x1))       0.9296  0.00022       0.7549      0.4077 to 1.102        0.001      rejected
+((x0 + x2) * (x0 * x1))     -0.005885  0.00022      0.01691  -0.01169 to 0.04551         0.24  not rejected
+((x0 + x9) * (x0 * x1))       0.01138  0.00022      0.01494   -0.01542 to 0.0453         0.33  not rejected
+((x0 + x8) * (x0 * x1))      0.009805  0.00022    -0.006131  -0.04153 to 0.02927         0.73  not rejected
+((x11 / x1) - x0)               0.381  0.00022       0.2449    -0.2669 to 0.7567         0.35  not rejected
 
 On 300 new rows
   R^2 0.7974, RMSE 4.048
   0 rows flagged as extrapolation
-  1 of 5 nulls rejected again, each term given the equation's others, at false discovery rate 0.1
+  1 of 5 nulls rejected again, each term given the equation's others, at nominal false discovery rate 0.1
   not rejected: the others do about as well without that term; near-copies can each read so
+  the tests and intervals are approximate, and hold only if these rows played no part in the fit or its settings, which this report cannot check
 
 Defined where x11 != 0; x1 != 0
 ```
@@ -193,8 +195,19 @@ Defined where x11 != 0; x1 != 0
   least squares with standard errors that allow for unequal noise. The fit's
   own rows cannot give them, since the terms were chosen there. A coefficient
   printed outside its interval is one the new rows disagree with.
-- **The rows must be new** to the fit and to any choice of settings. The rows of
-  the fit itself are recognised, and only scored.
+- **The tests and intervals are approximate,** and least reliable for a term
+  that few rows determine, such as one that is nonzero on a tenth of them.
+  Below 50 such rows a rejection is marked `(few rows)`, and `few_rows` in the
+  export: read it as a hint, not as a confirmation.
+- **The rows must be new** to the fit and to any choice of settings, and only
+  you can know that. A row equal to one of the fit's in every input and in the
+  target is recognised, in any order, and left out of the scores and tests;
+  `report.new_rows.overlap` says what was found. No match does not show that
+  the rows are independent: repeats of the same experiment with new readings
+  look new.
+- **Each stage has its own lines:** the screen, the re-test of
+  `parsimony_holdout` when there is one, the input test, and the new rows, with
+  the rows each ran on and what each term was tested against.
 - `report.terms`, `report.new_rows` and the other fields hold the numbers, and
   `report.to_dict()` exports them for `json.dump`. Without rows, `fit_report()`
   collects what the fit recorded. A classifier's report has the accuracy and the
@@ -202,7 +215,7 @@ Defined where x11 != 0; x1 != 0
   intervals.
 
 In simulations of five kinds of signal and noise, with 50 to 1,000 new rows, the
-intervals covered the true coefficient 94 to 98% of the time
+intervals covered the true coefficient 94 to 99% of the time
 ([`benchmarks/fit_report/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/fit_report)).
 
 ## One equation or one of many
@@ -372,7 +385,7 @@ print(model.latex_formulas())
 ```
 
 ```text
-y = x_{0} x_{1} \quad \text{[1 of 26 certified terms; parsimony=None prints the search's 25]}
+y = x_{0} x_{1} \quad \text{[1 of 26 certified terms; parsimony=None prints every term it certifies]}
 ['x_{0} x_{1}']
 ```
 

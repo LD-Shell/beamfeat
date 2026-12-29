@@ -1,21 +1,51 @@
-design,rows,seeds,share_at_most_0.05,standard_error
-even,50,4000,0.0490,0.0034
-even,100,4000,0.0465,0.0033
-even,200,4000,0.0452,0.0033
-even,500,4000,0.0500,0.0034
-even,1000,4000,0.0510,0.0035
-growing,50,4000,0.0570,0.0037
-growing,100,4000,0.0522,0.0035
-growing,200,4000,0.0478,0.0034
-growing,500,4000,0.0535,0.0036
-growing,1000,4000,0.0505,0.0035
-rare,50,4000,0.0772,0.0042
-rare,100,4000,0.0550,0.0036
-rare,200,4000,0.0508,0.0035
-rare,500,4000,0.0527,0.0035
-rare,1000,4000,0.0535,0.0036
-"rare, skewed",50,4000,0.1505,0.0057
-"rare, skewed",100,4000,0.1087,0.0049
-"rare, skewed",200,4000,0.0825,0.0044
-"rare, skewed",500,4000,0.0583,0.0037
-"rare, skewed",1000,4000,0.0503,0.0035
+design,rows,test,seeds,share_at_most_0.05,standard_error
+even,50,permutations,4000,0.0490,0.0034
+even,50,floored,4000,0.0405,0.0031
+even,100,permutations,4000,0.0465,0.0033
+even,100,floored,4000,0.0395,0.0031
+even,200,permutations,4000,0.0452,0.0033
+even,200,floored,4000,0.0423,0.0032
+even,500,permutations,4000,0.0500,0.0034
+even,500,floored,4000,0.0460,0.0033
+even,1000,permutations,4000,0.0510,0.0035
+even,1000,floored,4000,0.0452,0.0033
+growing,50,permutations,4000,0.0570,0.0037
+growing,50,floored,4000,0.0462,0.0033
+growing,100,permutations,4000,0.0522,0.0035
+growing,100,floored,4000,0.0440,0.0032
+growing,200,permutations,4000,0.0478,0.0034
+growing,200,floored,4000,0.0413,0.0031
+growing,500,permutations,4000,0.0535,0.0036
+growing,500,floored,4000,0.0475,0.0034
+growing,1000,permutations,4000,0.0505,0.0035
+growing,1000,floored,4000,0.0452,0.0033
+rare,50,permutations,4000,0.0772,0.0042
+rare,50,floored,4000,0.0478,0.0034
+rare,100,permutations,4000,0.0550,0.0036
+rare,100,floored,4000,0.0428,0.0032
+rare,200,permutations,4000,0.0508,0.0035
+rare,200,floored,4000,0.0415,0.0032
+rare,500,permutations,4000,0.0527,0.0035
+rare,500,floored,4000,0.0478,0.0034
+rare,1000,permutations,4000,0.0535,0.0036
+rare,1000,floored,4000,0.0483,0.0034
+"rare, skewed",50,permutations,4000,0.1505,0.0057
+"rare, skewed",50,floored,4000,0.1008,0.0048
+"rare, skewed",100,permutations,4000,0.1087,0.0049
+"rare, skewed",100,floored,4000,0.0877,0.0045
+"rare, skewed",200,permutations,4000,0.0825,0.0044
+"rare, skewed",200,floored,4000,0.0735,0.0041
+"rare, skewed",500,permutations,4000,0.0583,0.0037
+"rare, skewed",500,floored,4000,0.0548,0.0036
+"rare, skewed",1000,permutations,4000,0.0503,0.0035
+"rare, skewed",1000,floored,4000,0.0475,0.0034
+heavy tail,50,permutations,4000,0.1590,0.0058
+heavy tail,50,floored,4000,0.0493,0.0034
+heavy tail,100,permutations,4000,0.1373,0.0054
+heavy tail,100,floored,4000,0.0520,0.0035
+heavy tail,200,permutations,4000,0.1148,0.0050
+heavy tail,200,floored,4000,0.0555,0.0036
+heavy tail,500,permutations,4000,0.0927,0.0046
+heavy tail,500,floored,4000,0.0515,0.0035
+heavy tail,1000,permutations,4000,0.0833,0.0044
+heavy tail,1000,floored,4000,0.0517,0.0035

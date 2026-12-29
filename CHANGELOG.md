@@ -21,9 +21,9 @@ more are more accurate for it.
   correction with the search's candidates: this finds laws whose terms matter
   only together, such as `3*x - x**2 - 2*x*y`, and fractions such as
   `(x + y)/(1 + x*y)`. It then gives each coefficient, and the intercept, the
-  simplest value within its error. On 243 published laws that played no part
-  in choosing the lists, exact formulas rose from 8.9% to 18.5% without noise
-  and from 0.3% to 6.5% at 10% noise, at a median of 1.43 times the fit time
+  simplest value within its error. On 246 published laws that played no part
+  in choosing the lists, exact formulas rose from 8.8% to 18.3% without noise
+  and from 0.3% to 6.4% at 10% noise, at a median of 1.42 times the fit time
   (`benchmarks/exact_form/new_laws/`). On 43 PMLB datasets with at most seven
   inputs, mean held-out R² rose by more than 0.005 on 8 and fell by as much
   on none; of 78 datasets with more inputs, it rose on 6 and fell on none. Of
@@ -45,6 +45,10 @@ more are more accurate for it.
   is nonzero on few rows, under skewed noise, 50 selection rows are too few
   (`benchmarks/conditional_test/`). `exact_form=False` leaves the whole
   equations out.
+- **Fits of few inputs take longer, and of many inputs less time.** Over 70
+  datasets a default fit took 1.11 times 0.10.0's time: 1.34 times with up to
+  four inputs, about 0.1 seconds more on several hundred rows, and 0.87 times
+  with 81 or more (`benchmarks/speed_by_dataset/`).
 - **The names of the classes play no part in a classifier.** With three
   classes or more the search and the forward step treated class numbers as
   quantities. They now use one 0/1 indicator column per class. On 37 PMLB
@@ -78,22 +82,30 @@ more are more accurate for it.
   evidence for a fit in one record that prints as text and exports with
   `to_dict()`. On rows the fit never saw it scores the equation, tests each
   term again, and for regression gives 95% intervals for the coefficients:
-  in simulations they covered 94 to 98% of the time
-  (`benchmarks/fit_report/`).
+  in simulations they covered 94 to 99% of the time
+  (`benchmarks/fit_report/`). Rows of the fit among them are recognised, in any
+  order, and left out; a term that few rows determine is marked, since its test
+  rejects too often.
 - `stability_report(cv=..., groups=...)` takes any scikit-learn splitter, so an
   equation can be scored on groups it never saw or on later rows only.
 - `selection_report_` names each formula's test under `"test"`.
 - `screen_equation(test="conditional")` tests each term given the equation's
   other terms, for an equation whose terms cancel one another. On
-  `3*x0 - x0**2 - 2*x0*x1` with noise it kept all three terms in 1,199 of 1,200
+  `3*x0 - x0**2 - 2*x0*x1` with noise it kept all three terms in 1,198 of 1,200
   runs, where the default, `"marginal"`, did in 3 to 6%
-  (`benchmarks/screen_conditional/`).
+  (`benchmarks/screen_conditional/`). It and `fit_report` allow for terms that few
+  rows determine. On 50 rows, at a nominal 5%, that gives 4.9% false rejections
+  for a heavy-tailed term, against 15.9% by the permutations alone, but still
+  10.1%, against 15.0%, for one nonzero on a tenth of the rows under skewed noise
+  (`benchmarks/conditional_test/`).
 
 ### Fixed
 
 - The test of a term given the others counts permutations that fit equally
   well as ties whatever the target's scale, rejects nothing on a constant
   target, and gives p = 1 to a term that rests on a single row.
+- `score` gives R² for targets whose squares leave the range of float64, and
+  `equation()` keeps a constant beyond it.
 
 ### Benchmarks
 
@@ -102,6 +114,9 @@ more are more accurate for it.
   simulated designs; `exact_form/new_laws/`: the study that decided the
   default, on published laws that played no part in choosing its lists;
   `exact_form/few_inputs/`: the extra search on the leading inputs.
+- `speed_by_dataset/`: fit time and held-out R² of eight releases on the 70
+  datasets of the paper's and the package's studies, high-dimensional and
+  adversarial ones included.
 - `class_names/`: classifiers on 90 PMLB tables under three namings of the
   classes. `conditional_test/`: the level of the test of a term given the
   others, on 50 to 1,000 rows. `fit_report/`: the coverage of its intervals

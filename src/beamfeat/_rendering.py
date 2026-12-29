@@ -94,7 +94,7 @@ def _linear_terms(
         shares = raw_coefficients[order] * scaler.mean_[order]
         offset = float(intercept - np.sum(shares))
         # What cancels to rounding error is zero, as is a rounded-off intercept.
-        if abs(offset) <= _CANCELLED * (abs(intercept) + float(np.sum(np.abs(shares)))):
+        if math.isfinite(offset) and abs(offset) <= _CANCELLED * (abs(intercept) + float(np.sum(np.abs(shares)))):
             offset = 0.0
     if np.all(np.isfinite(raw_coefficients[order])) and math.isfinite(offset):
         terms = [
@@ -372,13 +372,15 @@ class _EquationsMixin:
         # expression cannot be evaluated on the full training data; pointing
         # that caller at parsimony=None would be advice they have taken.
         dropped = int(getattr(self, "_inputs_dropped_", 0))
-        whole = int(getattr(self, "_whole_screened_", 0))
-        listed = f"the search's {screened - dropped - whole}" if whole else f"all {screened - dropped}"
         # parsimony=None leaves the whole equation out, and exact_form=True refuses it.
         exact = getattr(self, "whole_equation_used_", False) or getattr(self, "exact_form", False) is True
-        remedy = "" if self.parsimony is None or exact else f"; parsimony=None prints {listed}"
+        # Without a whole equation's terms the correction is over fewer nulls, so how many it rejects is not known here.
+        beside = any(record["test"] == "conditional" for record in self.selection_report_ or [])
+        every = "every term it certifies" if beside else f"all {screened - dropped}"
+        remedy = "" if self.parsimony is None or exact else f"; parsimony=None prints {every}"
         if self._penalized_forward():
-            remedy = f"; equations() lists {listed}"
+            listed = len(self.equations_)
+            remedy = f"; equations() lists {f'all {listed}' if listed == screened - dropped else listed}"
         if dropped:
             remedy += f"; input_test dropped {dropped}"
         hint = self._alpha_hint(of_these=False)

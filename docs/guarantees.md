@@ -202,12 +202,19 @@ discovery rate was at most 2.3% with whole equations and 2.8% without them,
 both on pure noise, against the nominal 10% (`benchmarks/exact_form/`). The
 rounding of constants comes after the selection and changes coefficients only.
 
-**Where the approximation is poor.** The hard case is a term that is nonzero
-on few rows, under skewed noise that is larger on those rows. For such a
-term, nonzero on a tenth of the rows and with a true coefficient of zero, the
-share of p-values at most 0.05 was 15% on 50 selection rows, 8% on 200, 6% on
-500 and 5% on 1,000. On three easier designs it was 5 to 6%, except 8% for a
-rare term on 50 rows (`benchmarks/conditional_test/`).
+**Where the approximation is poor.** The hard cases are terms that few rows
+determine. For a term with a true coefficient of zero that is nonzero on a
+tenth of the rows, under skewed noise that is larger there, the share of
+p-values at most 0.05 was 15% on 50 selection rows, 8% on 200 and 5% on 1,000.
+For a term with a long tail, under noise that grows with it, it was 16%, 11%
+and 8%. On three easier designs it was 5 to 6%, except 8% for a rare term on
+50 rows (`benchmarks/conditional_test/`). Few such terms are printed, since a
+whole equation is used only when every one of its nulls is rejected and its BIC
+is smaller, but read their p-values as approximate.
+
+`fit_report` and `screen_equation(test="conditional")` run the same test with a
+floor: no p-value is below Student's on the rows that determine the term. That
+gives 5 to 6% for the long tail and 10%, 7% and 5% for the rare, skewed term.
 
 ## Columns inside a term (`input_test`)
 
@@ -231,6 +238,10 @@ coefficients held fixed, the statistic being the mean squared error.
 fitted, its columns are tested in the same way, a column in both
 equations gets twice the smaller of its two p-values, and the whole equation
 is used only when the null of every column it reads is rejected.
+
+When either test would leave no certified term, it is not applied: the fit
+uses the certified terms as if `input_test` were off, warns, and `fit_report()`
+names the columns whose null was not rejected.
 
 This matters more than the screen's low error rate suggests. On 130 physical
 laws, each with three junk columns added, the share of equations of the
@@ -270,7 +281,7 @@ drawn from, not the terms kept. `equation()` says so whenever terms were
 dropped:
 
 ```text
-y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints the search's 25]
+y = (x0 * x1)   [1 of 26 certified terms; parsimony=None prints every term it certifies]
 ```
 
 `fdr_scope_` records the same for code. `selection_report_` keeps the whole

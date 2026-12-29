@@ -38,8 +38,8 @@ print(BeamFeatRegressor(random_state=0, parsimony_alpha=0.05).fit(X, y).equation
 ```
 
 ```text
-y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 51 certified terms; parsimony=None prints the search's 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
-y = (x0 * x1)   [1 of 51 certified terms; parsimony=None prints the search's 50]
+y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 51 certified terms; parsimony=None prints every term it certifies; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
+y = (x0 * x1)   [1 of 51 certified terms; parsimony=None prints every term it certifies]
 ```
 
 The same equations, typeset from `latex(note=False)`:

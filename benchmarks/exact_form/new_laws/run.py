@@ -66,6 +66,22 @@ def fits(X, y, seed, settings, **common):
         yield name, model, time.process_time() - start + (_shared["seconds"] if k else 0.0)
 
 
+def size(y):
+    """The root mean square, which the plain formula loses where a square leaves float64's range."""
+    plain = np.sqrt(np.mean(y**2))
+    if np.isfinite(plain) and plain > 0:
+        return plain
+    peak = np.abs(y).max()
+    return peak * np.sqrt(np.mean((y / peak) ** 2)) if peak else 0.0
+
+
+def r2(truth, guess):
+    """The test R^2; of both over the largest target where its squares leave float64's range."""
+    if not np.isfinite(np.sum(truth**2)):
+        truth, guess = truth / np.abs(truth).max(), guess / np.abs(truth).max()
+    return r2_score(truth, guess)
+
+
 def predict(model, X, fill):
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore")
@@ -147,6 +163,10 @@ def right_terms(model, X, y):
     if ok.mean() < 0.95:
         return False
     F, y = F[ok], y[ok]
+    if not np.isfinite(np.sum(y**2)):
+        y = y / np.abs(y).max()
+    if not np.isfinite(np.sum(F**2)):
+        F = F / np.maximum(np.abs(F).max(axis=0), np.finfo(float).tiny)
     scale = F.std(axis=0)
     if np.any(scale == 0):
         return False
@@ -160,7 +180,7 @@ def one_law(name, seed, noise, rows, search):
     X, y = sample(law["text"], law["ranges"], rows + 1000, [zlib.crc32(name.encode()), seed])
     rng = np.random.default_rng([zlib.crc32(name.encode()), seed, 1])
     a, b, q, e = X[:rows], y[:rows], X[rows:], y[rows:]
-    b = b + noise * np.sqrt(np.mean(b**2)) * rng.standard_normal(rows)
+    b = b + noise * size(b) * rng.standard_normal(rows)
     common = {}
     if search == "srbench":
         from run_srbench import TRIG_OPS
@@ -171,7 +191,7 @@ def one_law(name, seed, noise, rows, search):
         for setting, model, cpu in fits(a, b, seed, tuple(STEPS), **common):
             p = predict(model, q, b.mean())
             formula = model.sympy_equation(simplify=False)
-            yield {**record, "setting": setting, "r2": r2_score(e, p), "cpu": cpu, "terms": len(model.features_),
+            yield {**record, "setting": setting, "r2": r2(e, p), "cpu": cpu, "terms": len(model.features_),
                    "used": getattr(model, "whole_equation_used_", False), "exact": exact(law["text"], formula, q[:400]),
                    "right_terms": right_terms(model, q, e), "model": str(formula)[:300]}
     except Exception as error:  # noqa: BLE001

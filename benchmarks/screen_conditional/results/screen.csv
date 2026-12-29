@@ -1,6 +1,6 @@
 case,rows,runs,test,true_terms_kept,exactly_the_law,fdr
 terms that cancel,50,300,marginal,0.3978,0.0567,0.0000
-terms that cancel,50,300,conditional,0.9989,0.9967,0.0000
+terms that cancel,50,300,conditional,0.9978,0.9933,0.0000
 terms that cancel,100,300,marginal,0.4156,0.0500,0.0000
 terms that cancel,100,300,conditional,1.0000,1.0000,0.0000
 terms that cancel,200,300,marginal,0.4300,0.0333,0.0000
@@ -8,34 +8,34 @@ terms that cancel,200,300,conditional,1.0000,1.0000,0.0000
 terms that cancel,500,300,marginal,0.5022,0.0367,0.0000
 terms that cancel,500,300,conditional,1.0000,1.0000,0.0000
 "terms that cancel, one false",50,300,marginal,0.3833,0.0400,0.0069
-"terms that cancel, one false",50,300,conditional,0.9978,0.9433,0.0125
+"terms that cancel, one false",50,300,conditional,0.9967,0.9567,0.0083
 "terms that cancel, one false",100,300,marginal,0.3944,0.0233,0.0175
-"terms that cancel, one false",100,300,conditional,1.0000,0.9433,0.0142
+"terms that cancel, one false",100,300,conditional,1.0000,0.9467,0.0133
 "terms that cancel, one false",200,300,marginal,0.4144,0.0300,0.0194
-"terms that cancel, one false",200,300,conditional,1.0000,0.9467,0.0133
+"terms that cancel, one false",200,300,conditional,1.0000,0.9533,0.0117
 "terms that cancel, one false",500,300,marginal,0.4811,0.0133,0.0094
-"terms that cancel, one false",500,300,conditional,1.0000,0.9500,0.0125
+"terms that cancel, one false",500,300,conditional,1.0000,0.9533,0.0117
 "a plain sum, one false",50,300,marginal,0.9083,0.7600,0.0206
-"a plain sum, one false",50,300,conditional,1.0000,0.9300,0.0233
+"a plain sum, one false",50,300,conditional,1.0000,0.9367,0.0211
 "a plain sum, one false",100,300,marginal,0.9950,0.9233,0.0239
-"a plain sum, one false",100,300,conditional,1.0000,0.9367,0.0211
+"a plain sum, one false",100,300,conditional,1.0000,0.9400,0.0200
 "a plain sum, one false",200,300,marginal,1.0000,0.9467,0.0178
-"a plain sum, one false",200,300,conditional,1.0000,0.9433,0.0189
+"a plain sum, one false",200,300,conditional,1.0000,0.9533,0.0156
 "a plain sum, one false",500,300,marginal,1.0000,0.9533,0.0156
-"a plain sum, one false",500,300,conditional,1.0000,0.9433,0.0189
+"a plain sum, one false",500,300,conditional,1.0000,0.9467,0.0178
 a redundant term,50,300,marginal,0.9200,0.0000,0.3600
-a redundant term,50,300,conditional,0.9967,0.9667,0.0106
+a redundant term,50,300,conditional,0.9950,0.9633,0.0106
 a redundant term,100,300,marginal,1.0000,0.0000,0.3333
-a redundant term,100,300,conditional,1.0000,0.9333,0.0222
+a redundant term,100,300,conditional,1.0000,0.9367,0.0211
 a redundant term,200,300,marginal,1.0000,0.0000,0.3333
-a redundant term,200,300,conditional,1.0000,0.9533,0.0156
+a redundant term,200,300,conditional,1.0000,0.9567,0.0144
 a redundant term,500,300,marginal,1.0000,0.0000,0.3333
-a redundant term,500,300,conditional,1.0000,0.9333,0.0222
+a redundant term,500,300,conditional,1.0000,0.9400,0.0200
 noise only,50,300,marginal,0.0000,0.9467,0.0533
-noise only,50,300,conditional,0.0000,0.9300,0.0700
+noise only,50,300,conditional,0.0000,0.9600,0.0400
 noise only,100,300,marginal,0.0000,0.9433,0.0567
-noise only,100,300,conditional,0.0000,0.9533,0.0467
+noise only,100,300,conditional,0.0000,0.9700,0.0300
 noise only,200,300,marginal,0.0000,0.9400,0.0600
-noise only,200,300,conditional,0.0000,0.9367,0.0633
+noise only,200,300,conditional,0.0000,0.9500,0.0500
 noise only,500,300,marginal,0.0000,0.9567,0.0433
 noise only,500,300,conditional,0.0000,0.9533,0.0467

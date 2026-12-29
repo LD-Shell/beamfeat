@@ -98,7 +98,9 @@ class EquationScreen:
         marginal: Indices of the terms whose null is rejected by ``test``.
         kept: Indices of the kept terms: those of :attr:`marginal` and, with
             the input test, whose every variable's null is rejected as well.
-        untestable: Indices of the terms undefined or constant on the rows.
+        untestable: Indices of the terms undefined or constant on the rows;
+            with ``test="conditional"``, every term when one is undefined.
+        undefined: Indices of the terms undefined on at least one row.
         input_pairs: The input test's (term index, variable name) pairs, empty
             without the input test.
         input_p_values: The p-value of each pair.
@@ -125,6 +127,7 @@ class EquationScreen:
     input_test: bool = False
     n_rows: int = 0
     test: str = "marginal"
+    undefined: tuple[int, ...] = ()
 
     @property
     def kept_terms(self) -> list:
@@ -140,6 +143,10 @@ class EquationScreen:
         """One line per term: its p-value, whether its nulls are rejected, and whether it is kept."""
         method = f"{self.test} {self.correction.upper()} at q = {self.q:g}" + (", input test" if self.input_test else "")
         lines = [f"screen_equation: {len(self.kept)} of {len(self.terms)} terms kept ({method}, {self.n_rows} rows)"]
+        if self.test == "conditional" and self.undefined:
+            names = ", ".join(str(self.terms[i]) for i in self.undefined)
+            lines.append(f"  no term was tested: {names} is undefined on some rows, and without it the others would "
+                         "be tested given a different equation. Pass only rows on which every term is defined")
         pairs: dict[int, list[str]] = {}
         rejected = set(self.input_rejected)
         for k, (index, name) in enumerate(self.input_pairs):
@@ -198,6 +205,10 @@ def screen_equation(
         test: ``"marginal"`` (each term against the target, exact) or
             ``"conditional"`` (each term given the equation's others,
             approximate), for an equation whose terms cancel one another.
+            The conditional test needs every term defined on every row:
+            leaving one out would change what the others are tested given,
+            so then no term is tested. A constant term is left out, since the
+            intercept holds it.
 
     Returns:
         An :class:`EquationScreen`.
@@ -229,7 +240,10 @@ def screen_equation(
                          f"not among the columns ({', '.join(names)})")
     compiled = [_compiled(sympy, term, columns) for term in terms]
     values = [_values(function, X, indices, flag) for indices, function, flag in compiled]
-    usable = [bool(np.all(np.isfinite(v)) and np.ptp(v) > 0) for v in values]
+    undefined = tuple(i for i, v in enumerate(values) if not np.all(np.isfinite(v)))
+    usable = [i not in undefined and bool(np.ptp(v) > 0) for i, v in enumerate(values)]
+    if test == "conditional" and undefined:
+        usable = [False] * len(values)
     p_values, marginal = _test_terms(values, usable, y, q, correction, random_state, test)
     kept = marginal
     pairs: list[tuple[int, int]] = []
@@ -245,7 +259,7 @@ def screen_equation(
         untestable=tuple(i for i, u in enumerate(usable) if not u),
         input_pairs=tuple((i, names[j]) for i, j in pairs), input_p_values=pair_p, input_rejected=tuple(rejected),
         q=float(q), correction=correction, input_test=bool(input_test), n_rows=int(X.shape[0]),
-        test=test,
+        test=test, undefined=undefined,
     )
 
 
@@ -314,6 +328,8 @@ def _test_terms(values: list, usable: list, y: np.ndarray, q: float, correction:
         return p_values, []
     kind = PermutationSelector if test == "marginal" else _ConditionalPermutationSelector
     selector = kind(target_fdr=q, correction=correction, random_state=random_state)
+    if test == "conditional":
+        selector.student = True
     result = selector.select(np.column_stack([values[i] for i in tested]), y)
     p_values[tested] = result.p_values
     return p_values, [tested[int(j)] for j in result.selected]

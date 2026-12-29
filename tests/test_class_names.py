@@ -4,6 +4,7 @@ from itertools import permutations
 
 import numpy as np
 import pytest
+from sklearn.linear_model import LogisticRegression
 
 from beamfeat import BeamFeatClassifier, BeamFeatTransformer
 from beamfeat._forward import _chance_p_value, _forward_basis, _numeric_target, _project_out, forward_path
@@ -34,7 +35,11 @@ def test_renaming_the_classes_changes_nothing(sample, options):
         np.testing.assert_array_equal(other.selection_result_.p_values, first.selection_result_.p_values)
         np.testing.assert_array_equal(other.predict(X), names[first.predict(X)])
         columns = [list(other.classes_).index(name) for name in names]
-        np.testing.assert_allclose(other.predict_proba(X)[:, columns], first.predict_proba(X), atol=1e-6)
+        # The same numbers: the logistic model is fitted on the classes numbered as they appear.
+        np.testing.assert_array_equal(other.coef_[columns], first.coef_)
+        np.testing.assert_array_equal(other.intercept_[columns], first.intercept_)
+        np.testing.assert_array_equal(other.decision_function(X)[:, columns], first.decision_function(X))
+        np.testing.assert_allclose(other.predict_proba(X)[:, columns], first.predict_proba(X), rtol=1e-12)
 
 
 @pytest.mark.parametrize("seed", [1, 6, 7])
@@ -46,6 +51,36 @@ def test_two_classes_can_swap_names(seed):
     first, second = (BeamFeatClassifier(beam_width=40, random_state=0).fit(X, t) for t in (y, 1 - y))
     assert first.feature_formulas_ == second.feature_formulas_
     np.testing.assert_array_equal(first.predict(X), 1 - second.predict(X))
+    np.testing.assert_array_equal(first.coef_, -second.coef_)
+    np.testing.assert_array_equal(first.decision_function(X), -second.decision_function(X))
+    np.testing.assert_allclose(first.predict_proba(X), second.predict_proba(X)[:, ::-1], atol=1e-12)
+
+
+def test_the_logistic_model_is_that_of_the_labels(sample):
+    """Fitted on codes and renamed, it is the model fitted on the labels, in the order of classes_."""
+    X, y = sample
+    for labels in (COLOURS[y], COLOURS[y % 2]):
+        model = BeamFeatClassifier(random_state=0, max_depth=1).fit(X, labels)
+        design = model.scaler_.transform(model._apply(X))
+        direct = LogisticRegression(max_iter=2000).fit(design, labels)
+        assert list(model.model_.classes_) == list(model.classes_) == list(direct.classes_)
+        np.testing.assert_allclose(model.predict_proba(X), direct.predict_proba(design), atol=1e-2)
+        assert model.model_.predict(design).tolist() == model.predict(X).tolist()
+
+
+@pytest.mark.parametrize("names", [np.array([0, 1]), np.array([1, 0]), np.array(["z", "a"])])
+def test_equal_classes_tie_in_the_order_they_appear(names):
+    rng = np.random.default_rng(0)
+    y = np.tile([0, 1], 150)
+    none = BeamFeatClassifier(random_state=0).fit(rng.normal(size=(300, 2)), names[y])
+    assert none.n_features_out_ == 0 and (none.predict(np.zeros((3, 2))) == names[0]).all()
+    X = np.exp(rng.normal(size=(300, 2)))
+    X[:, 0] *= np.exp(2 * y)
+    model = BeamFeatClassifier(random_state=0, unary_ops=("log",), binary_ops=(), fitted_ops=(),
+                               include_originals=False, max_depth=1).fit(X, names[y])
+    assert model.feature_formulas_ == ["log(x0)"]
+    with pytest.warns(UserWarning):
+        assert model.predict(np.full((1, 2), -1.0))[0] == names[0]
 
 
 def test_the_transformer_ignores_names_too(sample):

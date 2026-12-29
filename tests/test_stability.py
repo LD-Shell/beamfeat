@@ -488,3 +488,21 @@ class TestGivenSplits:
         X, y, _ = sites
         with pytest.raises(ValueError, match=message):
             stability_report(BeamFeatRegressor(max_depth=1), X, y, **options)
+
+
+def test_given_splits_are_checked():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, 2))
+    y = X[:, 0] + 0.1 * rng.normal(size=200)
+    rows = np.arange(200)
+    halves = [(rows[:100], rows[100:]), (rows[100:], rows[:100])]
+    # n_splits and test_size are not used with cv, so what they hold does not matter.
+    report = stability_report(BeamFeatRegressor(max_depth=0), X, y, cv=halves, n_splits=1, test_size=5.0)
+    assert len(report.splits) == 2
+    masks = [(np.isin(rows, a), np.isin(rows, b)) for a, b in halves]
+    assert stability_report(BeamFeatRegressor(max_depth=0), X, y, cv=masks).summary() == report.summary()
+    drawn = rng.integers(0, 150, 150)
+    with pytest.raises(ValueError, match="repeats a row"):
+        stability_report(BeamFeatRegressor(max_depth=0), X, y, cv=[(drawn, rows[150:])] * 2)
+    with pytest.raises(ValueError, match="n_splits"):
+        stability_report(BeamFeatRegressor(max_depth=0), X, y, n_splits=1)

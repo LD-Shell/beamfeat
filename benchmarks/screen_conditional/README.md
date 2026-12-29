@@ -11,15 +11,15 @@ of rows:
 
 | equation screened | law | marginal | conditional |
 | :-- | :-- | --: | --: |
-| `3*x0 - x0**2 - 2*x0*x1` | the same | 3 to 6% | 99.7 to 100% |
-| `3*x0 - x0**2 - 2*x0*x1 + 0.3*x2` | without `x2` | 1 to 4% | 94 to 95% |
-| `x0 + x1**2 + x2` | without `x2` | 76 to 95% | 93 to 94% |
-| `x0 + x1 + 0.1*x0**3` | without `x0**3` | 0% | 93 to 97% |
+| `3*x0 - x0**2 - 2*x0*x1` | the same | 3 to 6% | 99.3 to 100% |
+| `3*x0 - x0**2 - 2*x0*x1 + 0.3*x2` | without `x2` | 1 to 4% | 95 to 96% |
+| `x0 + x1**2 + x2` | without `x2` | 76 to 95% | 94 to 95% |
+| `x0 + x1 + 0.1*x0**3` | without `x0**3` | 0% | 94 to 96% |
 
 The last row is not an error of the marginal test: `x0**3` is associated with the target, through `x0`,
 so its marginal null is false. The conditional null, that it adds nothing linear given `x0` and `x1`, is
 true.
 
-On pure noise some term's null was rejected in 4.3 to 6.0% of runs with the marginal test and 4.7 to
-7.0% with the conditional one, against the nominal 10%. The marginal test's p-values are exact; the
+On pure noise some term's null was rejected in 4.3 to 6.0% of runs with the marginal test and 3.0 to
+5.0% with the conditional one, against the nominal 10%. The marginal test's p-values are exact; the
 conditional test's become exact as rows grow.

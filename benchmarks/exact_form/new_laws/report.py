@@ -48,8 +48,8 @@ def laws(name):
     exact, terms, r2, seconds = (wide(c) for c in ("exact", "right_terms", "r2", "cpu"))
     noises = sorted(data["noise"].unique())
     out = [f"## {RUNS[name]}", "",
-           f"{data['law'].nunique()} laws and {len(exact):,} splits. In {len(failed)} more splits, of {failed['law'].nunique()} "
-           "laws, the law itself is not finite on the training rows.", ""]
+           f"{data['law'].nunique()} laws and {len(exact):,} splits"
+           + (f". {len(failed)} more splits, of {failed['law'].nunique()} laws, could not be fitted" if len(failed) else "") + ".", ""]
     head = ["", *(f"noise {z:g}" for z in noises)]
     for title, values in (("Exact formula printed", exact), ("Right terms, whatever their constants", terms)):
         rates = 100 * values.groupby("noise").mean()

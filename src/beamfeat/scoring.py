@@ -799,6 +799,34 @@ class _BoostingRound(NamedTuple):
     baseline: float
 
 
+def _r2(truth, predicted: np.ndarray, sample_weight=None) -> float:
+    """scikit-learn's ``r2_score``, at a scale where the target's squares neither overflow nor vanish.
+
+    Both are divided by one power of two, which leaves the result the same
+    to the last bit wherever ``r2_score`` has one.
+    """
+    from sklearn.metrics import r2_score
+
+    values = np.asarray(truth)
+    peak = float(np.max(np.abs(values))) if values.dtype.kind in "fiu" and values.size else 0.0
+    with np.errstate(over="ignore", invalid="ignore"):
+        if 0.0 < peak < np.inf:
+            shift = -int(np.frexp(peak)[1])
+            truth, predicted = np.ldexp(values.astype(np.float64), shift), np.ldexp(predicted, shift)
+            if np.isinf(predicted).any():
+                return -np.inf
+        return float(r2_score(truth, predicted, sample_weight=sample_weight))
+
+
+def _root_mean_square(values: np.ndarray) -> float:
+    """The root of the mean square, whatever the size of the values."""
+    peak = float(np.max(np.abs(values)))
+    if peak == 0.0 or not np.isfinite(peak):
+        return peak
+    shift = int(np.frexp(peak)[1])
+    return float(np.ldexp(np.sqrt(np.mean(np.ldexp(values, -shift) ** 2)), shift))
+
+
 def _as_codes(target: np.ndarray) -> np.ndarray:
     """Number the classes 0, 1, ... in the order they first appear.
 

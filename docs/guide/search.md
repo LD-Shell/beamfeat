@@ -279,8 +279,8 @@ for slots in (0, 10):
 ```
 
 ```text
-y = 0.9929*((x0 / x2) * x1) + 0.1761*((x0 + x3) + (x1 - x2)) - 0.1693*(x0 + (x1 - x2)) - 0.02271   [3 of 56 certified terms; parsimony=None prints the search's 50]
-y = ((x0 / x2) * x1) + 0.5*log(x3)   [2 of 61 certified terms; parsimony=None prints the search's 55]
+y = 0.9929*((x0 / x2) * x1) + 0.1761*((x0 + x3) + (x1 - x2)) - 0.1693*(x0 + (x1 - x2)) - 0.02271   [3 of 56 certified terms; parsimony=None prints every term it certifies]
+y = ((x0 / x2) * x1) + 0.5*log(x3)   [2 of 61 certified terms; parsimony=None prints every term it certifies]
 ```
 
 The same equations, typeset from `latex(note=False)`:
@@ -364,8 +364,8 @@ for slots in (0, 10):
 ```
 
 ```text
-y = 1.546*(x2 * sign(x0 - 0.7)) + (x1 + sign(x0 - 0.7)) - 1.167*(sign(x0 - 0.7) - log(x2)) + 0.3333   [3 of 56 certified terms; parsimony=None prints the search's 50]
-y = 1.5*(x2 * sign(x0 - 0.7)) + 0.5*(x1 + x2) + 0.5*x1   [3 of 58 certified terms; parsimony=None prints the search's 52]
+y = 1.546*(x2 * sign(x0 - 0.7)) + (x1 + sign(x0 - 0.7)) - 1.167*(sign(x0 - 0.7) - log(x2)) + 0.3333   [3 of 56 certified terms; parsimony=None prints every term it certifies]
+y = 1.5*(x2 * sign(x0 - 0.7)) + 0.5*(x1 + x2) + 0.5*x1   [3 of 58 certified terms; parsimony=None prints every term it certifies]
 ```
 
 The same equations, typeset from `latex(note=False)`:

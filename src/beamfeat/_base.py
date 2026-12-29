@@ -25,7 +25,7 @@ from beamfeat._prediction import _classifier_output, _evaluate_by_row, _regressi
 from beamfeat._rendering import _HINT_ALPHA, _equation_list, _EquationsMixin, _latex
 from beamfeat._whole_equation import MIN_ROWS, bic, whole_equation
 from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbols
-from beamfeat.scoring import Scorer, _as_codes, is_constant
+from beamfeat.scoring import Scorer, _as_codes, _r2, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
 from beamfeat.selection import (
     Selector,
@@ -514,7 +514,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             f"input test: {len(pairs)} (term, column) pairs, null rejected for {len(rejected)}"
             f" -> {len(eligible)} of {len(screened)} certified terms kept",
         )
+        self._input_status_ = "applied"
         if not eligible:
+            self._input_status_ = "not applied, every certified term has an input whose null it did not reject"
             self._inputs_dropped_ = 0
             warnings.warn(
                 "beamfeat: for every certified term, the input test failed to reject the "
@@ -552,6 +554,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         both with a warning.
         """
         if not rows.use_holdout:
+            self._input_status_ = "not run, it needs selection rows the search did not see"
             warnings.warn(
                 "beamfeat: input_test='equation' needs selection rows the search did not "
                 "see, and the search and the selection share their rows here (too few rows "
@@ -599,6 +602,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 screen.random_state, n_tests=n_tests,
             )
             if tested is None:
+                self._input_status_ = "not run, the equation it tests is not finite on the selection rows"
                 warnings.warn(
                     "beamfeat: the equation input test could not run, as the equation the "
                     "forward step chose on the search rows is not finite on the selection rows; "
@@ -632,7 +636,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             + f", null rejected for {len(rejected)} -> {len(eligible)} of "
             f"{len(screened)} certified terms kept",
         )
+        self._input_status_ = "applied"
         if not eligible:
+            self._input_status_ = "not applied, every certified term reads an input whose null it did not reject"
             warnings.warn(
                 "beamfeat: every certified term reads a column whose null the equation input "
                 f"test failed to reject at target FDR {screen.target_fdr:.3g}. The certified "
@@ -714,6 +720,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             if values is not None:
                 columns.append(values)
                 order.append(index)
+                self._retested_.append(node.name)
         if not columns:
             return order
         # A lone term is still tested on rows it has not seen; only the
@@ -765,10 +772,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             )
             if self._problem_type == "regression" and getattr(self, "extrapolation", "warn") != "warn":
                 # A prediction policy must never affect the fitted equation's diagnostic.
-                from sklearn.metrics import r2_score
-
                 raw, _ = self._model_output(X[rows], "predict", "are predicted as NaN")
-                holdout_score = float(r2_score(y[rows], raw))
+                holdout_score = _r2(y[rows], raw)
             else:
                 holdout_score = float(self.score(X[rows], y[rows]))
         if self._problem_type == "classification":
@@ -851,7 +856,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self._warn_constant_columns(X, feature_names)
         rows = self._split_rows(n_samples)
         # What fit_report() reads besides the public attributes.
-        self._stage_rows_ = {"search": len(rows.search), "selection": len(rows.selection), "retest": len(rows.certify)}
+        self._stage_rows_ = {
+            "search": min(len(rows.search), self.max_search_rows or len(rows.search)),
+            "checked": len(rows.search),
+            "selection": 0 if self.selector is None else len(rows.selection) if rows.use_holdout else n_samples,
+            "retest": len(rows.certify),
+        }
+        self._retested_: list[str] = []
+        self._correction_: str | None = None
+        self._input_status_ = "not run, the screen rejected no null" if self.input_test else None
         self._condition_: float | None = None
         nodes = self._search(X, y, rows, feature_names, units)
         whole_nodes = self._whole_equation(X, y, rows, feature_names, units)
@@ -865,7 +878,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self.equations_: list[dict] | None = None
         self.input_report_: list[dict] | None = None
         self.input_test_equation_: list[str] | None = None
-        self._inputs_dropped_ = self._whole_screened_ = 0
+        self._inputs_dropped_ = 0
 
         candidate_nodes: list[Node] = []
         forward_path = None
@@ -1098,6 +1111,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 candidate_columns.append(values)
 
         selector = self._make_selector(warn=True)
+        self._correction_ = getattr(selector, "correction", None)
         self.equations_ = []
         # A single candidate is screened like any other set: only the
         # multiplicity correction is trivial for it, not the test.
@@ -1124,7 +1138,6 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                         selection_target, sorted(screened), whole_order,
                     ))
                 searched = eligible - set(whole_order)
-                self._whole_screened_ = len(eligible) - len(searched) if searched else 0
                 keep_order, retest, forward_path = [], None, ([], [], 0)
                 # With no certified term of the search's own, the whole equation
                 # is used, or its certified terms when only some of them are.
@@ -1138,6 +1151,11 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     keep_order, retest, forward_path = sorted(order), None, (order, scores, len(order))
                     self._alpha_stop_, self.whole_equation_used_ = None, True
                     self._whole_status_ = "used"
+                elif whole_order and self._alpha_stop_ and self._prefer_whole(
+                    matrix, selection_target, whole_order, forward_path[0][:self._alpha_stop_], eligible
+                ):
+                    # With parsimony_alpha the whole equation would be used, so the hint would be wrong.
+                    self._alpha_stop_ = None
                 nodes = [candidate_nodes[index] for index in keep_order]
                 kept = set(keep_order)
                 self.fdr_controlled_ = bool(nodes)

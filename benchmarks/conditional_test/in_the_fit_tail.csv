@@ -1,0 +1,1801 @@
+design,rows,seed,floor,used,whole_equation_reads_x0
+linear,120,0,False,False,False
+linear,120,0,True,False,False
+linear,120,1,False,False,False
+linear,120,1,True,False,False
+linear,120,2,False,False,False
+linear,120,2,True,False,False
+linear,120,3,False,False,False
+linear,120,3,True,False,False
+linear,120,4,False,False,False
+linear,120,4,True,False,False
+linear,120,5,False,False,False
+linear,120,5,True,False,False
+linear,120,6,False,False,False
+linear,120,6,True,False,False
+linear,120,7,False,False,False
+linear,120,7,True,False,False
+linear,120,8,False,False,False
+linear,120,8,True,False,False
+linear,120,9,False,False,False
+linear,120,9,True,False,False
+linear,120,10,False,False,False
+linear,120,10,True,False,False
+linear,120,11,False,False,False
+linear,120,11,True,False,False
+linear,120,12,False,False,False
+linear,120,12,True,False,False
+linear,120,13,False,False,False
+linear,120,13,True,False,False
+linear,120,14,False,False,False
+linear,120,14,True,False,False
+linear,120,15,False,False,False
+linear,120,15,True,False,False
+linear,120,16,False,False,False
+linear,120,16,True,False,False
+linear,120,17,False,False,False
+linear,120,17,True,False,False
+linear,120,18,False,False,False
+linear,120,18,True,False,False
+linear,120,19,False,False,False
+linear,120,19,True,False,False
+linear,120,20,False,False,False
+linear,120,20,True,False,False
+linear,120,21,False,False,False
+linear,120,21,True,False,False
+linear,120,22,False,False,False
+linear,120,22,True,False,False
+linear,120,23,False,False,False
+linear,120,23,True,False,False
+linear,120,24,False,False,False
+linear,120,24,True,False,False
+linear,120,25,False,False,False
+linear,120,25,True,False,False
+linear,120,26,False,False,False
+linear,120,26,True,False,False
+linear,120,27,False,False,False
+linear,120,27,True,False,False
+linear,120,28,False,False,False
+linear,120,28,True,False,False
+linear,120,29,False,False,False
+linear,120,29,True,False,False
+linear,120,30,False,False,False
+linear,120,30,True,False,False
+linear,120,31,False,False,False
+linear,120,31,True,False,False
+linear,120,32,False,False,False
+linear,120,32,True,False,False
+linear,120,33,False,False,False
+linear,120,33,True,False,False
+linear,120,34,False,False,False
+linear,120,34,True,False,False
+linear,120,35,False,False,False
+linear,120,35,True,False,False
+linear,120,36,False,False,False
+linear,120,36,True,False,False
+linear,120,37,False,False,False
+linear,120,37,True,False,False
+linear,120,38,False,False,False
+linear,120,38,True,False,False
+linear,120,39,False,False,False
+linear,120,39,True,False,False
+linear,120,40,False,False,False
+linear,120,40,True,False,False
+linear,120,41,False,False,False
+linear,120,41,True,False,False
+linear,120,42,False,False,False
+linear,120,42,True,False,False
+linear,120,43,False,False,False
+linear,120,43,True,False,False
+linear,120,44,False,False,False
+linear,120,44,True,False,False
+linear,120,45,False,False,False
+linear,120,45,True,False,False
+linear,120,46,False,False,False
+linear,120,46,True,False,False
+linear,120,47,False,False,False
+linear,120,47,True,False,False
+linear,120,48,False,False,False
+linear,120,48,True,False,False
+linear,120,49,False,False,False
+linear,120,49,True,False,False
+linear,120,50,False,False,False
+linear,120,50,True,False,False
+linear,120,51,False,False,False
+linear,120,51,True,False,False
+linear,120,52,False,False,False
+linear,120,52,True,False,False
+linear,120,53,False,False,False
+linear,120,53,True,False,False
+linear,120,54,False,False,False
+linear,120,54,True,False,False
+linear,120,55,False,False,False
+linear,120,55,True,False,False
+linear,120,56,False,False,False
+linear,120,56,True,False,False
+linear,120,57,False,False,False
+linear,120,57,True,False,False
+linear,120,58,False,False,False
+linear,120,58,True,False,False
+linear,120,59,False,False,False
+linear,120,59,True,False,False
+linear,120,60,False,False,False
+linear,120,60,True,False,False
+linear,120,61,False,False,False
+linear,120,61,True,False,False
+linear,120,62,False,False,False
+linear,120,62,True,False,False
+linear,120,63,False,False,False
+linear,120,63,True,False,False
+linear,120,64,False,False,False
+linear,120,64,True,False,False
+linear,120,65,False,False,False
+linear,120,65,True,False,False
+linear,120,66,False,False,False
+linear,120,66,True,False,False
+linear,120,67,False,False,False
+linear,120,67,True,False,False
+linear,120,68,False,False,False
+linear,120,68,True,False,False
+linear,120,69,False,False,False
+linear,120,69,True,False,False
+linear,120,70,False,False,False
+linear,120,70,True,False,False
+linear,120,71,False,False,False
+linear,120,71,True,False,False
+linear,120,72,False,False,False
+linear,120,72,True,False,False
+linear,120,73,False,False,False
+linear,120,73,True,False,False
+linear,120,74,False,False,False
+linear,120,74,True,False,False
+linear,120,75,False,False,False
+linear,120,75,True,False,False
+linear,120,76,False,False,False
+linear,120,76,True,False,False
+linear,120,77,False,False,False
+linear,120,77,True,False,False
+linear,120,78,False,False,False
+linear,120,78,True,False,False
+linear,120,79,False,False,False
+linear,120,79,True,False,False
+linear,120,80,False,False,False
+linear,120,80,True,False,False
+linear,120,81,False,False,False
+linear,120,81,True,False,False
+linear,120,82,False,False,False
+linear,120,82,True,False,False
+linear,120,83,False,False,False
+linear,120,83,True,False,False
+linear,120,84,False,False,False
+linear,120,84,True,False,False
+linear,120,85,False,False,False
+linear,120,85,True,False,False
+linear,120,86,False,False,False
+linear,120,86,True,False,False
+linear,120,87,False,False,False
+linear,120,87,True,False,False
+linear,120,88,False,False,False
+linear,120,88,True,False,False
+linear,120,89,False,False,False
+linear,120,89,True,False,False
+linear,120,90,False,False,False
+linear,120,90,True,False,False
+linear,120,91,False,False,False
+linear,120,91,True,False,False
+linear,120,92,False,False,False
+linear,120,92,True,False,False
+linear,120,93,False,False,False
+linear,120,93,True,False,False
+linear,120,94,False,False,False
+linear,120,94,True,False,False
+linear,120,95,False,False,False
+linear,120,95,True,False,False
+linear,120,96,False,False,False
+linear,120,96,True,False,False
+linear,120,97,False,False,False
+linear,120,97,True,False,False
+linear,120,98,False,False,False
+linear,120,98,True,False,False
+linear,120,99,False,False,False
+linear,120,99,True,False,False
+linear,120,100,False,False,False
+linear,120,100,True,False,False
+linear,120,101,False,False,False
+linear,120,101,True,False,False
+linear,120,102,False,False,False
+linear,120,102,True,False,False
+linear,120,103,False,False,False
+linear,120,103,True,False,False
+linear,120,104,False,False,False
+linear,120,104,True,False,False
+linear,120,105,False,False,False
+linear,120,105,True,False,False
+linear,120,106,False,False,False
+linear,120,106,True,False,False
+linear,120,107,False,False,False
+linear,120,107,True,False,False
+linear,120,108,False,False,False
+linear,120,108,True,False,False
+linear,120,109,False,False,False
+linear,120,109,True,False,False
+linear,120,110,False,False,False
+linear,120,110,True,False,False
+linear,120,111,False,False,False
+linear,120,111,True,False,False
+linear,120,112,False,False,False
+linear,120,112,True,False,False
+linear,120,113,False,False,False
+linear,120,113,True,False,False
+linear,120,114,False,False,False
+linear,120,114,True,False,False
+linear,120,115,False,False,False
+linear,120,115,True,False,False
+linear,120,116,False,False,False
+linear,120,116,True,False,False
+linear,120,117,False,False,False
+linear,120,117,True,False,False
+linear,120,118,False,False,False
+linear,120,118,True,False,False
+linear,120,119,False,False,False
+linear,120,119,True,False,False
+linear,120,120,False,False,False
+linear,120,120,True,False,False
+linear,120,121,False,False,False
+linear,120,121,True,False,False
+linear,120,122,False,False,False
+linear,120,122,True,False,False
+linear,120,123,False,False,False
+linear,120,123,True,False,False
+linear,120,124,False,False,False
+linear,120,124,True,False,False
+linear,120,125,False,False,False
+linear,120,125,True,False,False
+linear,120,126,False,False,False
+linear,120,126,True,False,False
+linear,120,127,False,False,False
+linear,120,127,True,False,False
+linear,120,128,False,False,False
+linear,120,128,True,False,False
+linear,120,129,False,False,False
+linear,120,129,True,False,False
+linear,120,130,False,False,False
+linear,120,130,True,False,False
+linear,120,131,False,False,False
+linear,120,131,True,False,False
+linear,120,132,False,False,False
+linear,120,132,True,False,False
+linear,120,133,False,False,False
+linear,120,133,True,False,False
+linear,120,134,False,False,False
+linear,120,134,True,False,False
+linear,120,135,False,False,False
+linear,120,135,True,False,False
+linear,120,136,False,False,False
+linear,120,136,True,False,False
+linear,120,137,False,False,False
+linear,120,137,True,False,False
+linear,120,138,False,False,False
+linear,120,138,True,False,False
+linear,120,139,False,False,False
+linear,120,139,True,False,False
+linear,120,140,False,False,False
+linear,120,140,True,False,False
+linear,120,141,False,False,False
+linear,120,141,True,False,False
+linear,120,142,False,False,False
+linear,120,142,True,False,False
+linear,120,143,False,False,False
+linear,120,143,True,False,False
+linear,120,144,False,False,False
+linear,120,144,True,False,False
+linear,120,145,False,False,False
+linear,120,145,True,False,False
+linear,120,146,False,False,False
+linear,120,146,True,False,False
+linear,120,147,False,False,False
+linear,120,147,True,False,False
+linear,120,148,False,False,False
+linear,120,148,True,False,False
+linear,120,149,False,False,False
+linear,120,149,True,False,False
+linear,500,0,False,False,False
+linear,500,0,True,False,False
+linear,500,1,False,False,False
+linear,500,1,True,False,False
+linear,500,2,False,False,False
+linear,500,2,True,False,False
+linear,500,3,False,False,False
+linear,500,3,True,False,False
+linear,500,4,False,False,False
+linear,500,4,True,False,False
+linear,500,5,False,False,False
+linear,500,5,True,False,False
+linear,500,6,False,False,False
+linear,500,6,True,False,False
+linear,500,7,False,False,False
+linear,500,7,True,False,False
+linear,500,8,False,False,False
+linear,500,8,True,False,False
+linear,500,9,False,False,False
+linear,500,9,True,False,False
+linear,500,10,False,False,False
+linear,500,10,True,False,False
+linear,500,11,False,False,False
+linear,500,11,True,False,False
+linear,500,12,False,False,False
+linear,500,12,True,False,False
+linear,500,13,False,False,False
+linear,500,13,True,False,False
+linear,500,14,False,False,False
+linear,500,14,True,False,False
+linear,500,15,False,False,False
+linear,500,15,True,False,False
+linear,500,16,False,False,False
+linear,500,16,True,False,False
+linear,500,17,False,False,False
+linear,500,17,True,False,False
+linear,500,18,False,False,False
+linear,500,18,True,False,False
+linear,500,19,False,False,False
+linear,500,19,True,False,False
+linear,500,20,False,False,False
+linear,500,20,True,False,False
+linear,500,21,False,False,False
+linear,500,21,True,False,False
+linear,500,22,False,False,False
+linear,500,22,True,False,False
+linear,500,23,False,False,False
+linear,500,23,True,False,False
+linear,500,24,False,False,False
+linear,500,24,True,False,False
+linear,500,25,False,False,False
+linear,500,25,True,False,False
+linear,500,26,False,False,False
+linear,500,26,True,False,False
+linear,500,27,False,False,False
+linear,500,27,True,False,False
+linear,500,28,False,False,False
+linear,500,28,True,False,False
+linear,500,29,False,False,False
+linear,500,29,True,False,False
+linear,500,30,False,False,False
+linear,500,30,True,False,False
+linear,500,31,False,False,False
+linear,500,31,True,False,False
+linear,500,32,False,False,False
+linear,500,32,True,False,False
+linear,500,33,False,False,False
+linear,500,33,True,False,False
+linear,500,34,False,False,False
+linear,500,34,True,False,False
+linear,500,35,False,False,False
+linear,500,35,True,False,False
+linear,500,36,False,False,False
+linear,500,36,True,False,False
+linear,500,37,False,False,False
+linear,500,37,True,False,False
+linear,500,38,False,False,False
+linear,500,38,True,False,False
+linear,500,39,False,False,False
+linear,500,39,True,False,False
+linear,500,40,False,False,False
+linear,500,40,True,False,False
+linear,500,41,False,False,False
+linear,500,41,True,False,False
+linear,500,42,False,False,False
+linear,500,42,True,False,False
+linear,500,43,False,False,False
+linear,500,43,True,False,False
+linear,500,44,False,False,False
+linear,500,44,True,False,False
+linear,500,45,False,False,False
+linear,500,45,True,False,False
+linear,500,46,False,False,False
+linear,500,46,True,False,False
+linear,500,47,False,False,False
+linear,500,47,True,False,False
+linear,500,48,False,False,False
+linear,500,48,True,False,False
+linear,500,49,False,False,False
+linear,500,49,True,False,False
+linear,500,50,False,False,False
+linear,500,50,True,False,False
+linear,500,51,False,False,False
+linear,500,51,True,False,False
+linear,500,52,False,False,False
+linear,500,52,True,False,False
+linear,500,53,False,False,False
+linear,500,53,True,False,False
+linear,500,54,False,False,False
+linear,500,54,True,False,False
+linear,500,55,False,False,False
+linear,500,55,True,False,False
+linear,500,56,False,False,False
+linear,500,56,True,False,False
+linear,500,57,False,False,False
+linear,500,57,True,False,False
+linear,500,58,False,False,False
+linear,500,58,True,False,False
+linear,500,59,False,False,False
+linear,500,59,True,False,False
+linear,500,60,False,False,False
+linear,500,60,True,False,False
+linear,500,61,False,False,False
+linear,500,61,True,False,False
+linear,500,62,False,False,False
+linear,500,62,True,False,False
+linear,500,63,False,False,False
+linear,500,63,True,False,False
+linear,500,64,False,False,False
+linear,500,64,True,False,False
+linear,500,65,False,False,False
+linear,500,65,True,False,False
+linear,500,66,False,False,False
+linear,500,66,True,False,False
+linear,500,67,False,False,False
+linear,500,67,True,False,False
+linear,500,68,False,False,False
+linear,500,68,True,False,False
+linear,500,69,False,False,False
+linear,500,69,True,False,False
+linear,500,70,False,False,False
+linear,500,70,True,False,False
+linear,500,71,False,False,False
+linear,500,71,True,False,False
+linear,500,72,False,False,False
+linear,500,72,True,False,False
+linear,500,73,False,False,False
+linear,500,73,True,False,False
+linear,500,74,False,False,False
+linear,500,74,True,False,False
+linear,500,75,False,False,False
+linear,500,75,True,False,False
+linear,500,76,False,False,False
+linear,500,76,True,False,False
+linear,500,77,False,False,False
+linear,500,77,True,False,False
+linear,500,78,False,False,False
+linear,500,78,True,False,False
+linear,500,79,False,False,False
+linear,500,79,True,False,False
+linear,500,80,False,False,False
+linear,500,80,True,False,False
+linear,500,81,False,False,False
+linear,500,81,True,False,False
+linear,500,82,False,False,False
+linear,500,82,True,False,False
+linear,500,83,False,False,False
+linear,500,83,True,False,False
+linear,500,84,False,False,False
+linear,500,84,True,False,False
+linear,500,85,False,False,False
+linear,500,85,True,False,False
+linear,500,86,False,False,False
+linear,500,86,True,False,False
+linear,500,87,False,False,False
+linear,500,87,True,False,False
+linear,500,88,False,False,False
+linear,500,88,True,False,False
+linear,500,89,False,False,False
+linear,500,89,True,False,False
+linear,500,90,False,False,False
+linear,500,90,True,False,False
+linear,500,91,False,False,False
+linear,500,91,True,False,False
+linear,500,92,False,False,False
+linear,500,92,True,False,False
+linear,500,93,False,False,False
+linear,500,93,True,False,False
+linear,500,94,False,False,False
+linear,500,94,True,False,False
+linear,500,95,False,False,False
+linear,500,95,True,False,False
+linear,500,96,False,False,False
+linear,500,96,True,False,False
+linear,500,97,False,False,False
+linear,500,97,True,False,False
+linear,500,98,False,False,False
+linear,500,98,True,False,False
+linear,500,99,False,False,False
+linear,500,99,True,False,False
+linear,500,100,False,False,False
+linear,500,100,True,False,False
+linear,500,101,False,False,False
+linear,500,101,True,False,False
+linear,500,102,False,False,False
+linear,500,102,True,False,False
+linear,500,103,False,False,False
+linear,500,103,True,False,False
+linear,500,104,False,False,False
+linear,500,104,True,False,False
+linear,500,105,False,False,False
+linear,500,105,True,False,False
+linear,500,106,False,False,False
+linear,500,106,True,False,False
+linear,500,107,False,False,False
+linear,500,107,True,False,False
+linear,500,108,False,False,False
+linear,500,108,True,False,False
+linear,500,109,False,False,False
+linear,500,109,True,False,False
+linear,500,110,False,False,False
+linear,500,110,True,False,False
+linear,500,111,False,False,False
+linear,500,111,True,False,False
+linear,500,112,False,False,False
+linear,500,112,True,False,False
+linear,500,113,False,False,False
+linear,500,113,True,False,False
+linear,500,114,False,False,False
+linear,500,114,True,False,False
+linear,500,115,False,False,False
+linear,500,115,True,False,False
+linear,500,116,False,False,False
+linear,500,116,True,False,False
+linear,500,117,False,False,False
+linear,500,117,True,False,False
+linear,500,118,False,False,False
+linear,500,118,True,False,False
+linear,500,119,False,False,False
+linear,500,119,True,False,False
+linear,500,120,False,False,False
+linear,500,120,True,False,False
+linear,500,121,False,False,False
+linear,500,121,True,False,False
+linear,500,122,False,False,False
+linear,500,122,True,False,False
+linear,500,123,False,False,False
+linear,500,123,True,False,False
+linear,500,124,False,False,False
+linear,500,124,True,False,False
+linear,500,125,False,False,False
+linear,500,125,True,False,False
+linear,500,126,False,False,False
+linear,500,126,True,False,False
+linear,500,127,False,False,False
+linear,500,127,True,False,False
+linear,500,128,False,False,False
+linear,500,128,True,False,False
+linear,500,129,False,False,False
+linear,500,129,True,False,False
+linear,500,130,False,False,False
+linear,500,130,True,False,False
+linear,500,131,False,False,False
+linear,500,131,True,False,False
+linear,500,132,False,False,False
+linear,500,132,True,False,False
+linear,500,133,False,False,False
+linear,500,133,True,False,False
+linear,500,134,False,False,False
+linear,500,134,True,False,False
+linear,500,135,False,False,False
+linear,500,135,True,False,False
+linear,500,136,False,False,False
+linear,500,136,True,False,False
+linear,500,137,False,False,False
+linear,500,137,True,False,False
+linear,500,138,False,False,False
+linear,500,138,True,False,False
+linear,500,139,False,False,False
+linear,500,139,True,False,False
+linear,500,140,False,False,False
+linear,500,140,True,False,False
+linear,500,141,False,False,False
+linear,500,141,True,False,False
+linear,500,142,False,False,False
+linear,500,142,True,False,False
+linear,500,143,False,False,False
+linear,500,143,True,False,False
+linear,500,144,False,False,False
+linear,500,144,True,False,False
+linear,500,145,False,False,False
+linear,500,145,True,False,False
+linear,500,146,False,False,False
+linear,500,146,True,False,False
+linear,500,147,False,False,False
+linear,500,147,True,False,False
+linear,500,148,False,False,False
+linear,500,148,True,False,False
+linear,500,149,False,False,False
+linear,500,149,True,False,False
+cancelling,120,0,False,False,False
+cancelling,120,0,True,False,False
+cancelling,120,1,False,False,False
+cancelling,120,1,True,False,False
+cancelling,120,2,False,False,False
+cancelling,120,2,True,False,False
+cancelling,120,3,False,False,False
+cancelling,120,3,True,False,False
+cancelling,120,4,False,False,False
+cancelling,120,4,True,False,False
+cancelling,120,5,False,False,False
+cancelling,120,5,True,False,False
+cancelling,120,6,False,False,False
+cancelling,120,6,True,False,False
+cancelling,120,7,False,False,False
+cancelling,120,7,True,False,False
+cancelling,120,8,False,False,False
+cancelling,120,8,True,False,False
+cancelling,120,9,False,False,False
+cancelling,120,9,True,False,False
+cancelling,120,10,False,False,False
+cancelling,120,10,True,False,False
+cancelling,120,11,False,False,False
+cancelling,120,11,True,False,False
+cancelling,120,12,False,False,False
+cancelling,120,12,True,False,False
+cancelling,120,13,False,False,False
+cancelling,120,13,True,False,False
+cancelling,120,14,False,False,False
+cancelling,120,14,True,False,False
+cancelling,120,15,False,False,False
+cancelling,120,15,True,False,False
+cancelling,120,16,False,False,False
+cancelling,120,16,True,False,False
+cancelling,120,17,False,False,False
+cancelling,120,17,True,False,False
+cancelling,120,18,False,False,False
+cancelling,120,18,True,False,False
+cancelling,120,19,False,False,False
+cancelling,120,19,True,False,False
+cancelling,120,20,False,False,False
+cancelling,120,20,True,False,False
+cancelling,120,21,False,False,False
+cancelling,120,21,True,False,False
+cancelling,120,22,False,False,False
+cancelling,120,22,True,False,False
+cancelling,120,23,False,False,False
+cancelling,120,23,True,False,False
+cancelling,120,24,False,False,False
+cancelling,120,24,True,False,False
+cancelling,120,25,False,False,False
+cancelling,120,25,True,False,False
+cancelling,120,26,False,False,False
+cancelling,120,26,True,False,False
+cancelling,120,27,False,False,False
+cancelling,120,27,True,False,False
+cancelling,120,28,False,False,False
+cancelling,120,28,True,False,False
+cancelling,120,29,False,False,False
+cancelling,120,29,True,False,False
+cancelling,120,30,False,False,False
+cancelling,120,30,True,False,False
+cancelling,120,31,False,False,False
+cancelling,120,31,True,False,False
+cancelling,120,32,False,False,False
+cancelling,120,32,True,False,False
+cancelling,120,33,False,False,False
+cancelling,120,33,True,False,False
+cancelling,120,34,False,False,False
+cancelling,120,34,True,False,False
+cancelling,120,35,False,False,False
+cancelling,120,35,True,False,False
+cancelling,120,36,False,False,False
+cancelling,120,36,True,False,False
+cancelling,120,37,False,False,False
+cancelling,120,37,True,False,False
+cancelling,120,38,False,False,False
+cancelling,120,38,True,False,False
+cancelling,120,39,False,False,False
+cancelling,120,39,True,False,False
+cancelling,120,40,False,False,False
+cancelling,120,40,True,False,False
+cancelling,120,41,False,False,False
+cancelling,120,41,True,False,False
+cancelling,120,42,False,False,False
+cancelling,120,42,True,False,False
+cancelling,120,43,False,False,False
+cancelling,120,43,True,False,False
+cancelling,120,44,False,False,False
+cancelling,120,44,True,False,False
+cancelling,120,45,False,False,False
+cancelling,120,45,True,False,False
+cancelling,120,46,False,False,False
+cancelling,120,46,True,False,False
+cancelling,120,47,False,False,False
+cancelling,120,47,True,False,False
+cancelling,120,48,False,False,False
+cancelling,120,48,True,False,False
+cancelling,120,49,False,False,False
+cancelling,120,49,True,False,False
+cancelling,120,50,False,False,False
+cancelling,120,50,True,False,False
+cancelling,120,51,False,False,False
+cancelling,120,51,True,False,False
+cancelling,120,52,False,False,False
+cancelling,120,52,True,False,False
+cancelling,120,53,False,False,False
+cancelling,120,53,True,False,False
+cancelling,120,54,False,False,False
+cancelling,120,54,True,False,False
+cancelling,120,55,False,False,False
+cancelling,120,55,True,False,False
+cancelling,120,56,False,False,False
+cancelling,120,56,True,False,False
+cancelling,120,57,False,False,False
+cancelling,120,57,True,False,False
+cancelling,120,58,False,False,False
+cancelling,120,58,True,False,False
+cancelling,120,59,False,False,False
+cancelling,120,59,True,False,False
+cancelling,120,60,False,False,False
+cancelling,120,60,True,False,False
+cancelling,120,61,False,False,False
+cancelling,120,61,True,False,False
+cancelling,120,62,False,False,False
+cancelling,120,62,True,False,False
+cancelling,120,63,False,False,False
+cancelling,120,63,True,False,False
+cancelling,120,64,False,False,False
+cancelling,120,64,True,False,False
+cancelling,120,65,False,False,False
+cancelling,120,65,True,False,False
+cancelling,120,66,False,False,False
+cancelling,120,66,True,False,False
+cancelling,120,67,False,False,False
+cancelling,120,67,True,False,False
+cancelling,120,68,False,False,False
+cancelling,120,68,True,False,False
+cancelling,120,69,False,False,False
+cancelling,120,69,True,False,False
+cancelling,120,70,False,False,False
+cancelling,120,70,True,False,False
+cancelling,120,71,False,False,False
+cancelling,120,71,True,False,False
+cancelling,120,72,False,False,False
+cancelling,120,72,True,False,False
+cancelling,120,73,False,False,False
+cancelling,120,73,True,False,False
+cancelling,120,74,False,False,False
+cancelling,120,74,True,False,False
+cancelling,120,75,False,False,False
+cancelling,120,75,True,False,False
+cancelling,120,76,False,False,False
+cancelling,120,76,True,False,False
+cancelling,120,77,False,False,False
+cancelling,120,77,True,False,False
+cancelling,120,78,False,False,False
+cancelling,120,78,True,False,False
+cancelling,120,79,False,False,False
+cancelling,120,79,True,False,False
+cancelling,120,80,False,False,False
+cancelling,120,80,True,False,False
+cancelling,120,81,False,False,False
+cancelling,120,81,True,False,False
+cancelling,120,82,False,False,False
+cancelling,120,82,True,False,False
+cancelling,120,83,False,False,False
+cancelling,120,83,True,False,False
+cancelling,120,84,False,False,False
+cancelling,120,84,True,False,False
+cancelling,120,85,False,False,False
+cancelling,120,85,True,False,False
+cancelling,120,86,False,False,False
+cancelling,120,86,True,False,False
+cancelling,120,87,False,False,False
+cancelling,120,87,True,False,False
+cancelling,120,88,False,False,False
+cancelling,120,88,True,False,False
+cancelling,120,89,False,False,False
+cancelling,120,89,True,False,False
+cancelling,120,90,False,False,False
+cancelling,120,90,True,False,False
+cancelling,120,91,False,False,False
+cancelling,120,91,True,False,False
+cancelling,120,92,False,False,False
+cancelling,120,92,True,False,False
+cancelling,120,93,False,False,False
+cancelling,120,93,True,False,False
+cancelling,120,94,False,False,False
+cancelling,120,94,True,False,False
+cancelling,120,95,False,False,False
+cancelling,120,95,True,False,False
+cancelling,120,96,False,False,False
+cancelling,120,96,True,False,False
+cancelling,120,97,False,False,False
+cancelling,120,97,True,False,False
+cancelling,120,98,False,False,False
+cancelling,120,98,True,False,False
+cancelling,120,99,False,False,False
+cancelling,120,99,True,False,False
+cancelling,120,100,False,False,False
+cancelling,120,100,True,False,False
+cancelling,120,101,False,False,False
+cancelling,120,101,True,False,False
+cancelling,120,102,False,False,False
+cancelling,120,102,True,False,False
+cancelling,120,103,False,False,False
+cancelling,120,103,True,False,False
+cancelling,120,104,False,False,False
+cancelling,120,104,True,False,False
+cancelling,120,105,False,False,False
+cancelling,120,105,True,False,False
+cancelling,120,106,False,False,False
+cancelling,120,106,True,False,False
+cancelling,120,107,False,False,False
+cancelling,120,107,True,False,False
+cancelling,120,108,False,False,False
+cancelling,120,108,True,False,False
+cancelling,120,109,False,False,False
+cancelling,120,109,True,False,False
+cancelling,120,110,False,False,False
+cancelling,120,110,True,False,False
+cancelling,120,111,False,False,False
+cancelling,120,111,True,False,False
+cancelling,120,112,False,False,False
+cancelling,120,112,True,False,False
+cancelling,120,113,False,False,False
+cancelling,120,113,True,False,False
+cancelling,120,114,False,False,False
+cancelling,120,114,True,False,False
+cancelling,120,115,False,False,False
+cancelling,120,115,True,False,False
+cancelling,120,116,False,False,False
+cancelling,120,116,True,False,False
+cancelling,120,117,False,False,False
+cancelling,120,117,True,False,False
+cancelling,120,118,False,False,False
+cancelling,120,118,True,False,False
+cancelling,120,119,False,False,False
+cancelling,120,119,True,False,False
+cancelling,120,120,False,False,False
+cancelling,120,120,True,False,False
+cancelling,120,121,False,False,False
+cancelling,120,121,True,False,False
+cancelling,120,122,False,False,False
+cancelling,120,122,True,False,False
+cancelling,120,123,False,False,False
+cancelling,120,123,True,False,False
+cancelling,120,124,False,False,False
+cancelling,120,124,True,False,False
+cancelling,120,125,False,False,False
+cancelling,120,125,True,False,False
+cancelling,120,126,False,False,False
+cancelling,120,126,True,False,False
+cancelling,120,127,False,False,False
+cancelling,120,127,True,False,False
+cancelling,120,128,False,False,False
+cancelling,120,128,True,False,False
+cancelling,120,129,False,False,False
+cancelling,120,129,True,False,False
+cancelling,120,130,False,False,False
+cancelling,120,130,True,False,False
+cancelling,120,131,False,False,False
+cancelling,120,131,True,False,False
+cancelling,120,132,False,False,False
+cancelling,120,132,True,False,False
+cancelling,120,133,False,False,False
+cancelling,120,133,True,False,False
+cancelling,120,134,False,False,False
+cancelling,120,134,True,False,False
+cancelling,120,135,False,False,False
+cancelling,120,135,True,False,False
+cancelling,120,136,False,False,False
+cancelling,120,136,True,False,False
+cancelling,120,137,False,False,False
+cancelling,120,137,True,False,False
+cancelling,120,138,False,False,False
+cancelling,120,138,True,False,False
+cancelling,120,139,False,False,False
+cancelling,120,139,True,False,False
+cancelling,120,140,False,False,False
+cancelling,120,140,True,False,False
+cancelling,120,141,False,False,False
+cancelling,120,141,True,False,False
+cancelling,120,142,False,False,False
+cancelling,120,142,True,False,False
+cancelling,120,143,False,False,False
+cancelling,120,143,True,False,False
+cancelling,120,144,False,False,False
+cancelling,120,144,True,False,False
+cancelling,120,145,False,False,False
+cancelling,120,145,True,False,False
+cancelling,120,146,False,False,False
+cancelling,120,146,True,False,False
+cancelling,120,147,False,False,False
+cancelling,120,147,True,False,False
+cancelling,120,148,False,False,False
+cancelling,120,148,True,False,False
+cancelling,120,149,False,False,False
+cancelling,120,149,True,False,False
+cancelling,500,0,False,False,False
+cancelling,500,0,True,False,False
+cancelling,500,1,False,False,False
+cancelling,500,1,True,False,False
+cancelling,500,2,False,False,False
+cancelling,500,2,True,False,False
+cancelling,500,3,False,False,False
+cancelling,500,3,True,False,False
+cancelling,500,4,False,False,False
+cancelling,500,4,True,False,False
+cancelling,500,5,False,False,False
+cancelling,500,5,True,False,False
+cancelling,500,6,False,False,False
+cancelling,500,6,True,False,False
+cancelling,500,7,False,False,False
+cancelling,500,7,True,False,False
+cancelling,500,8,False,False,False
+cancelling,500,8,True,False,False
+cancelling,500,9,False,False,False
+cancelling,500,9,True,False,False
+cancelling,500,10,False,False,False
+cancelling,500,10,True,False,False
+cancelling,500,11,False,False,False
+cancelling,500,11,True,False,False
+cancelling,500,12,False,False,False
+cancelling,500,12,True,False,False
+cancelling,500,13,False,False,False
+cancelling,500,13,True,False,False
+cancelling,500,14,False,True,True
+cancelling,500,14,True,False,False
+cancelling,500,15,False,True,False
+cancelling,500,15,True,True,False
+cancelling,500,16,False,False,False
+cancelling,500,16,True,False,False
+cancelling,500,17,False,False,False
+cancelling,500,17,True,False,False
+cancelling,500,18,False,False,False
+cancelling,500,18,True,False,False
+cancelling,500,19,False,False,False
+cancelling,500,19,True,False,False
+cancelling,500,20,False,False,False
+cancelling,500,20,True,False,False
+cancelling,500,21,False,False,False
+cancelling,500,21,True,False,False
+cancelling,500,22,False,False,False
+cancelling,500,22,True,False,False
+cancelling,500,23,False,False,False
+cancelling,500,23,True,False,False
+cancelling,500,24,False,False,False
+cancelling,500,24,True,False,False
+cancelling,500,25,False,False,False
+cancelling,500,25,True,False,False
+cancelling,500,26,False,False,False
+cancelling,500,26,True,False,False
+cancelling,500,27,False,True,False
+cancelling,500,27,True,True,False
+cancelling,500,28,False,False,False
+cancelling,500,28,True,False,False
+cancelling,500,29,False,False,False
+cancelling,500,29,True,False,False
+cancelling,500,30,False,False,False
+cancelling,500,30,True,False,False
+cancelling,500,31,False,True,False
+cancelling,500,31,True,True,False
+cancelling,500,32,False,True,False
+cancelling,500,32,True,True,False
+cancelling,500,33,False,False,False
+cancelling,500,33,True,False,False
+cancelling,500,34,False,False,False
+cancelling,500,34,True,False,False
+cancelling,500,35,False,False,False
+cancelling,500,35,True,False,False
+cancelling,500,36,False,False,False
+cancelling,500,36,True,False,False
+cancelling,500,37,False,False,False
+cancelling,500,37,True,False,False
+cancelling,500,38,False,False,False
+cancelling,500,38,True,False,False
+cancelling,500,39,False,False,False
+cancelling,500,39,True,False,False
+cancelling,500,40,False,False,False
+cancelling,500,40,True,False,False
+cancelling,500,41,False,False,False
+cancelling,500,41,True,False,False
+cancelling,500,42,False,False,False
+cancelling,500,42,True,False,False
+cancelling,500,43,False,False,False
+cancelling,500,43,True,False,False
+cancelling,500,44,False,False,False
+cancelling,500,44,True,False,False
+cancelling,500,45,False,False,False
+cancelling,500,45,True,False,False
+cancelling,500,46,False,False,False
+cancelling,500,46,True,False,False
+cancelling,500,47,False,False,False
+cancelling,500,47,True,False,False
+cancelling,500,48,False,False,False
+cancelling,500,48,True,False,False
+cancelling,500,49,False,False,False
+cancelling,500,49,True,False,False
+cancelling,500,50,False,False,False
+cancelling,500,50,True,False,False
+cancelling,500,51,False,False,False
+cancelling,500,51,True,False,False
+cancelling,500,52,False,False,False
+cancelling,500,52,True,False,False
+cancelling,500,53,False,False,False
+cancelling,500,53,True,False,False
+cancelling,500,54,False,False,False
+cancelling,500,54,True,False,False
+cancelling,500,55,False,False,False
+cancelling,500,55,True,False,False
+cancelling,500,56,False,False,False
+cancelling,500,56,True,False,False
+cancelling,500,57,False,False,False
+cancelling,500,57,True,False,False
+cancelling,500,58,False,False,False
+cancelling,500,58,True,False,False
+cancelling,500,59,False,False,False
+cancelling,500,59,True,False,False
+cancelling,500,60,False,False,False
+cancelling,500,60,True,False,False
+cancelling,500,61,False,False,False
+cancelling,500,61,True,False,False
+cancelling,500,62,False,False,False
+cancelling,500,62,True,False,False
+cancelling,500,63,False,False,False
+cancelling,500,63,True,False,False
+cancelling,500,64,False,False,False
+cancelling,500,64,True,False,False
+cancelling,500,65,False,False,False
+cancelling,500,65,True,False,False
+cancelling,500,66,False,False,False
+cancelling,500,66,True,False,False
+cancelling,500,67,False,False,False
+cancelling,500,67,True,False,False
+cancelling,500,68,False,False,False
+cancelling,500,68,True,False,False
+cancelling,500,69,False,False,False
+cancelling,500,69,True,False,False
+cancelling,500,70,False,False,False
+cancelling,500,70,True,False,False
+cancelling,500,71,False,False,False
+cancelling,500,71,True,False,False
+cancelling,500,72,False,True,False
+cancelling,500,72,True,True,False
+cancelling,500,73,False,False,False
+cancelling,500,73,True,False,False
+cancelling,500,74,False,False,False
+cancelling,500,74,True,False,False
+cancelling,500,75,False,False,False
+cancelling,500,75,True,False,False
+cancelling,500,76,False,True,False
+cancelling,500,76,True,True,False
+cancelling,500,77,False,False,False
+cancelling,500,77,True,False,False
+cancelling,500,78,False,False,False
+cancelling,500,78,True,False,False
+cancelling,500,79,False,False,False
+cancelling,500,79,True,False,False
+cancelling,500,80,False,False,False
+cancelling,500,80,True,False,False
+cancelling,500,81,False,True,False
+cancelling,500,81,True,True,False
+cancelling,500,82,False,False,False
+cancelling,500,82,True,False,False
+cancelling,500,83,False,False,False
+cancelling,500,83,True,False,False
+cancelling,500,84,False,False,False
+cancelling,500,84,True,False,False
+cancelling,500,85,False,False,False
+cancelling,500,85,True,False,False
+cancelling,500,86,False,False,False
+cancelling,500,86,True,False,False
+cancelling,500,87,False,False,False
+cancelling,500,87,True,False,False
+cancelling,500,88,False,False,False
+cancelling,500,88,True,False,False
+cancelling,500,89,False,False,False
+cancelling,500,89,True,False,False
+cancelling,500,90,False,False,False
+cancelling,500,90,True,False,False
+cancelling,500,91,False,False,False
+cancelling,500,91,True,False,False
+cancelling,500,92,False,False,False
+cancelling,500,92,True,False,False
+cancelling,500,93,False,False,False
+cancelling,500,93,True,False,False
+cancelling,500,94,False,False,False
+cancelling,500,94,True,False,False
+cancelling,500,95,False,False,False
+cancelling,500,95,True,False,False
+cancelling,500,96,False,False,False
+cancelling,500,96,True,False,False
+cancelling,500,97,False,False,False
+cancelling,500,97,True,False,False
+cancelling,500,98,False,False,False
+cancelling,500,98,True,False,False
+cancelling,500,99,False,False,False
+cancelling,500,99,True,False,False
+cancelling,500,100,False,False,False
+cancelling,500,100,True,False,False
+cancelling,500,101,False,False,False
+cancelling,500,101,True,False,False
+cancelling,500,102,False,False,False
+cancelling,500,102,True,False,False
+cancelling,500,103,False,False,False
+cancelling,500,103,True,False,False
+cancelling,500,104,False,False,False
+cancelling,500,104,True,False,False
+cancelling,500,105,False,False,False
+cancelling,500,105,True,False,False
+cancelling,500,106,False,False,False
+cancelling,500,106,True,False,False
+cancelling,500,107,False,False,False
+cancelling,500,107,True,False,False
+cancelling,500,108,False,False,False
+cancelling,500,108,True,False,False
+cancelling,500,109,False,False,False
+cancelling,500,109,True,False,False
+cancelling,500,110,False,False,False
+cancelling,500,110,True,False,False
+cancelling,500,111,False,False,False
+cancelling,500,111,True,False,False
+cancelling,500,112,False,False,False
+cancelling,500,112,True,False,False
+cancelling,500,113,False,False,False
+cancelling,500,113,True,False,False
+cancelling,500,114,False,False,False
+cancelling,500,114,True,False,False
+cancelling,500,115,False,False,False
+cancelling,500,115,True,False,False
+cancelling,500,116,False,False,False
+cancelling,500,116,True,False,False
+cancelling,500,117,False,False,False
+cancelling,500,117,True,False,False
+cancelling,500,118,False,False,False
+cancelling,500,118,True,False,False
+cancelling,500,119,False,False,False
+cancelling,500,119,True,False,False
+cancelling,500,120,False,False,False
+cancelling,500,120,True,False,False
+cancelling,500,121,False,False,False
+cancelling,500,121,True,False,False
+cancelling,500,122,False,False,False
+cancelling,500,122,True,False,False
+cancelling,500,123,False,False,False
+cancelling,500,123,True,False,False
+cancelling,500,124,False,False,False
+cancelling,500,124,True,False,False
+cancelling,500,125,False,False,False
+cancelling,500,125,True,False,False
+cancelling,500,126,False,False,False
+cancelling,500,126,True,False,False
+cancelling,500,127,False,False,False
+cancelling,500,127,True,False,False
+cancelling,500,128,False,False,False
+cancelling,500,128,True,False,False
+cancelling,500,129,False,False,False
+cancelling,500,129,True,False,False
+cancelling,500,130,False,False,False
+cancelling,500,130,True,False,False
+cancelling,500,131,False,False,False
+cancelling,500,131,True,False,False
+cancelling,500,132,False,False,False
+cancelling,500,132,True,False,False
+cancelling,500,133,False,False,False
+cancelling,500,133,True,False,False
+cancelling,500,134,False,False,False
+cancelling,500,134,True,False,False
+cancelling,500,135,False,True,False
+cancelling,500,135,True,True,False
+cancelling,500,136,False,False,False
+cancelling,500,136,True,False,False
+cancelling,500,137,False,False,False
+cancelling,500,137,True,False,False
+cancelling,500,138,False,False,False
+cancelling,500,138,True,False,False
+cancelling,500,139,False,False,False
+cancelling,500,139,True,False,False
+cancelling,500,140,False,False,False
+cancelling,500,140,True,False,False
+cancelling,500,141,False,False,False
+cancelling,500,141,True,False,False
+cancelling,500,142,False,False,False
+cancelling,500,142,True,False,False
+cancelling,500,143,False,False,False
+cancelling,500,143,True,False,False
+cancelling,500,144,False,True,False
+cancelling,500,144,True,True,False
+cancelling,500,145,False,False,False
+cancelling,500,145,True,False,False
+cancelling,500,146,False,False,False
+cancelling,500,146,True,False,False
+cancelling,500,147,False,False,False
+cancelling,500,147,True,False,False
+cancelling,500,148,False,False,False
+cancelling,500,148,True,False,False
+cancelling,500,149,False,False,False
+cancelling,500,149,True,False,False
+constant noise,120,0,False,False,False
+constant noise,120,0,True,False,False
+constant noise,120,1,False,False,False
+constant noise,120,1,True,False,False
+constant noise,120,2,False,False,False
+constant noise,120,2,True,False,False
+constant noise,120,3,False,False,False
+constant noise,120,3,True,False,False
+constant noise,120,4,False,False,False
+constant noise,120,4,True,False,False
+constant noise,120,5,False,False,False
+constant noise,120,5,True,False,False
+constant noise,120,6,False,False,False
+constant noise,120,6,True,False,False
+constant noise,120,7,False,False,False
+constant noise,120,7,True,False,False
+constant noise,120,8,False,False,False
+constant noise,120,8,True,False,False
+constant noise,120,9,False,False,False
+constant noise,120,9,True,False,False
+constant noise,120,10,False,False,False
+constant noise,120,10,True,False,False
+constant noise,120,11,False,False,False
+constant noise,120,11,True,False,False
+constant noise,120,12,False,False,False
+constant noise,120,12,True,False,False
+constant noise,120,13,False,False,False
+constant noise,120,13,True,False,False
+constant noise,120,14,False,False,False
+constant noise,120,14,True,False,False
+constant noise,120,15,False,False,False
+constant noise,120,15,True,False,False
+constant noise,120,16,False,False,False
+constant noise,120,16,True,False,False
+constant noise,120,17,False,False,False
+constant noise,120,17,True,False,False
+constant noise,120,18,False,False,False
+constant noise,120,18,True,False,False
+constant noise,120,19,False,False,False
+constant noise,120,19,True,False,False
+constant noise,120,20,False,False,False
+constant noise,120,20,True,False,False
+constant noise,120,21,False,False,False
+constant noise,120,21,True,False,False
+constant noise,120,22,False,False,False
+constant noise,120,22,True,False,False
+constant noise,120,23,False,False,False
+constant noise,120,23,True,False,False
+constant noise,120,24,False,False,False
+constant noise,120,24,True,False,False
+constant noise,120,25,False,False,False
+constant noise,120,25,True,False,False
+constant noise,120,26,False,False,False
+constant noise,120,26,True,False,False
+constant noise,120,27,False,False,False
+constant noise,120,27,True,False,False
+constant noise,120,28,False,False,False
+constant noise,120,28,True,False,False
+constant noise,120,29,False,False,False
+constant noise,120,29,True,False,False
+constant noise,120,30,False,False,False
+constant noise,120,30,True,False,False
+constant noise,120,31,False,False,False
+constant noise,120,31,True,False,False
+constant noise,120,32,False,False,False
+constant noise,120,32,True,False,False
+constant noise,120,33,False,False,False
+constant noise,120,33,True,False,False
+constant noise,120,34,False,False,False
+constant noise,120,34,True,False,False
+constant noise,120,35,False,False,False
+constant noise,120,35,True,False,False
+constant noise,120,36,False,False,False
+constant noise,120,36,True,False,False
+constant noise,120,37,False,False,False
+constant noise,120,37,True,False,False
+constant noise,120,38,False,False,False
+constant noise,120,38,True,False,False
+constant noise,120,39,False,False,False
+constant noise,120,39,True,False,False
+constant noise,120,40,False,False,False
+constant noise,120,40,True,False,False
+constant noise,120,41,False,False,False
+constant noise,120,41,True,False,False
+constant noise,120,42,False,False,False
+constant noise,120,42,True,False,False
+constant noise,120,43,False,False,False
+constant noise,120,43,True,False,False
+constant noise,120,44,False,False,False
+constant noise,120,44,True,False,False
+constant noise,120,45,False,False,False
+constant noise,120,45,True,False,False
+constant noise,120,46,False,False,False
+constant noise,120,46,True,False,False
+constant noise,120,47,False,False,False
+constant noise,120,47,True,False,False
+constant noise,120,48,False,False,False
+constant noise,120,48,True,False,False
+constant noise,120,49,False,False,False
+constant noise,120,49,True,False,False
+constant noise,120,50,False,False,False
+constant noise,120,50,True,False,False
+constant noise,120,51,False,False,False
+constant noise,120,51,True,False,False
+constant noise,120,52,False,False,False
+constant noise,120,52,True,False,False
+constant noise,120,53,False,False,False
+constant noise,120,53,True,False,False
+constant noise,120,54,False,False,False
+constant noise,120,54,True,False,False
+constant noise,120,55,False,False,False
+constant noise,120,55,True,False,False
+constant noise,120,56,False,False,False
+constant noise,120,56,True,False,False
+constant noise,120,57,False,False,False
+constant noise,120,57,True,False,False
+constant noise,120,58,False,False,False
+constant noise,120,58,True,False,False
+constant noise,120,59,False,False,False
+constant noise,120,59,True,False,False
+constant noise,120,60,False,False,False
+constant noise,120,60,True,False,False
+constant noise,120,61,False,False,False
+constant noise,120,61,True,False,False
+constant noise,120,62,False,False,False
+constant noise,120,62,True,False,False
+constant noise,120,63,False,False,False
+constant noise,120,63,True,False,False
+constant noise,120,64,False,False,False
+constant noise,120,64,True,False,False
+constant noise,120,65,False,False,False
+constant noise,120,65,True,False,False
+constant noise,120,66,False,False,False
+constant noise,120,66,True,False,False
+constant noise,120,67,False,False,False
+constant noise,120,67,True,False,False
+constant noise,120,68,False,False,False
+constant noise,120,68,True,False,False
+constant noise,120,69,False,False,False
+constant noise,120,69,True,False,False
+constant noise,120,70,False,False,False
+constant noise,120,70,True,False,False
+constant noise,120,71,False,False,False
+constant noise,120,71,True,False,False
+constant noise,120,72,False,False,False
+constant noise,120,72,True,False,False
+constant noise,120,73,False,False,False
+constant noise,120,73,True,False,False
+constant noise,120,74,False,False,False
+constant noise,120,74,True,False,False
+constant noise,120,75,False,False,False
+constant noise,120,75,True,False,False
+constant noise,120,76,False,False,False
+constant noise,120,76,True,False,False
+constant noise,120,77,False,False,False
+constant noise,120,77,True,False,False
+constant noise,120,78,False,False,False
+constant noise,120,78,True,False,False
+constant noise,120,79,False,False,False
+constant noise,120,79,True,False,False
+constant noise,120,80,False,False,False
+constant noise,120,80,True,False,False
+constant noise,120,81,False,False,False
+constant noise,120,81,True,False,False
+constant noise,120,82,False,False,False
+constant noise,120,82,True,False,False
+constant noise,120,83,False,False,False
+constant noise,120,83,True,False,False
+constant noise,120,84,False,False,False
+constant noise,120,84,True,False,False
+constant noise,120,85,False,False,False
+constant noise,120,85,True,False,False
+constant noise,120,86,False,False,False
+constant noise,120,86,True,False,False
+constant noise,120,87,False,False,False
+constant noise,120,87,True,False,False
+constant noise,120,88,False,False,False
+constant noise,120,88,True,False,False
+constant noise,120,89,False,False,False
+constant noise,120,89,True,False,False
+constant noise,120,90,False,False,False
+constant noise,120,90,True,False,False
+constant noise,120,91,False,False,False
+constant noise,120,91,True,False,False
+constant noise,120,92,False,False,False
+constant noise,120,92,True,False,False
+constant noise,120,93,False,False,False
+constant noise,120,93,True,False,False
+constant noise,120,94,False,False,False
+constant noise,120,94,True,False,False
+constant noise,120,95,False,False,False
+constant noise,120,95,True,False,False
+constant noise,120,96,False,False,False
+constant noise,120,96,True,False,False
+constant noise,120,97,False,False,False
+constant noise,120,97,True,False,False
+constant noise,120,98,False,False,False
+constant noise,120,98,True,False,False
+constant noise,120,99,False,False,False
+constant noise,120,99,True,False,False
+constant noise,120,100,False,False,False
+constant noise,120,100,True,False,False
+constant noise,120,101,False,False,False
+constant noise,120,101,True,False,False
+constant noise,120,102,False,False,False
+constant noise,120,102,True,False,False
+constant noise,120,103,False,False,False
+constant noise,120,103,True,False,False
+constant noise,120,104,False,False,False
+constant noise,120,104,True,False,False
+constant noise,120,105,False,False,False
+constant noise,120,105,True,False,False
+constant noise,120,106,False,False,False
+constant noise,120,106,True,False,False
+constant noise,120,107,False,False,False
+constant noise,120,107,True,False,False
+constant noise,120,108,False,False,False
+constant noise,120,108,True,False,False
+constant noise,120,109,False,False,False
+constant noise,120,109,True,False,False
+constant noise,120,110,False,False,False
+constant noise,120,110,True,False,False
+constant noise,120,111,False,False,False
+constant noise,120,111,True,False,False
+constant noise,120,112,False,False,False
+constant noise,120,112,True,False,False
+constant noise,120,113,False,False,False
+constant noise,120,113,True,False,False
+constant noise,120,114,False,False,False
+constant noise,120,114,True,False,False
+constant noise,120,115,False,False,False
+constant noise,120,115,True,False,False
+constant noise,120,116,False,False,False
+constant noise,120,116,True,False,False
+constant noise,120,117,False,False,False
+constant noise,120,117,True,False,False
+constant noise,120,118,False,False,False
+constant noise,120,118,True,False,False
+constant noise,120,119,False,False,False
+constant noise,120,119,True,False,False
+constant noise,120,120,False,False,False
+constant noise,120,120,True,False,False
+constant noise,120,121,False,False,False
+constant noise,120,121,True,False,False
+constant noise,120,122,False,False,False
+constant noise,120,122,True,False,False
+constant noise,120,123,False,False,False
+constant noise,120,123,True,False,False
+constant noise,120,124,False,False,False
+constant noise,120,124,True,False,False
+constant noise,120,125,False,False,False
+constant noise,120,125,True,False,False
+constant noise,120,126,False,False,False
+constant noise,120,126,True,False,False
+constant noise,120,127,False,False,False
+constant noise,120,127,True,False,False
+constant noise,120,128,False,False,False
+constant noise,120,128,True,False,False
+constant noise,120,129,False,False,False
+constant noise,120,129,True,False,False
+constant noise,120,130,False,False,False
+constant noise,120,130,True,False,False
+constant noise,120,131,False,False,False
+constant noise,120,131,True,False,False
+constant noise,120,132,False,False,False
+constant noise,120,132,True,False,False
+constant noise,120,133,False,False,False
+constant noise,120,133,True,False,False
+constant noise,120,134,False,False,False
+constant noise,120,134,True,False,False
+constant noise,120,135,False,False,False
+constant noise,120,135,True,False,False
+constant noise,120,136,False,False,False
+constant noise,120,136,True,False,False
+constant noise,120,137,False,False,False
+constant noise,120,137,True,False,False
+constant noise,120,138,False,False,False
+constant noise,120,138,True,False,False
+constant noise,120,139,False,False,False
+constant noise,120,139,True,False,False
+constant noise,120,140,False,False,False
+constant noise,120,140,True,False,False
+constant noise,120,141,False,False,False
+constant noise,120,141,True,False,False
+constant noise,120,142,False,False,False
+constant noise,120,142,True,False,False
+constant noise,120,143,False,False,False
+constant noise,120,143,True,False,False
+constant noise,120,144,False,False,False
+constant noise,120,144,True,False,False
+constant noise,120,145,False,False,False
+constant noise,120,145,True,False,False
+constant noise,120,146,False,False,False
+constant noise,120,146,True,False,False
+constant noise,120,147,False,False,False
+constant noise,120,147,True,False,False
+constant noise,120,148,False,False,False
+constant noise,120,148,True,False,False
+constant noise,120,149,False,False,False
+constant noise,120,149,True,False,False
+constant noise,500,0,False,False,False
+constant noise,500,0,True,False,False
+constant noise,500,1,False,False,False
+constant noise,500,1,True,False,False
+constant noise,500,2,False,False,False
+constant noise,500,2,True,False,False
+constant noise,500,3,False,False,False
+constant noise,500,3,True,False,False
+constant noise,500,4,False,False,False
+constant noise,500,4,True,False,False
+constant noise,500,5,False,False,False
+constant noise,500,5,True,False,False
+constant noise,500,6,False,False,False
+constant noise,500,6,True,False,False
+constant noise,500,7,False,False,False
+constant noise,500,7,True,False,False
+constant noise,500,8,False,False,False
+constant noise,500,8,True,False,False
+constant noise,500,9,False,False,False
+constant noise,500,9,True,False,False
+constant noise,500,10,False,False,False
+constant noise,500,10,True,False,False
+constant noise,500,11,False,False,False
+constant noise,500,11,True,False,False
+constant noise,500,12,False,False,False
+constant noise,500,12,True,False,False
+constant noise,500,13,False,False,False
+constant noise,500,13,True,False,False
+constant noise,500,14,False,False,False
+constant noise,500,14,True,False,False
+constant noise,500,15,False,False,False
+constant noise,500,15,True,False,False
+constant noise,500,16,False,False,False
+constant noise,500,16,True,False,False
+constant noise,500,17,False,False,False
+constant noise,500,17,True,False,False
+constant noise,500,18,False,False,False
+constant noise,500,18,True,False,False
+constant noise,500,19,False,False,False
+constant noise,500,19,True,False,False
+constant noise,500,20,False,False,False
+constant noise,500,20,True,False,False
+constant noise,500,21,False,False,False
+constant noise,500,21,True,False,False
+constant noise,500,22,False,False,False
+constant noise,500,22,True,False,False
+constant noise,500,23,False,False,False
+constant noise,500,23,True,False,False
+constant noise,500,24,False,False,False
+constant noise,500,24,True,False,False
+constant noise,500,25,False,False,False
+constant noise,500,25,True,False,False
+constant noise,500,26,False,False,False
+constant noise,500,26,True,False,False
+constant noise,500,27,False,False,False
+constant noise,500,27,True,False,False
+constant noise,500,28,False,False,False
+constant noise,500,28,True,False,False
+constant noise,500,29,False,False,False
+constant noise,500,29,True,False,False
+constant noise,500,30,False,False,False
+constant noise,500,30,True,False,False
+constant noise,500,31,False,False,False
+constant noise,500,31,True,False,False
+constant noise,500,32,False,False,False
+constant noise,500,32,True,False,False
+constant noise,500,33,False,False,False
+constant noise,500,33,True,False,False
+constant noise,500,34,False,False,False
+constant noise,500,34,True,False,False
+constant noise,500,35,False,False,False
+constant noise,500,35,True,False,False
+constant noise,500,36,False,False,False
+constant noise,500,36,True,False,False
+constant noise,500,37,False,False,False
+constant noise,500,37,True,False,False
+constant noise,500,38,False,False,False
+constant noise,500,38,True,False,False
+constant noise,500,39,False,False,False
+constant noise,500,39,True,False,False
+constant noise,500,40,False,False,False
+constant noise,500,40,True,False,False
+constant noise,500,41,False,False,False
+constant noise,500,41,True,False,False
+constant noise,500,42,False,False,False
+constant noise,500,42,True,False,False
+constant noise,500,43,False,False,False
+constant noise,500,43,True,False,False
+constant noise,500,44,False,False,False
+constant noise,500,44,True,False,False
+constant noise,500,45,False,False,False
+constant noise,500,45,True,False,False
+constant noise,500,46,False,False,False
+constant noise,500,46,True,False,False
+constant noise,500,47,False,False,False
+constant noise,500,47,True,False,False
+constant noise,500,48,False,False,False
+constant noise,500,48,True,False,False
+constant noise,500,49,False,False,False
+constant noise,500,49,True,False,False
+constant noise,500,50,False,False,False
+constant noise,500,50,True,False,False
+constant noise,500,51,False,False,False
+constant noise,500,51,True,False,False
+constant noise,500,52,False,False,False
+constant noise,500,52,True,False,False
+constant noise,500,53,False,False,False
+constant noise,500,53,True,False,False
+constant noise,500,54,False,False,False
+constant noise,500,54,True,False,False
+constant noise,500,55,False,False,False
+constant noise,500,55,True,False,False
+constant noise,500,56,False,False,False
+constant noise,500,56,True,False,False
+constant noise,500,57,False,False,False
+constant noise,500,57,True,False,False
+constant noise,500,58,False,False,False
+constant noise,500,58,True,False,False
+constant noise,500,59,False,False,False
+constant noise,500,59,True,False,False
+constant noise,500,60,False,False,False
+constant noise,500,60,True,False,False
+constant noise,500,61,False,False,False
+constant noise,500,61,True,False,False
+constant noise,500,62,False,False,False
+constant noise,500,62,True,False,False
+constant noise,500,63,False,False,False
+constant noise,500,63,True,False,False
+constant noise,500,64,False,False,False
+constant noise,500,64,True,False,False
+constant noise,500,65,False,True,False
+constant noise,500,65,True,True,False
+constant noise,500,66,False,False,False
+constant noise,500,66,True,False,False
+constant noise,500,67,False,False,False
+constant noise,500,67,True,False,False
+constant noise,500,68,False,False,False
+constant noise,500,68,True,False,False
+constant noise,500,69,False,False,False
+constant noise,500,69,True,False,False
+constant noise,500,70,False,False,False
+constant noise,500,70,True,False,False
+constant noise,500,71,False,False,False
+constant noise,500,71,True,False,False
+constant noise,500,72,False,False,False
+constant noise,500,72,True,False,False
+constant noise,500,73,False,False,False
+constant noise,500,73,True,False,False
+constant noise,500,74,False,False,False
+constant noise,500,74,True,False,False
+constant noise,500,75,False,False,False
+constant noise,500,75,True,False,False
+constant noise,500,76,False,False,False
+constant noise,500,76,True,False,False
+constant noise,500,77,False,False,False
+constant noise,500,77,True,False,False
+constant noise,500,78,False,False,False
+constant noise,500,78,True,False,False
+constant noise,500,79,False,False,False
+constant noise,500,79,True,False,False
+constant noise,500,80,False,False,False
+constant noise,500,80,True,False,False
+constant noise,500,81,False,False,False
+constant noise,500,81,True,False,False
+constant noise,500,82,False,False,False
+constant noise,500,82,True,False,False
+constant noise,500,83,False,True,False
+constant noise,500,83,True,True,False
+constant noise,500,84,False,False,False
+constant noise,500,84,True,False,False
+constant noise,500,85,False,True,False
+constant noise,500,85,True,True,False
+constant noise,500,86,False,False,False
+constant noise,500,86,True,False,False
+constant noise,500,87,False,False,False
+constant noise,500,87,True,False,False
+constant noise,500,88,False,False,False
+constant noise,500,88,True,False,False
+constant noise,500,89,False,False,False
+constant noise,500,89,True,False,False
+constant noise,500,90,False,False,False
+constant noise,500,90,True,False,False
+constant noise,500,91,False,False,False
+constant noise,500,91,True,False,False
+constant noise,500,92,False,False,False
+constant noise,500,92,True,False,False
+constant noise,500,93,False,False,False
+constant noise,500,93,True,False,False
+constant noise,500,94,False,False,False
+constant noise,500,94,True,False,False
+constant noise,500,95,False,False,False
+constant noise,500,95,True,False,False
+constant noise,500,96,False,False,False
+constant noise,500,96,True,False,False
+constant noise,500,97,False,False,False
+constant noise,500,97,True,False,False
+constant noise,500,98,False,False,False
+constant noise,500,98,True,False,False
+constant noise,500,99,False,False,False
+constant noise,500,99,True,False,False
+constant noise,500,100,False,False,False
+constant noise,500,100,True,False,False
+constant noise,500,101,False,False,False
+constant noise,500,101,True,False,False
+constant noise,500,102,False,False,False
+constant noise,500,102,True,False,False
+constant noise,500,103,False,False,False
+constant noise,500,103,True,False,False
+constant noise,500,104,False,False,False
+constant noise,500,104,True,False,False
+constant noise,500,105,False,False,False
+constant noise,500,105,True,False,False
+constant noise,500,106,False,False,False
+constant noise,500,106,True,False,False
+constant noise,500,107,False,False,False
+constant noise,500,107,True,False,False
+constant noise,500,108,False,False,False
+constant noise,500,108,True,False,False
+constant noise,500,109,False,False,False
+constant noise,500,109,True,False,False
+constant noise,500,110,False,False,False
+constant noise,500,110,True,False,False
+constant noise,500,111,False,False,False
+constant noise,500,111,True,False,False
+constant noise,500,112,False,False,False
+constant noise,500,112,True,False,False
+constant noise,500,113,False,False,False
+constant noise,500,113,True,False,False
+constant noise,500,114,False,False,False
+constant noise,500,114,True,False,False
+constant noise,500,115,False,False,False
+constant noise,500,115,True,False,False
+constant noise,500,116,False,False,False
+constant noise,500,116,True,False,False
+constant noise,500,117,False,False,False
+constant noise,500,117,True,False,False
+constant noise,500,118,False,False,False
+constant noise,500,118,True,False,False
+constant noise,500,119,False,False,False
+constant noise,500,119,True,False,False
+constant noise,500,120,False,False,False
+constant noise,500,120,True,False,False
+constant noise,500,121,False,False,False
+constant noise,500,121,True,False,False
+constant noise,500,122,False,False,False
+constant noise,500,122,True,False,False
+constant noise,500,123,False,False,False
+constant noise,500,123,True,False,False
+constant noise,500,124,False,False,False
+constant noise,500,124,True,False,False
+constant noise,500,125,False,False,False
+constant noise,500,125,True,False,False
+constant noise,500,126,False,False,False
+constant noise,500,126,True,False,False
+constant noise,500,127,False,False,False
+constant noise,500,127,True,False,False
+constant noise,500,128,False,False,False
+constant noise,500,128,True,False,False
+constant noise,500,129,False,False,False
+constant noise,500,129,True,False,False
+constant noise,500,130,False,False,False
+constant noise,500,130,True,False,False
+constant noise,500,131,False,False,False
+constant noise,500,131,True,False,False
+constant noise,500,132,False,False,False
+constant noise,500,132,True,False,False
+constant noise,500,133,False,True,False
+constant noise,500,133,True,True,False
+constant noise,500,134,False,False,False
+constant noise,500,134,True,False,False
+constant noise,500,135,False,False,False
+constant noise,500,135,True,False,False
+constant noise,500,136,False,False,False
+constant noise,500,136,True,False,False
+constant noise,500,137,False,False,False
+constant noise,500,137,True,False,False
+constant noise,500,138,False,False,False
+constant noise,500,138,True,False,False
+constant noise,500,139,False,False,False
+constant noise,500,139,True,False,False
+constant noise,500,140,False,False,False
+constant noise,500,140,True,False,False
+constant noise,500,141,False,False,False
+constant noise,500,141,True,False,False
+constant noise,500,142,False,False,False
+constant noise,500,142,True,False,False
+constant noise,500,143,False,False,False
+constant noise,500,143,True,False,False
+constant noise,500,144,False,False,False
+constant noise,500,144,True,False,False
+constant noise,500,145,False,False,False
+constant noise,500,145,True,False,False
+constant noise,500,146,False,False,False
+constant noise,500,146,True,False,False
+constant noise,500,147,False,False,False
+constant noise,500,147,True,False,False
+constant noise,500,148,False,False,False
+constant noise,500,148,True,False,False
+constant noise,500,149,False,False,False
+constant noise,500,149,True,False,False

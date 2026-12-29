@@ -174,3 +174,31 @@ def test_without_sympy_the_error_names_the_extra(rows, monkeypatch):
     monkeypatch.setitem(sys.modules, "sympy", None)
     with pytest.raises(ImportError, match=r"beamfeat\[display\]"):
         screen_equation("x0", *rows)
+
+
+def test_the_conditional_screen_needs_every_term():
+    """Without a term that is undefined on one row, the others would be tested given another equation."""
+    rng = np.random.default_rng(4)
+    X = rng.uniform(1, 3, (300, 2))
+    X[:, 0] = np.log(X[:, 1]) + 0.3 * rng.normal(size=300)
+    y = np.log(X[:, 1]) + 0.3 * rng.normal(size=300)
+    whole = screen_equation("x0 + log(x1)", X, y, test="conditional")
+    assert whole.p_values[0] > 0.1 > whole.p_values[1] and not whole.undefined
+    X[7, 1] = -1.0
+    found = screen_equation("x0 + log(x1)", X, y, test="conditional", input_test=True)
+    assert np.isnan(found.p_values).all() and found.kept == () and found.untestable == (0, 1)
+    assert [str(found.terms[i]) for i in found.undefined] == ["log(x1)"]
+    assert "no term was tested: log(x1) is undefined on some rows" in found.summary()
+    # Each marginal null is about one term, so the others are still tested.
+    marginal = screen_equation("x0 + log(x1)", X, y)
+    assert marginal.untestable == marginal.undefined == (1,) and np.isfinite(marginal.p_values[0])
+
+
+def test_the_conditional_screen_leaves_a_constant_term_out():
+    rng = np.random.default_rng(5)
+    X = np.column_stack([rng.uniform(1, 3, (200, 2)), np.full(200, 2.0)])
+    y = X[:, 0] + 0.1 * rng.normal(size=200)
+    found = screen_equation("x0 + x1 + x2", X, y, test="conditional")
+    alone = screen_equation("x0 + x1", X, y, test="conditional")
+    assert found.untestable == (2,) and found.undefined == ()
+    np.testing.assert_array_equal(found.p_values[:2], alone.p_values)

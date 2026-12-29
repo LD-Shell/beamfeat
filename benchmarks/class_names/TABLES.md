@@ -6,9 +6,9 @@ the naming of the classes.
 | tables | | accuracy | balanced accuracy | log loss | terms | depends | largest accuracy spread |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
 | 28 used to choose the method | before | 72.0 | 55.9 | 0.691 | 16.4 | 133 of 140 | 27.1 points |
-| 28 used to choose the method | after | 73.1 | 58.0 | 0.652 | 22.6 | 0 of 140 | 0.1 points |
+| 28 used to choose the method | after | 73.1 | 58.0 | 0.652 | 22.6 | 0 of 140 | 0.0 points |
 | 37 not looked at before | before | 72.4 | 65.1 | 0.733 | 17.2 | 178 of 185 | 40.4 points |
-| 37 not looked at before | after | 76.1 | 69.7 | 0.618 | 25.7 | 0 of 185 | 0.3 points |
+| 37 not looked at before | after | 76.1 | 69.7 | 0.618 | 25.7 | 0 of 185 | 0.0 points |
 | 25 with two classes | before | 81.5 | 72.6 | 0.383 | 13.1 | 22 of 125 | 2.1 points |
 | 25 with two classes | after | 81.5 | 72.6 | 0.383 | 13.1 | 0 of 125 | 0.0 points |
 
@@ -19,7 +19,7 @@ Tables whose accuracy changed by more than one point, new tables marked *:
 | nursery* | 2800 | 8 | 4 | 82.2 | 77.2 | -5.0 |
 | 665_sleuth_case2002 | 79 | 6 | 5 | 53.3 | 51.8 | -1.6 |
 | tae* | 105 | 5 | 3 | 43.2 | 41.7 | -1.4 |
-| connect_4* | 2800 | 42 | 3 | 66.0 | 67.0 | +1.1 |
+| connect_4* | 2800 | 42 | 3 | 66.0 | 67.1 | +1.1 |
 | sleep* | 2800 | 13 | 5 | 70.1 | 71.2 | +1.1 |
 | 1029_LEV | 700 | 4 | 5 | 61.2 | 62.4 | +1.2 |
 | soybean* | 472 | 35 | 18 | 83.9 | 85.1 | +1.2 |
@@ -41,7 +41,7 @@ Tables whose accuracy changed by more than one point, new tables marked *:
 | wine_quality_white* | 2800 | 11 | 6 | 50.6 | 53.6 | +3.0 |
 | dermatology | 256 | 34 | 6 | 91.5 | 94.5 | +3.0 |
 | yeast* | 1035 | 8 | 9 | 56.2 | 59.5 | +3.3 |
-| wine_quality_red* | 1119 | 11 | 6 | 55.9 | 59.2 | +3.3 |
+| wine_quality_red* | 1119 | 11 | 6 | 55.9 | 59.3 | +3.4 |
 | fars* | 2794 | 29 | 6 | 73.0 | 77.0 | +3.9 |
 | waveform_40* | 2800 | 40 | 3 | 80.7 | 85.0 | +4.3 |
 | vowel* | 693 | 13 | 11 | 67.6 | 72.1 | +4.5 |

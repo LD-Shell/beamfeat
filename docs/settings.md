@@ -80,8 +80,8 @@ for options in ({}, {"parsimony_alpha": 0.05}, {"input_test": True}):
 ```
 
 ```text
-y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 51 certified terms; parsimony=None prints the search's 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
-y = (x0 * x1)   [1 of 51 certified terms; parsimony=None prints the search's 50]
+y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 51 certified terms; parsimony=None prints every term it certifies; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
+y = (x0 * x1)   [1 of 51 certified terms; parsimony=None prints every term it certifies]
 y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 8; input_test dropped 42]
 ```
 
@@ -211,14 +211,15 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
   associated with the target are also tried on their own, with the longer
   lists. Beyond that, or with fewer than 50 selection rows, the search's
   formulas are kept and only their constants are rounded.
-- **Gain:** on 243 published laws that played no part in choosing the lists,
-  1,000 rows each, exact formulas rose from 8.9% to 18.5% without noise and
-  from 0.3% to 6.5% at 10% noise. On the 130 ground-truth problems of SRBench
+- **Gain:** on 246 published laws that played no part in choosing the lists,
+  1,000 rows each, exact formulas rose from 8.8% to 18.3% without noise and
+  from 0.3% to 6.4% at 10% noise. On the 130 ground-truth problems of SRBench
   2021, with which the lists were chosen, they rose from 43.3% to 60.5% and
   from 20.3% to 50.4%. On 43 PMLB tables with at most seven inputs, 16 of
   them Friedman simulations, mean held-out R² over 20 splits rose by more than
   0.005 on 8, 3 of them simulations, and fell by as much on none.
-- **Cost:** a median of 1.4 times the fit time on the 243 laws. On PMLB tables
+- **Cost:** a median of 1.4 times the fit time on the 246 laws, most of few
+  inputs: about 0.1 seconds on several hundred rows. On PMLB tables
   of five to twelve inputs it was 1.35 times above 5,000 rows, at most 1.6,
   and next to none below; with more than twelve inputs there is none. The
   test of a whole equation's terms is approximate where the screen's is exact:
