@@ -6,6 +6,8 @@
 Both fits of a split share one beam search. "without" replaces leading_inputs by one that names none.
 SRBench's laws and PMLB's tables are read as in ../run.py ($SRBENCH_GT_DATA, $PMLB_CACHE); only data with
 5 to 12 columns are fitted, since nothing else can change.
+
+The step studied here was replaced after commit b56ef3c (../relevant_inputs/): fit with the package at that commit.
 """
 import argparse
 import importlib.util
@@ -41,7 +43,7 @@ import beamfeat._base as base  # noqa: E402
 import beamfeat._whole_equation as step  # noqa: E402
 from beamfeat import BeamFeatRegressor  # noqa: E402
 
-_leading, _shared = step.leading_inputs, {}
+_leading, _shared = getattr(step, "leading_inputs", None), {}
 NULLS = {  # the law of x0 and its true terms
     "none": (lambda x, g, n: g.standard_normal(n), set()),
     "linear": (lambda x, g, n: x + g.standard_normal(n), {"x0"}),

@@ -11,16 +11,16 @@ after a multiplier (below) is taken out:
 * the monomials up to degree 3 with at most three inputs, and up to degree 2
   with at most seven;
 * with at most three inputs, sin and cos of each input and of the sum and
-  difference of each pair, and products of sin and cos with inputs;
+  difference of each pair, and products of sin and cos with inputs. Where
+  ``angle_columns`` names the angles, of those only, and with four inputs too;
 * with at most four inputs, one root of a sum or difference of squares;
 * with at most four inputs, the monomials with and without one common
   denominator, ``m + a``, ``m1 + m2`` or ``m1 - m2`` for monomials ``m``.
 
 Each list is fitted as it is and, when some inputs look like a pure power
-factor of the target, again times that factor. With five to twelve inputs all
-this is done once more for the two to four most associated with the target,
-whose lists are longer. The equation with the smallest extended BIC is the
-step's result. The estimator then tests it on the
+factor of the target, again times that factor. When only some of the inputs
+look relevant, all this is done for those alone, whose lists are longer, and
+for all of them only if the few leave something unexplained. The equation with the smallest extended BIC is the step's result. The estimator then tests it on the
 selection rows, each term given the others.
 """
 
@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from functools import reduce
 
 import numpy as np
@@ -63,6 +63,23 @@ _SNAP_LR = 10.83
 # A denominator's constant smaller than this, against the typical size of its
 # monomial, is a rounding error.
 _NO_CONSTANT = 1e-9
+
+# Most inputs the smooth fit that looks for the relevant ones is given.
+_MOST_SCREENED = 12
+
+# Most rows it uses.
+_SCREEN_ROWS = 4000
+
+# How far from independence an input left out may be of what an equation
+# leaves, in standard deviations, before all inputs are tried after all.
+_IN_DOUBT = 1.5
+
+# Of more relevant inputs than this, the most useful few are also tried on
+# their own, for they get longer lists.
+_STRONGEST = (4, 3)
+
+# What each operator of an equation adds to its BIC.
+_OPERATOR_COST = 1.0
 
 Evaluate = Callable[[Node], "np.ndarray | None"]
 
@@ -156,6 +173,11 @@ def _cancelled(node: Node) -> Node:
         return node
 
 
+def _shortest(node: Node, evaluate: Evaluate) -> Node:
+    short = _cancelled(node)
+    return short if short is node or evaluate(short) is not None else node
+
+
 def _monomial_picks(n_inputs: int, degree: int) -> list[tuple[int, ...]]:
     return [
         picks
@@ -172,15 +194,15 @@ def _monomials(leaves: Sequence[Node], degree: int) -> list[Node]:
 
 
 def _angle_terms(leaves: Sequence[Node]) -> list[Node]:
-    """sin and cos of each input and of the sum and difference of each pair."""
+    """sin and cos of each angle and of the sum and difference of each pair."""
     pairs = list(itertools.combinations(leaves, 2))
     angles = list(leaves) + _build([lambda op=op, a=a, b=b: combine(op, a, b) for a, b in pairs for op in ("sub", "add")])
     return _build([lambda op=op, a=a: transform(op, a) for a in angles for op in ("sin", "cos")])
 
 
-def _angle_products(leaves: Sequence[Node]) -> list[Node]:
-    """The inputs, their squares, sin and cos, and products of sin and cos with inputs and each other."""
-    waves = [(leaf, transform(op, leaf)) for leaf in leaves for op in ("sin", "cos") if _dimensionless(op, leaf)]
+def _angle_products(leaves: Sequence[Node], angles: Sequence[Node]) -> list[Node]:
+    """The inputs, their squares, the angles' sin and cos, and products of these with inputs and each other."""
+    waves = [(leaf, transform(op, leaf)) for leaf in angles for op in ("sin", "cos") if _dimensionless(op, leaf)]
     makers: list[Callable[[], Node]] = [lambda x=x: transform("square", x) for x in leaves]
     makers += [lambda x=x, w=w: combine("mul", x, w) for x in leaves for _, w in waves]
     makers += [lambda x=x, w=w: combine("div", w, x) for x in leaves for z, w in waves if z != x]
@@ -231,12 +253,15 @@ def _root_terms(leaves: Sequence[Node]) -> list[Node]:
 # --------------------------------------------------------------------------- #
 
 
-def eliminate(matrix: np.ndarray, target: np.ndarray, max_terms: int = MAX_TERMS) -> tuple[float, list[int]] | None:
+def eliminate(
+    matrix: np.ndarray, target: np.ndarray, max_terms: int = MAX_TERMS, below: float = math.inf
+) -> tuple[float, list[int]] | None:
     """Backward elimination from all the columns: the extended BIC and columns of its best size.
 
     Each step refits the columns left and drops the one whose loss raises
     the residual sum of squares least. Sizes above ``max_terms`` are passed
-    through but not returned. ``None`` when no size can be fitted. The
+    through but not returned. ``None`` when no size can be fitted, or when
+    all the columns together fit too badly for any size to score ``below``. The
     extended BIC (Chen & Chen, 2008) adds ``2*log`` of the number of ways to
     pick that many of the columns, so a term chosen from a long list has to
     fit better than one from a short list.
@@ -256,6 +281,8 @@ def eliminate(matrix: np.ndarray, target: np.ndarray, max_terms: int = MAX_TERMS
         keep, scaled = keep[path], scaled[:, path]
     # The fits only need the triangular factor, however many rows there are.
     reduced = np.linalg.qr(np.column_stack([scaled, centred]), mode="r")
+    if bic(0.99 * float(reduced[-1, -1] ** 2), total, n_rows, 1) > below:
+        return None
     design, response = reduced[:, :-1], reduced[:, -1]
     active = list(range(len(keep)))
     best: tuple[float, list[int]] | None = None
@@ -269,6 +296,18 @@ def eliminate(matrix: np.ndarray, target: np.ndarray, max_terms: int = MAX_TERMS
             score += 2.0 * math.log(math.comb(n_columns, len(active)))
             if best is None or score < best[0]:
                 best = (score, [int(keep[j]) for j in active])
+        if len(active) > max_terms and singular[-1] > 1e-4 * singular[0]:
+            # Well conditioned: the sizes that are only passed through need no
+            # decomposition each, one inverse updated will do.
+            inverse = (right.T / singular**2) @ right
+            while len(active) > max_terms:
+                j = int(np.argmin(weights**2 / np.diagonal(inverse)))
+                column, pivot, weight = inverse[:, j].copy(), inverse[j, j], weights[j]
+                stay = np.arange(len(active)) != j
+                weights = weights[stay] - column[stay] * (weight / pivot)
+                inverse = inverse[np.ix_(stay, stay)] - np.outer(column[stay], column[stay] / pivot)
+                active.pop(j)
+            continue
         variance = ((right[live] / singular[live][:, None]) ** 2).sum(axis=0)
         active.pop(int(np.argmin(weights**2 / np.maximum(variance, 1e-300))))
     return best
@@ -294,7 +333,7 @@ def power_factor(inputs: np.ndarray, target: np.ndarray) -> dict[int, float]:
     use = size > 0.05 * np.median(size)
     away = np.abs(inputs).min(axis=0) > 1e-5
     usable = [k for k in range(n_inputs) if away[k] and np.log(np.abs(inputs[:, k])).std() > 1e-6]
-    if n_inputs < 2 or not usable or int(use.sum()) < 40:
+    if not usable or int(use.sum()) < 40:
         return {}
     logs = np.log(np.abs(inputs[np.ix_(use, usable)]))
     slopes = np.linalg.lstsq(np.column_stack([np.ones(len(logs)), logs]), np.log(size[use]), rcond=None)[0][1:]
@@ -373,8 +412,10 @@ class _DenominatorScan:
         self._floor = _RSS_FLOOR * float(np.sum((target - target.mean()) ** 2))
         self._polynomial = self.factor[:, None] * self.numerators
         self._basis, self._residual = self._project()
+        self._left = 0.0 if self._residual is None else float(self._residual @ self._residual)
         self._last_pivot = None
         self._columns = None
+        self._products: dict[int, tuple] = {}
         self._powers = [()] + _monomial_picks(n_inputs, 3 if n_inputs <= 3 else 2)
 
     def _project(self):
@@ -416,7 +457,11 @@ class _DenominatorScan:
             # Least squares in the orthogonal complement of the polynomial
             # basis. The final augmented QR pivot is the residual norm.
             x = self._quotient(pivot) / q[:, None]
-            projected = x - self._basis @ (self._basis.T @ x)
+            cross = self._basis.T @ x
+            rss = self._from_products(x, cross)
+            if rss is not None:
+                return rss
+            projected = x - self._basis @ cross
             r = np.linalg.qr(np.column_stack((projected, self._residual)), mode="r")
             norm = np.abs(np.diag(r)[:-1])
             rss = float(r[-1, -1] ** 2)
@@ -430,22 +475,100 @@ class _DenominatorScan:
         residual = self.target - design @ np.linalg.lstsq(design, self.target, rcond=1e-11)[0]
         return float(residual @ residual)
 
-    def linear_constant(self, j: int) -> float:
-        """``a`` in ``y*(m + a) = polynomial``, by least squares: exact without noise."""
+    def _from_products(self, x: np.ndarray, cross: np.ndarray) -> float | None:
+        """The loss from the normal equations, ``None`` where these are not accurate enough.
+
+        The residuals are computed from the coefficients, so an error in a
+        coefficient enters the loss only squared.
+        """
+        size = np.einsum("ij,ij->j", x, x)
+        gram = x.T @ x - cross.T @ cross
+        left = np.diagonal(gram)
+        if not (np.isfinite(size).all() and (left > 1e-10 * size).all()):
+            return None
+        scale = np.sqrt(left)
+        try:
+            factor = np.linalg.cholesky(gram / (scale[:, None] * scale))
+        except np.linalg.LinAlgError:
+            return None
+        if np.diagonal(factor).min() <= 1e-4:
+            return None
+        residual, rss = self._residual, self._left
+        for _ in range(3):
+            # A close fit needs more digits of the coefficients: solve again for what is left.
+            moments = residual @ x - (residual @ self._basis) @ cross
+            weights = np.linalg.solve(factor.T, np.linalg.solve(factor, moments / scale)) / scale
+            residual = residual - x @ weights + self._basis @ (cross @ weights)
+            before, rss = rss, float(residual @ residual)
+            if rss > 1e-4 * before:
+                break
+        return rss if rss > max(self._floor, 1e-12 * self._left) else None
+
+    def losses(self, q: np.ndarray, pivot: int) -> list[float]:
+        """``loss`` of each row of ``q``, from products of matrices where these are accurate enough.
+
+        With ``w = 1/q``, the inner products of the columns ``c/q`` are
+        linear in ``w`` and ``w**2``. That pays for several denominators on
+        few rows. A fit that is close to exact or badly conditioned is left
+        to ``loss``.
+        """
+        if self._basis is None or len(q) < 4 or len(self.target) > 4 * _SCAN_ROWS:
+            return [self.loss(row, pivot) for row in q]
+        if pivot not in self._products:
+            c = self._quotient(pivot)
+            c = c / np.maximum(np.abs(c).max(axis=0), 1e-300)
+            upper = np.triu_indices(c.shape[1])
+            shared = (self._basis[:, :, None] * c[:, None, :]).reshape(len(c), -1)
+            self._products[pivot] = upper, c[:, upper[0]] * c[:, upper[1]], shared, self._residual[:, None] * c
+        upper, squares, shared, moments = self._products[pivot]
+        least = np.abs(q).min(axis=1)
+        safe = (least > 1e-6) & ((q > 0).all(axis=1) | (q < 0).all(axis=1))
+        found = np.full(len(q), np.inf)
+        if not safe.any():
+            return found.tolist()
+        w = least[safe, None] / q[safe]
+        m = moments.shape[1]
+        gram = np.empty((len(w), m, m))
+        gram[:, upper[0], upper[1]] = gram[:, upper[1], upper[0]] = (w * w) @ squares
+        cross = (w @ shared).reshape(len(w), -1, m)
+        size = np.sqrt(np.diagonal(gram, axis1=1, axis2=2))
+        gram -= np.swapaxes(cross, 1, 2) @ cross
+        scale = np.sqrt(np.maximum(np.diagonal(gram, axis1=1, axis2=2), 0.0))
+        clear = (scale > 1e-5 * size).all(axis=1)
+        scale[~clear] = 1.0
+        gram[~clear] = np.eye(m)
+        gram /= scale[:, :, None] * scale[:, None, :]
+        try:
+            factor = np.linalg.cholesky(gram)
+        except np.linalg.LinAlgError:
+            found[safe] = [self.loss(row, pivot) for row in q[safe]]
+            return found.tolist()
+        part = np.linalg.solve(factor, ((w @ moments) / scale)[:, :, None])[:, :, 0]
+        rss = self._left - np.sum(part * part, axis=1)
+        clear &= (np.diagonal(factor, axis1=1, axis2=2).min(axis=1) > 1e-4) & (rss > 1e-5 * self._left)
+        found[safe] = rss
+        for k in np.flatnonzero(safe)[~clear]:
+            found[k] = self.loss(q[k], pivot)
+        return found.tolist()
+
+    def linear_constants(self) -> list[float]:
+        """For each monomial, ``a`` in ``y*(m + a) = polynomial``, by least squares: exact without noise."""
         ratio = self.target / self.factor
         design = np.column_stack([self.numerators, -ratio])
         scale = np.sqrt((design * design).mean(axis=0))
         scale = np.where(scale > 0, scale, 1.0)
-        return float((np.linalg.lstsq(design / scale, ratio * self.monomials[:, j], rcond=1e-12)[0] / scale)[-1])
+        solved = np.linalg.lstsq(design / scale, ratio[:, None] * self.monomials, rcond=1e-12)[0]
+        return (solved[-1] / scale[-1]).tolist()
 
     def refine(self, j: int, constant: float, step: float, rounds: int, shrink: float) -> tuple[float, float]:
         """A descent on the constant of ``m + a``: its loss and value."""
         column = self.monomials[:, j]
-        best = (self.loss(column + constant, j), constant)
+        best = (self.losses(column[None] + constant, j)[0], constant)
         for _ in range(rounds):
             if not np.isfinite(best[0]):
                 break
-            best = min(best, *((self.loss(column + a, j), a) for a in (best[1] - step, best[1] + step)))
+            sides = [best[1] - step, best[1] + step]
+            best = min(best, *zip(self.losses(column + np.array(sides)[:, None], j), sides))
             step /= shrink
         return best
 
@@ -453,16 +576,27 @@ class _DenominatorScan:
 def _denominators(scan: _DenominatorScan) -> list[tuple[float, int, int | None, float]]:
     """Every denominator's loss, first monomial, second one or ``None``, and constant or sign."""
     found: list[tuple[float, int, int | None, float]] = []
-    for j in range(len(scan.picks)):
-        constant = scan.linear_constant(j)
-        found.append((scan.loss(scan.monomials[:, j] + constant, j), j, None, constant))
-        middle = float(np.median(np.abs(scan.monomials[:, j])))
-        for share in (0.1, 0.5, 1.0, 3.0, -3.0):
-            loss, value = scan.refine(j, share * middle, abs(share * middle) / 4, 5, 2.5)
-            found.append((loss, j, None, value))
-    for i, j in itertools.combinations(range(len(scan.picks)), 2):
-        for sign in (1.0, -1.0):
-            found.append((scan.loss(scan.monomials[:, i] + sign * scan.monomials[:, j], j), i, j, sign))
+    for j, linear in enumerate(scan.linear_constants()):
+        column = scan.monomials[:, j]
+        middle = float(np.median(np.abs(column)))
+        starts = np.array([0.1, 0.5, 1.0, 3.0, -3.0]) * middle
+        losses = scan.losses(column + np.append(starts, linear)[:, None], j)
+        found.append((losses.pop(), j, None, linear))
+        # A descent from each start, all of them a round at a time.
+        best, steps = list(zip(losses, starts.tolist())), np.abs(starts) / 4
+        for _ in range(5):
+            going = [k for k, (loss, _) in enumerate(best) if np.isfinite(loss)]
+            values = [best[k][1] + side * steps[k] for k in going for side in (-1.0, 1.0)]
+            if values:
+                tried = list(zip(scan.losses(column + np.array(values)[:, None], j), values))
+                for place, k in enumerate(going):
+                    best[k] = min(best[k], *tried[2 * place : 2 * place + 2])
+            steps = steps / 2.5
+        found += [(loss, j, None, value) for loss, value in best]
+    for j in range(1, len(scan.picks)):
+        pairs = [(i, sign) for i in range(j) for sign in (1.0, -1.0)]
+        q = np.stack([scan.monomials[:, i] + sign * scan.monomials[:, j] for i, sign in pairs])
+        found += [(loss, i, j, sign) for loss, (i, sign) in zip(scan.losses(q, j), pairs)]
     return sorted((item for item in found if np.isfinite(item[0])), key=lambda item: item[0])
 
 
@@ -500,9 +634,18 @@ def _keeps_from_zero(scan: _DenominatorScan, i: int, constant: float) -> bool:
 
 
 def fraction_lists(
-    leaves: Sequence[Node], inputs: np.ndarray, factor: np.ndarray, target: np.ndarray, seed: int | None
+    leaves: Sequence[Node],
+    inputs: np.ndarray,
+    factor: np.ndarray,
+    target: np.ndarray,
+    seed: int | None,
+    hopeless: Callable[[float], bool] = lambda rss: False,
 ) -> Iterator[list[Node]]:
-    """The monomials with and without a common denominator, for the denominators that fit best."""
+    """The monomials with and without a common denominator, for the denominators that fit best.
+
+    ``hopeless`` says of the residual sum of squares of a whole list that no
+    equation from it can win; such a list is left out.
+    """
     n_rows, n_inputs = inputs.shape
     if not 1 <= n_inputs <= 4:
         return
@@ -538,6 +681,9 @@ def fraction_lists(
             if (i, value) in seen:
                 continue
             seen.add((i, value))
+            # The rounded constant can fit better than the one it came from.
+            if hopeless(loss) and hopeless(whole.loss(whole.monomials[:, i] + value, i)):
+                continue
             if value:
                 inverse = _build([lambda m=first, a=value: transform("inv_shift", m, a)])
                 over = [lambda t=t, q=q: combine("mul", t, q) for t in monomials for q in inverse]
@@ -546,7 +692,8 @@ def fraction_lists(
                 over = [lambda t=t, m=first: combine("div", t, m) for t in monomials]
         else:
             # The scan saw a sample of the rows; on the rest it may cross zero.
-            if not _one_sign(whole.monomials[:, i] + value * whole.monomials[:, j]):
+            q = whole.monomials[:, i] + value * whole.monomials[:, j]
+            if not _one_sign(q) or hopeless(whole.loss(q, j)):
                 continue
             second = _product([leaves[k] for k in whole.picks[j]])
             below = _build([lambda a=first, b=second, op="add" if value > 0 else "sub": combine(op, a, b)])
@@ -560,26 +707,46 @@ def fraction_lists(
 # --------------------------------------------------------------------------- #
 
 
-def term_lists(leaves: Sequence[Node]) -> list[list[Node]]:
-    """The fixed lists over these inputs, without the fractions."""
+def term_lists(leaves: Sequence[Node], angles: Collection[str] = ()) -> list[list[Node]]:
+    """The fixed lists over these inputs, without the fractions.
+
+    Where ``angles`` names columns, sin and cos are taken of those only, and
+    with four inputs as well as with fewer.
+    """
     n_inputs = len(leaves)
+    turning = [leaf for leaf in leaves if not angles or leaf.column in angles]
     lists = [_monomials(leaves, 3 if n_inputs <= 3 else 2)] if 1 <= n_inputs <= 7 else []
-    if 1 <= n_inputs <= 3:
-        lists += [_angle_terms(leaves), _angle_products(leaves)]
+    if turning and 1 <= n_inputs <= (4 if angles else 3):
+        lists += [_angle_terms(turning), _angle_products(leaves, turning)]
     if 2 <= n_inputs <= 4:
         lists.append(_root_terms(leaves))
     return [nodes for nodes in lists if nodes]
 
 
 def _best_equation(
-    leaves: Sequence[Node], evaluate: Evaluate, inputs: np.ndarray, target: np.ndarray, seed: int | None
+    leaves: Sequence[Node],
+    evaluate: Evaluate,
+    inputs: np.ndarray,
+    target: np.ndarray,
+    seed: int | None,
+    angles: Collection[str] = (),
+    below: float = math.inf,
 ) -> tuple[float, list[Node]] | None:
     """The equation of smallest extended BIC over all the lists of these inputs, after that BIC.
 
+    ``None`` if there is none; one that does not score ``below`` may be left out.
+
     A denominator and any multiple of it can fit equally well, so inputs that
-    cancel out of a term are cancelled before the terms are returned.
+    cancel out of a term are cancelled. So can ``x`` and ``sin(x)`` where
+    ``x`` is small: each operator costs a little, and the plainer one is
+    taken unless the data tell them apart.
     """
     best: tuple[float, list[Node]] | None = None
+    total = float(np.sum((target - target.mean()) ** 2))
+
+    def hopeless(rss: float) -> bool:
+        return bic(0.99 * rss, total, len(target), 1) > (below if best is None else min(below, best[0]))
+
     powers = power_factor(inputs, target)
     for factors in [{}, powers] if powers else [{}]:
         factor = _factor_node(leaves, factors) if factors else None
@@ -590,57 +757,153 @@ def _best_equation(
         values = np.ones(len(target)) if factor is None else evaluate(factor)
         if values is None:
             continue
-        lists = itertools.chain(term_lists(rest), fraction_lists(rest, inputs[:, kept], values, target, seed))
+        # With a factor the equation also has an intercept, which the fractions' losses leave out.
+        loses = (lambda rss: False) if factors else hopeless
+        fractions = fraction_lists(rest, inputs[:, kept], values, target, seed, loses)
+        lists = itertools.chain(term_lists(rest, angles), fractions)
         for nodes in lists if rest else [[]]:
             if factor is not None:
                 nodes = [factor] + _build([lambda t=t, f=factor: _times(f, t) for t in nodes])
             pairs = [(node, column) for node in nodes if (column := evaluate(node)) is not None]
-            found = eliminate(np.column_stack([column for _, column in pairs]), target) if pairs else None
-            if found is not None and (best is None or found[0] < best[0]):
-                best = (found[0], [pairs[j][0] for j in found[1]])
-    if best is None:
-        return None
-    shorter = [_cancelled(node) for node in best[1]]
-    return best[0], [new if evaluate(new) is not None else old for new, old in zip(shorter, best[1])]
+            limit = below if best is None else min(below, best[0])
+            found = eliminate(np.column_stack([column for _, column in pairs]), target, below=limit) if pairs else None
+            if found is None or (best is not None and found[0] >= best[0]):
+                continue
+            chosen = [_shortest(pairs[j][0], evaluate) for j in found[1]]
+            cost = found[0] + _OPERATOR_COST * sum(node.n_operators for node in chosen)
+            if best is None or cost < best[0]:
+                best = (cost, chosen)
+    return best
 
 
-def _octiles(values: np.ndarray) -> np.ndarray:
-    """Eight equal parts of the values, 0 to 7; equal values share a part."""
-    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
-    twice_midrank = 2 * np.cumsum(counts) - counts
-    return (4 * twice_midrank // len(values))[inverse]
+def _centred_ranks(columns: np.ndarray) -> np.ndarray:
+    """Each column's ranks, spread evenly over -1 to 1; equal values share the middle of theirs."""
+    rows = np.ascontiguousarray(columns.T)
+    order = np.argsort(rows, axis=1, kind="stable")
+    ordered = np.take_along_axis(rows, order, axis=1)
+    n = rows.shape[1]
+    place = np.broadcast_to(np.arange(n), rows.shape)
+    starts = np.ones(rows.shape, dtype=bool)
+    starts[:, 1:] = ordered[:, 1:] != ordered[:, :-1]
+    middle = place.astype(float)
+    if not starts.all():
+        ends = np.ones(rows.shape, dtype=bool)
+        ends[:, :-1] = starts[:, 1:]
+        first = np.maximum.accumulate(np.where(starts, place, 0), axis=1)
+        last = np.minimum.accumulate(np.where(ends, place, n)[:, ::-1], axis=1)[:, ::-1]
+        middle = (first + last) / 2.0
+    ranks = np.empty(rows.shape)
+    np.put_along_axis(ranks, order, middle, axis=1)
+    return (2.0 * ranks.T + 1.0) / n - 1.0
 
 
-def leading_inputs(inputs: np.ndarray, target: np.ndarray) -> list[int]:
-    """The two to four of five to twelve inputs most associated with the target; empty when none stands out.
+def _smooth_terms(ranks: np.ndarray, degree: int) -> tuple[np.ndarray, np.ndarray]:
+    """Polynomials in each column and the product of each pair, and which columns each term reads.
 
-    The association is the chi-squared statistic of the table of the input's
-    octiles by the target's, standardised by its mean and variance under
-    independence. The choice is a heuristic of the search: it sees the search
-    rows only.
+    A column of ``k`` distinct values gets powers below ``k`` only, since
+    these fit it exactly.
     """
-    n_rows, n_inputs = inputs.shape
-    if not 5 <= n_inputs <= 12 or n_rows < 200:
+    n_inputs = ranks.shape[1]
+    levels = np.array([len(np.unique(column)) for column in ranks.T])
+    square = ranks**2
+    powers = [ranks, 1.5 * square - 0.5, ranks * (2.5 * square - 1.5), square * (4.375 * square - 3.75) + 0.375][:degree]
+    first, second = np.triu_indices(n_inputs, 1)
+    terms = np.column_stack([*powers, ranks[:, first] * ranks[:, second]])
+    single = np.tile(np.eye(n_inputs, dtype=bool), degree)
+    pair = np.zeros((n_inputs, len(first)), dtype=bool)
+    pair[first, np.arange(len(first))] = pair[second, np.arange(len(first))] = True
+    own = np.concatenate([levels > d for d in range(1, degree + 1)] + [np.ones(len(first), dtype=bool)])
+    return terms[:, own], np.column_stack([single, pair])[:, own]
+
+
+def _associated(ranks: np.ndarray, others: np.ndarray, limit: float = 3.5) -> bool:
+    """Whether the table of two sets of ranks, each in eight equal parts, is far from that of unrelated ones.
+
+    The chi-squared statistic, standardised by its mean and variance under
+    independence, is above the limit.
+    """
+    parts = [np.minimum((4.0 * (values + 1.0)).astype(int), 7) for values in (ranks, others)]
+    counts = np.bincount(8 * parts[0] + parts[1], minlength=64).reshape(8, 8)
+    expected = np.outer(counts.sum(axis=1), counts.sum(axis=0)) / len(ranks)
+    freedom = (np.count_nonzero(counts.sum(axis=1)) - 1) * (np.count_nonzero(counts.sum(axis=0)) - 1)
+    used = expected > 0
+    statistic = float(np.sum((counts[used] - expected[used]) ** 2 / expected[used]))
+    return freedom > 0 and statistic - freedom > limit * math.sqrt(2 * freedom)
+
+
+def relevant_inputs(inputs: np.ndarray, target: np.ndarray) -> list[int]:
+    """The inputs the target depends on, given the others, as far as a smooth fit can tell.
+
+    The target's ranks are fitted by polynomials in the inputs' ranks and the
+    products of pairs. The input whose terms all together help least is then
+    dropped, one after another, while the BIC falls. Judging an input given
+    the others drops one that merely follows another, which its own
+    association with the target would not. An input that acts in ways no such
+    fit follows, like a sine over several periods, is put back when it is
+    associated with what the fit leaves. Of more inputs than the rows can
+    carry, those most associated with the target are taken first.
+    The choice is a heuristic of the search: it sees the search rows only.
+    The most useful input comes first.
+    """
+    every = math.ceil(len(target) / _SCREEN_ROWS)
+    ranks, y = _centred_ranks(inputs[::every]), _centred_ranks(target[::every, None])[:, 0]
+    n_rows, n_inputs = ranks.shape
+    total = float(y @ y)
+    widest = max((p for p in range(1, _MOST_SCREENED + 1) if p * (p + 3) <= n_rows), default=0)
+    if total == 0 or widest < 2:
         return []
-    parts, scores = _octiles(target), np.zeros(n_inputs)
-    for j in range(n_inputs):
-        counts = np.bincount(8 * _octiles(inputs[:, j]) + parts, minlength=64).reshape(8, 8)
-        rows, columns = counts.sum(axis=1), counts.sum(axis=0)
-        freedom = (np.count_nonzero(rows) - 1) * (np.count_nonzero(columns) - 1)
-        if freedom:
-            expected = np.outer(rows, columns) / n_rows
-            used = expected > 0
-            statistic = np.sum((counts[used] - expected[used]) ** 2 / expected[used])
-            scores[j] = (statistic - freedom) / math.sqrt(2 * freedom)
-    if scores.max() <= 3.5:
-        return []
-    size = min(max(int(np.sum(scores > 3.5)), 2), 4)
-    return sorted(int(j) for j in np.argsort(-scores, kind="stable")[:size])
+    chosen = np.arange(n_inputs)
+    line = ranks - ranks.mean(axis=0)
+    if n_inputs > widest:
+        # The R^2 of a parabola in each input alone.
+        curve = line**2 - (line**2).mean(axis=0)
+        curve -= line * (np.sum(curve * line, axis=0) / np.maximum(np.sum(line**2, axis=0), 1e-300))
+        share = sum((y @ part) ** 2 / np.maximum(np.sum(part**2, axis=0), 1e-300) for part in (line, curve))
+        chosen = np.sort(np.argsort(-share, kind="stable")[:widest])
+    n = len(chosen)
+    terms, reads = _smooth_terms(ranks[:, chosen], 4 if n * (n + 7) <= n_rows else 2)
+    terms -= terms.mean(axis=0)
+    gram = terms.T @ terms
+    gram[np.diag_indices_from(gram)] += 1e-8 * np.diagonal(gram).max()
+    inverse = np.linalg.inv(gram)
+    moments = terms.T @ y
+    weights = inverse @ moments
+    rss = max(total - float(weights @ moments), _RSS_FLOOR * total)
+    live, order = np.ones(len(weights), dtype=bool), list(range(n))
+    kept, left = None, None
+    dropped: list[int] = []
+    while order:
+        trials = []
+        for k in order:
+            own = np.flatnonzero(reads[k] & live)
+            step = np.linalg.solve(inverse[np.ix_(own, own)], weights[own])
+            rise = max(float(weights[own] @ step), 0.0)
+            trials.append((n_rows * math.log1p(rise / rss) - len(own) * math.log(n_rows), k, own, step, rise))
+        change, k, own, step, rise = min(trials, key=lambda trial: trial[0])
+        if change > 0 and kept is None:
+            # These stay. Going on only ranks them.
+            kept, left = len(order), y - terms @ np.where(live, weights, 0.0)
+        # The fit without these terms, from the fit with them.
+        weights = weights - inverse[:, own] @ step
+        inverse = inverse - inverse[:, own] @ np.linalg.solve(inverse[np.ix_(own, own)], inverse[own, :])
+        live[own] = False
+        rss += rise
+        order.remove(k)
+        dropped.append(k)
+    ranked = dropped[::-1]
+    useful, others = ranked[: kept or 0], ranked[kept or 0 :]
+    left = y if left is None else left
+    if float(left @ left) > 1e-6 * total:
+        left = _centred_ranks(left[:, None])[:, 0]
+        columns = line[:, chosen] / np.maximum(np.linalg.norm(line[:, chosen], axis=0), 1e-300)
+        copies = (np.abs(columns.T @ columns[:, useful]) > 0.999).any(axis=1)
+        useful += [k for k in others if not copies[k] and _associated(ranks[:, chosen[k]], left)]
+    return [int(chosen[k]) for k in useful]
 
 
 def _full_rank(columns: Sequence[np.ndarray | None]) -> bool:
     """Whether the columns and an intercept determine every coefficient."""
-    if any(column is None for column in columns):
+    if not columns or any(column is None for column in columns):
         return False
     matrix = np.column_stack(columns)
     peak = np.abs(matrix).max(axis=0)
@@ -655,28 +918,59 @@ def _full_rank(columns: Sequence[np.ndarray | None]) -> bool:
     return bool(singular[-1] > 1e-10 * singular[0])
 
 
+def _reads_too_few(columns: Sequence[np.ndarray], others: np.ndarray, target: np.ndarray) -> bool:
+    """Whether what the equation of these terms leaves is still associated with one of the other inputs."""
+    if others.shape[1] > _MOST_SCREENED:
+        return False
+    design = np.column_stack([np.ones(len(target)), *(column / np.abs(column).max() for column in columns)])
+    left = target - design @ np.linalg.lstsq(design, target, rcond=None)[0]
+    if float(left @ left) <= _RSS_FLOOR * float(np.sum((target - target.mean()) ** 2)):
+        return False
+    ranks, left = _centred_ranks(others), _centred_ranks(left[:, None])[:, 0]
+    return any(_associated(ranks[:, k], left, _IN_DOUBT) for k in range(ranks.shape[1]))
+
+
 def whole_equation(
-    leaves: Sequence[Node], evaluate: Evaluate, inputs: np.ndarray, target: np.ndarray, seed: int | None
+    leaves: Sequence[Node],
+    evaluate: Evaluate,
+    inputs: np.ndarray,
+    target: np.ndarray,
+    seed: int | None,
+    angles: Collection[str] = (),
 ) -> list[Node]:
     """The terms of the best equation over all the lists; empty if none can be fitted.
 
     ``inputs`` holds the columns ``leaves`` stand for, on the rows
-    ``evaluate`` reads. The lists shorten as inputs are added, so with five
-    to twelve the leading few are also tried on their own. Their equation
-    wins when it fits better by an extended BIC that counts the ways to pick
-    them.
+    ``evaluate`` reads, and ``angles`` the columns known to be angles, if
+    any are. The lists shorten as inputs are added, so when only some of the
+    inputs look relevant these are tried on their own first. If what their
+    equation leaves is still associated with an input left out, all inputs
+    are tried as well, and the few win when they fit better by an extended
+    BIC that counts the ways to pick them.
     """
     if not 1 <= len(leaves) <= inputs.shape[1]:
         return []
-    best = _best_equation(leaves, evaluate, inputs, target, seed)
-    few = leading_inputs(inputs, target)
-    if few:
+    n_inputs = len(leaves)
+    relevant = relevant_inputs(inputs, target) if n_inputs > 1 else []
+    sets = [sorted(relevant)] if 0 < len(relevant) < n_inputs else []
+    sets += [sorted(relevant[:size]) for size in _STRONGEST if len(relevant) > size]
+    best: tuple[float, list[Node]] | None = None
+    for few in sets:
+        ways = 2.0 * math.log(math.comb(n_inputs, len(few)))
+        limit = math.inf if best is None else best[0] - ways
         try:
-            trial = _best_equation([leaves[j] for j in few], evaluate, inputs[:, few], target, seed)
+            trial = _best_equation([leaves[j] for j in few], evaluate, inputs[:, few], target, seed, angles, limit)
         except (FloatingPointError, np.linalg.LinAlgError):
-            trial = None
-        if trial is not None:
-            cost = trial[0] + 2.0 * math.log(math.comb(len(leaves), len(few)))
-            if (best is None or cost < best[0]) and _full_rank([evaluate(node) for node in trial[1]]):
-                best = trial
+            continue
+        if trial is None or not _full_rank([evaluate(node) for node in trial[1]]):
+            continue
+        if best is None or trial[0] + ways < best[0]:
+            best = (trial[0] + ways, trial[1])
+    if best is None or len(relevant) == n_inputs or _reads_too_few(
+        [evaluate(node) for node in best[1]], np.delete(inputs, relevant, axis=1), target
+    ):
+        limit = math.inf if best is None else best[0]
+        full = _best_equation(leaves, evaluate, inputs, target, seed, angles, limit)
+        if full is not None and (best is None or full[0] <= best[0]):
+            best = full
     return best[1] if best is not None else []

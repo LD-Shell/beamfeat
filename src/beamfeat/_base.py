@@ -1237,7 +1237,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         try:
             with np.errstate(over="raise", divide="raise", invalid="raise"):
                 nodes = whole_equation(
-                    evaluator.leaf_nodes(), evaluate, inputs[:, varying], _in_range(y[sample]), self.random_state
+                    evaluator.leaf_nodes(), evaluate, inputs[:, varying], _in_range(y[sample]), self.random_state,
+                    self._angle_names(feature_names),
                 )
         except (FloatingPointError, np.linalg.LinAlgError) as error:
             report(self.verbose, 1, f"whole equation: skipped, the numbers are too large or too small ({error})")

@@ -664,11 +664,15 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             ``input_test="equation"`` every column it reads must have its
             null rejected too, unless that leaves no certified term at all:
             the input test is then not applied, which a warning and
-            :meth:`fit_report` say. The lists cover up to seven inputs, not
-            counting those in the power; with five to twelve inputs and at
-            least 200 search rows the two to four most associated with the
-            target are also tried on their own. This step is skipped with
-            fewer than 50 selection rows. They have operators and depth of
+            :meth:`fit_report` say. The inputs a smooth fit of the search
+            rows finds relevant, given the others, are tried first, so
+            unrelated columns do not hide a law, and all inputs only if
+            these leave something unexplained. The lists cover up to seven
+            of them, not counting those in the power, and are longer for
+            four and for three, so of more the most useful few are also
+            tried on their own. Where ``angle_columns`` names the angles,
+            sin and cos are taken of those only. This step is skipped with
+            fewer than 50 selection rows. The lists have operators and depth of
             their own, but keep to ``max_inputs``, ``include_originals``,
             ``max_search_rows`` and, for a fitted constant in a
             denominator, ``"inv_shift"`` in ``fitted_ops``. Second, the

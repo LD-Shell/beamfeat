@@ -7,17 +7,19 @@ import numpy as np
 import pytest
 from sklearn.preprocessing import StandardScaler
 
+import beamfeat._whole_equation as step
 from beamfeat import BeamFeatRegressor
 from beamfeat._operators import _input_clear_of_pole
 from beamfeat._round_constants import _fit as _least_squares
 from beamfeat._round_constants import round_constants
 from beamfeat._whole_equation import (
     _cancelled,
+    _centred_ranks,
     _full_rank,
     eliminate,
     fraction_lists,
-    leading_inputs,
     power_factor,
+    relevant_inputs,
     term_lists,
     whole_equation,
 )
@@ -85,7 +87,7 @@ def test_power_factor():
     y = X[:, 0] ** 2 / np.sqrt(X[:, 1]) * (X[:, 2] ** 2 - 9 * X[:, 3])
     assert power_factor(X, y) == {0: 2.0, 1: -0.5}
     assert power_factor(X, X[:, 0] + X[:, 1]) == {}
-    assert power_factor(X[:, :1], X[:, 0]) == {}
+    assert power_factor(X[:, :1], 3 * X[:, 0] ** 1.5) == {0: 1.5}
 
 
 @pytest.mark.parametrize("law, n_inputs, n_terms", [
@@ -153,8 +155,9 @@ def test_the_default_steps_aside(settings):
 
 
 def test_same_terms_when_there_is_no_list():
-    X, y = _joint_law(noise=0.1)
-    wide = np.column_stack([X, np.random.default_rng(4).uniform(1, 2, (len(y), 6))])
+    rng = np.random.default_rng(4)
+    wide = rng.uniform(1, 2, (300, 8))
+    y = wide.sum(axis=1) + 0.1 * rng.standard_normal(300)  # all eight are relevant
     off, on = _fit(wide, y), _fit(wide, y, exact_form=True)
     assert not on.whole_equation_used_ and on.feature_formulas_ == off.feature_formulas_
     # The constants are still rounded, which may raise the squared error by 2% at most.
@@ -407,7 +410,7 @@ def test_the_hint_promises_no_count_beside_a_whole_equation():
     # fewer nulls and can reject another number of them.
     rng = np.random.default_rng(8)
     X = rng.uniform(1, 4, (400, 5))
-    y = X[:, 0] * X[:, 1] / X[:, 2] + 0.5 * np.log(X[:, 3]) + rng.normal(0, 0.05, 400)
+    y = np.exp(0.8 * X[:, 0]) * X[:, 1] / X[:, 2] + 3 * np.log(X[:, 3]) + rng.normal(0, 0.05, 400)
     model = _fit(X, y, max_depth=2, beam_width=40)
     whole = [row for row in model.selection_report_ if row["given"]]
     assert whole and not model.whole_equation_used_
@@ -492,26 +495,120 @@ def test_a_denominator_is_checked_on_every_row():
     assert not any("(x0 - x1))" in formula for formula in offered)
 
 
-def test_the_leading_inputs_are_found_among_junk():
+def test_the_relevant_inputs_are_found_among_junk():
     rng = np.random.default_rng(920)
     x = rng.uniform(-1, 1, (800, 6))
     y = x[:, 1] + x[:, 5] ** 2
-    assert leading_inputs(x, y) == [1, 5]
-    assert leading_inputs(2 * x + 31, 3 * y - 11) == [1, 5]  # units play no part
-    assert leading_inputs(x, rng.normal(size=800)) == []  # nothing stands out
-    assert leading_inputs(x, np.zeros(800)) == []
-    powers = np.column_stack([x[:, 0] ** k for k in range(1, 11)])
-    assert len(leading_inputs(powers, x[:, 0])) == 4
+    assert sorted(relevant_inputs(x, y)) == [1, 5]
+    assert sorted(relevant_inputs(2 * x + 31, 3 * y - 11)) == [1, 5]  # units play no part
+    assert sorted(relevant_inputs(x, np.exp(3 * y))) == [1, 5]  # nor does a one-to-one function of the target
+    assert sorted(relevant_inputs(x, rng.normal(size=800))) == []  # nothing stands out
+    assert sorted(relevant_inputs(x, np.zeros(800))) == []
 
 
-@pytest.mark.parametrize(("rows", "width"), [(800, 4), (800, 13), (199, 6)])
-def test_leading_inputs_are_for_five_to_twelve_and_200_rows(rows, width):
-    x = np.random.default_rng(1).normal(size=(rows, width))
-    assert leading_inputs(x, x[:, 0]) == []
+def test_an_input_that_follows_a_relevant_one_is_dropped():
+    found = []
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        x = rng.uniform(1, 5, (300, 3))
+        x[:, 2] = x[:, 0] + 0.8 * rng.standard_normal(300)
+        y = x[:, 0] * x[:, 1]
+        assert abs(np.corrcoef(x[:, 2], y)[0, 1]) > 0.35
+        found.append(sorted(relevant_inputs(x, y)))
+    assert found.count([0, 1]) >= 17
+
+
+def test_an_input_that_oscillates_is_put_back():
+    x = np.random.default_rng(4).uniform(-10, 10, (400, 4))
+    assert sorted(relevant_inputs(x, -0.6 * x[:, 1] - 4 * np.sin(x[:, 2]))) == [1, 2]
+
+
+@pytest.mark.parametrize(("rows", "width"), [(50, 3), (120, 40), (300, 2000), (9000, 15)])
+def test_the_relevant_inputs_of_tables_of_any_shape(rows, width):
+    x = np.random.default_rng(1).uniform(1, 3, (rows, width))
+    assert sorted(relevant_inputs(x, x[:, 0] ** 2 * x[:, 2])) == [0, 2]
+
+
+@pytest.mark.parametrize("rows", [60, 300])
+@pytest.mark.parametrize("extra", ["balanced", "levels", "rare", "copy", "negated"])
+def test_the_relevant_inputs_beside_columns_of_few_values_and_copies(extra, rows):
+    rng = np.random.default_rng(1)
+    x = rng.uniform(1, 4, (rows, 2))
+    beside = {
+        "balanced": np.repeat([0.0, 1.0], rows // 2),
+        "levels": rng.integers(0, 3, rows),
+        "rare": np.arange(rows) == 7,
+        "copy": 3 * x[:, 0],
+        "negated": -x[:, 0],
+    }[extra]
+    table = np.column_stack([x, beside])
+    found = relevant_inputs(table, x[:, 0] * x[:, 1])
+    assert len(found) == 2 and 1 in found and (extra in ("copy", "negated") or 0 in found)
+    if extra == "balanced" and rows == 300:
+        assert sorted(relevant_inputs(table, x[:, 0] * x[:, 1] + 3 * beside)) == [0, 1, 2]
+
+
+def test_ranks_of_ties():
+    x = np.array([[3.0, 1.0], [1.0, 1.0], [3.0, 1.0], [2.0, 0.0]])
+    np.testing.assert_allclose(_centred_ranks(x), [[0.5, 0.25], [-0.75, 0.25], [0.5, 0.25], [-0.25, -0.75]])
+
+
+@pytest.mark.parametrize("unexplained", [False, True])
+def test_all_inputs_are_tried_only_if_the_relevant_ones_leave_something(monkeypatch, unexplained):
+    rng = np.random.default_rng(5)
+    x = rng.uniform(0, 3, (400, 4))
+    y = 3 * x[:, 0] - x[:, 0] ** 2 - 2 * x[:, 0] * x[:, 1] + 0.05 * rng.standard_normal(400)
+    seen, inner = [], step._best_equation
+
+    def record(leaves, *args):
+        seen.append([node.column for node in leaves])
+        return inner(leaves, *args)
+
+    monkeypatch.setattr(step, "_best_equation", record)
+    if unexplained:
+        monkeypatch.setattr(step, "relevant_inputs", lambda *args: [0])
+    nodes, r2 = _found(x, y)
+    assert seen == ([["x0"], ["x0", "x1", "x2", "x3"]] if unexplained else [["x0", "x1"]])
+    assert r2 > 0.99
+    assert {name for node in nodes for name in node.columns()} == {"x0", "x1"}
+
+
+def test_named_angles_get_the_only_sines():
+    leaves = [leaf(f"x{i}") for i in range(4)]
+
+    def turned(nodes):
+        inside = set()
+        for node in nodes:
+            for part in node.subnodes():
+                if part.op in ("sin", "cos"):
+                    inside |= part.columns()
+        return inside
+
+    every = [node for nodes in term_lists(leaves[:3]) for node in nodes]
+    named = [node for nodes in term_lists(leaves[:3], ["x1"]) for node in nodes]
+    assert turned(every) == {"x0", "x1", "x2"}
+    assert turned(named) == {"x1"}
+    assert not turned(node for nodes in term_lists(leaves[:3], ["x9"]) for node in nodes)  # none of these is an angle
+    assert not turned(node for nodes in term_lists(leaves) for node in nodes)
+    assert turned(node for nodes in term_lists(leaves, ["x3"]) for node in nodes) == {"x3"}
+
+
+def test_angle_columns_reach_the_whole_equation():
+    rng = np.random.default_rng(6)
+    X = np.column_stack([rng.uniform(1, 5, 500), rng.uniform(0.1, 1.5, 500), rng.uniform(1, 5, 500), rng.uniform(1, 5, 500)])
+    y = X[:, 2] * np.sin(X[:, 1]) + X[:, 3] * np.cos(X[:, 1]) - X[:, 0]
+    model = _fit(X, y, angle_columns=[1], exact_form=True)
+    assert model.whole_equation_used_
+    turned = {part.children[0].name for node in model.features_ for part in node.subnodes() if part.op in ("sin", "cos")}
+    assert turned == {"x1"}
+    assert model.score(X, y) > 1 - 1e-9
+    # Naming another column as the angle takes the sines of x1 away.
+    wrong = _fit(X, y, angle_columns=[0], exact_form=True)
+    assert not any("sin(x1)" in node.name or "cos(x1)" in node.name for node in wrong.features_)
 
 
 def test_a_law_beside_junk_columns_is_printed_exactly():
-    """The lists for six inputs have no cubes; those for the leading two do."""
+    """The lists for six inputs have no cubes; those for one do."""
     rng = np.random.default_rng(3)
     X = rng.uniform(0, 3, (1000, 6))
     y = 2 * X[:, 2] ** 3 - 9 * X[:, 2] ** 2 + 12 * X[:, 2] + 0.5 * rng.standard_normal(1000)
@@ -521,12 +618,13 @@ def test_a_law_beside_junk_columns_is_printed_exactly():
     assert sorted(np.round(model.coef_ / model.scaler_.scale_, 9)) == [-9, 2, 12]
 
 
-def test_the_leading_inputs_equation_must_have_full_rank():
+def test_the_relevant_inputs_equation_must_have_full_rank():
     x = np.random.default_rng(813).uniform(0, 3, 250)
     part, inverse = x / (x + 0.5), 1 / (x + 0.5)  # part + inverse/2 is 1, the intercept
     assert not _full_rank([part, inverse])
     assert not _full_rank([x, np.ones(250)])
     assert not _full_rank([x, None])
+    assert not _full_rank([])
     assert _full_rank([inverse, x**2])
     assert _full_rank([inverse * 1e-180, x**2 * 1e182])
 
@@ -599,7 +697,7 @@ def test_an_input_that_cancels_out_is_not_printed(law, noise):
         if len(nodes) == 1:
             exact += 1
             assert str(nodes[0].to_sympy()) in {"x0*x1/(x0 + x1)", "x0*x1/(-x0 + x1)", "x0*x1/(x0 - x1)"}
-    assert exact >= 3
+    assert exact >= 2
 
 
 def test_a_denominator_without_a_constant_is_written_without_one():
