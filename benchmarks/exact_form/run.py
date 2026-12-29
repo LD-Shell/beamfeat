@@ -108,14 +108,15 @@ def rounded(expression):
 
 
 def exact(law, model, columns, rows):
-    """SRBench's symbolic rule. Models numerically far from the law skip the slow check."""
+    """SRBench's symbolic rule. Models that do not follow the law on ``rows`` skip the slow check.
+
+    The rule rounds constants again after subtracting or dividing by the law, so an offset that is small
+    beside the law's factor vanishes. The shortcut therefore asks only for a squared correlation above 0.99.
+    """
     symbols = [sp.Symbol(c) for c in columns]
     names = {str(s): s for s in symbols}
     model = sp.sympify(model, locals=names) if isinstance(model, str) else model
     true = sp.sympify(LAWS[law], locals=names)
-    # SRBench also rounds the law's own fractions, so 10/3 may be matched as 3.333.
-    decimals = {r: sp.Float(round(float(r), 3)) for r in true.atoms(sp.Rational)
-                if not r.is_Integer and abs(r) != sp.Rational(1, 2)}
     points, near = rows[:400].T, False
 
     def values(expression):
@@ -123,18 +124,13 @@ def exact(law, model, columns, rows):
             got = sp.lambdify(symbols, expression, "numpy")(*points)
         return np.broadcast_to(np.asarray(got, float), (points.shape[1],))
 
-    for form in (rounded(model), rounded(sp.expand(model))):
-        for target in (true, true.xreplace(decimals)):
-            try:
-                p, t = values(form), values(target)
-            except Exception:  # noqa: BLE001
-                continue
-            if not np.isfinite(p).all() or np.std(p) == 0:
-                continue
-            keep = np.abs(t) > 1e-9 * np.abs(t).max()
-            ratio = p[keep] / t[keep]
-            near |= bool(np.std(p - t) < 1e-7 * np.std(t))
-            near |= bool(np.std(ratio) < 1e-7 * abs(np.mean(ratio)) and abs(np.mean(ratio)) > 1e-12)
+    for form in (model, rounded(model)):
+        try:
+            p, t = values(form), values(true)
+        except Exception:  # noqa: BLE001
+            continue
+        if np.isfinite(p).all() and np.ptp(p) > 0:
+            near |= bool(np.corrcoef(p, t)[0, 1] ** 2 > 0.99)
     if not near:
         return False
     text = re.sub(r"\bpi\b", "3.1415926535", str(model))
@@ -182,7 +178,8 @@ def one_junk(law, seed, noise):
             found = exact(law, sr.rename_symbols(model.sympy_equation(simplify=False), columns + names[real:]),
                           columns, q[:, :real])
         yield {"law": law, "seed": seed, "noise": noise, "setting": name, "r2": r2, "cpu": cpu,
-               "junk": not clean, "found": len(used & truth) / len(truth), "exact": found, "inputs": len(used)}
+               "junk": not clean, "found": len(used & truth) / len(truth), "exact": found, "inputs": len(used),
+               "model": str(model.sympy_equation(simplify=False)) if clean else ""}
 
 
 def one_real(dataset, seed):

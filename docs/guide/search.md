@@ -364,8 +364,8 @@ for slots in (0, 10):
 ```
 
 ```text
-y = 1.546*(x2 * sign(x0 - 0.7)) + (x1 + sign(x0 - 0.7)) - 1.167*(sign(x0 - 0.7) - log(x2)) + 0.3333   [3 of 54 certified terms; parsimony=None prints the search's 50]
-y = 1.5*(x2 * sign(x0 - 0.7)) + 0.5*(x1 + x2) + 0.5*x1   [3 of 56 certified terms; parsimony=None prints the search's 52]
+y = 1.546*(x2 * sign(x0 - 0.7)) + (x1 + sign(x0 - 0.7)) - 1.167*(sign(x0 - 0.7) - log(x2)) + 0.3333   [3 of 56 certified terms; parsimony=None prints the search's 50]
+y = 1.5*(x2 * sign(x0 - 0.7)) + 0.5*(x1 + x2) + 0.5*x1   [3 of 58 certified terms; parsimony=None prints the search's 52]
 ```
 
 The same equations, typeset from `latex(note=False)`:
@@ -422,9 +422,10 @@ shift. For a known angle in radians, use `angle_columns` below.
 
 ## Angles
 
-The search builds no `sin` or `cos` by default. On tables of up to three
-inputs the [whole equations](../settings.md#exact-formulas-exact_form) try the
-sine and cosine of an input; beyond that, name the angles. `angle_columns`
+The search builds no `sin` or `cos` by default. The
+[whole equations](../settings.md#exact-formulas-exact_form) try the sine and
+cosine of an input on tables of up to three inputs, and of the leading two or
+three on tables of five to twelve; otherwise, name the angles. `angle_columns`
 names the input columns that are angles, in radians, by position or by name;
 the search then tries `sin` and `cos` of those columns, and of nothing else:
 
@@ -433,28 +434,25 @@ import numpy as np
 from beamfeat import BeamFeatRegressor
 
 rng = np.random.default_rng(0)
-X = rng.uniform(1, 5, (500, 8))
+X = rng.uniform(1, 5, (500, 14))
 y = X[:, 0] * np.cos(X[:, 1]) + rng.normal(0, 0.01, 500)
 for angles in (None, [1]):
     print(BeamFeatRegressor(random_state=0, angle_columns=angles).fit(X, y).equation())
 ```
 
 ```text
-y = - 2.313*(x0 * x1) + 0.3697*(x0 * (x1)^2) + 2.667*x0   [3 of 53 certified terms]
-y = (cos(x1) * x0)   [1 of 53 certified terms; parsimony=None prints the search's 50]
+y = 3.309*((x0 / x1) - log(x0)) - 24.04*(exp(-0.35*x1) * x1) - 8.443*1/(x1) - 6.681*(1/(x1))^3 + 1.051*((x0 / x1) - x0) - 1.559*((x0 / x1) + (x1 / x0)) + 2.187*((x1)^(-3) / (x0 + x8)) + 0.05959*((x10 / x1) + (x8 / x0)) + 0.08142*((x8 / x1) * (x1)^(-3)) + 30.86   [9 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 8, selection-row R^2 0.946 against 0.947]
+y = (cos(x1) * x0)   [1 of 50 certified terms; parsimony=None prints all 50]
 ```
 
-The same equations, typeset from `latex(note=False)`:
-
-$$
-y = - 2.313 x_{0} x_{1} + 0.3697 x_{0} x_{1}^{2} + 2.667 x_{0}
-$$
+The second equation, typeset from `latex(note=False)`:
 
 $$
 y = x_{0} \cos{\left(x_{1} \right)}
 $$
 
-Without the name, a quadratic in `x1` stands in for the cosine. A phase needs no
+Without the name, nine terms in `x0`, `x1` and two unrelated columns stand
+in for the cosine. A phase needs no
 constant of its own: `cos(x + c)` is `cos(c)*cos(x) - sin(c)*sin(x)`, so the
 linear model's coefficients on `cos(x)` and `sin(x)` carry it.
 

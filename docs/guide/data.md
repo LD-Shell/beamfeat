@@ -96,8 +96,8 @@ unrelated series that both drift slowly often correlate strongly by chance.
 The tests then reject true nulls more often than their level allows, so the
 FDR guarantee does not apply to such a record
 ([assumptions](../guarantees.md)). For the same reason a random split, and
-`stability_report`, score the model on rows next to ones it was fitted on,
-which flatters it.
+`stability_report` by default, score the model on rows next to ones it was
+fitted on, which flatters it.
 
 On such data, sort the rows by time, hold out the latest ones and score the
 model on them:
@@ -109,6 +109,9 @@ X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.25, shuffle=False
 )
 ```
+
+`stability_report(model, X, y, cv=TimeSeriesSplit(5))`, with scikit-learn's
+splitter, does this at five points of the record.
 
 Read the formulas as candidates, to keep only if they still predict the
 held-out rows. [Build your script](../build-your-script.md) writes this when
@@ -479,3 +482,7 @@ of one width does not flag. On the held-out rows of 29 datasets, 118,660
 rows in all, the warning flags 13 rows, where one width for every feature
 flagged 6; none of them is on the 18 synthetic datasets
 ([`benchmarks/extrapolation_warning/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/extrapolation_warning)).
+
+The warning looks at one feature at a time. An input that stays in its range
+while it stops following the others, such as a sensor that fails, passes it
+unnoticed, so keep comparing predictions with outcomes.

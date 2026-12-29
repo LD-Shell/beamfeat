@@ -34,6 +34,12 @@ building and evaluating expressions directly.
     options:
       filters: public
 
+## The report of a fit
+
+::: beamfeat.report
+    options:
+      filters: public
+
 ## Warnings and errors
 
 ::: beamfeat.NoDiscoveriesWarning

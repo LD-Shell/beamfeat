@@ -1224,13 +1224,6 @@ def _equation_input_test(
     coefficients = np.linalg.pinv(design) @ fit_target
     intercept, slopes = coefficients[0], coefficients[1:]
 
-    def loss(values: np.ndarray) -> np.ndarray:
-        return np.mean((target - intercept - values @ slopes) ** 2, axis=-1)
-
-    observed = float(loss(terms))
-    # Squared error has the units of the squared response. Keep the tie
-    # margin in those same units, including for an exact fit.
-    tie_margin = 1e-12 * max(observed, target_var)
     columns = sorted(set().union(*(node.columns() for node in nodes)))
     n_tests = len(columns) if n_tests is None else n_tests
     scale = float(np.sum(1.0 / np.arange(1, n_tests + 1))) if correction == "by" else 1.0
@@ -1239,22 +1232,31 @@ def _equation_input_test(
     p_values = np.empty(len(columns))
     for position, column in enumerate(columns):
         users = [t for t, node in enumerate(nodes) if column in node.columns()]
+        # Only the terms that read the column change from draw to draw. The
+        # observed loss is summed in the same order as the draws', so a draw
+        # that leaves every row as it was ties with it exactly.
+        others = [t for t in range(n_terms) if t not in users]
+        remainder = target - intercept - terms[:, others] @ slopes[others]
+        residual = remainder.copy()
+        for t in users:
+            residual -= slopes[t] * terms[:, t]
+        observed = float(np.mean(residual**2))
+        # Squared error has the units of the squared response. Keep the tie
+        # margin in those same units, including for an exact fit.
+        tie_margin = 1e-12 * max(observed, target_var)
         exceedances, drawn, stopped = 0, 0, False
         while drawn < budget and not stopped:
             block = min(_EQUATION_TEST_BLOCK, budget - drawn)
             orders = np.argsort(rng.random((block, n_rows)), axis=1)
             stacked = dict(data)
             stacked[column] = np.asarray(data[column])[orders]
-            permuted = np.broadcast_to(terms, (block, n_rows, n_terms)).copy()
+            residual = np.broadcast_to(remainder, (block, n_rows)).copy()
             with np.errstate(all="ignore"):
                 for t in users:
-                    permuted[:, :, t] = np.broadcast_to(
-                        _evaluate_stacked(nodes[t], stacked), (block, n_rows)
-                    )
-            finite = np.all(np.isfinite(permuted), axis=(1, 2))
-            as_good = ~finite
-            if finite.any():
-                as_good[finite] = loss(permuted[finite]) <= observed + tie_margin
+                    residual -= slopes[t] * _evaluate_stacked(nodes[t], stacked)
+                losses = np.mean(residual**2, axis=1)
+            finite = np.all(np.isfinite(residual), axis=1)
+            as_good = ~finite | (losses <= observed + tie_margin)
             running = exceedances + np.cumsum(as_good)
             reached = np.flatnonzero(running >= _STOP_EXCEEDANCES)
             if reached.size:

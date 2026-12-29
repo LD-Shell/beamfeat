@@ -54,7 +54,7 @@ These options work with the default search or with size costs.
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
 | every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2.5 to 7 times the fit time, and some accuracy on real data |
-| every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 2 times the fit time, and a little accuracy on some real data |
+| every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 1.7 times the fit time, 5 to 9 times on tables of thousands of rows, and a little accuracy on some real data |
 
 The stopping rules and column tests also work on `BeamFeatClassifier`
 and `BeamFeatTransformer`, except for `input_test="equation"`.
@@ -80,8 +80,8 @@ for options in ({}, {"parsimony_alpha": 0.05}, {"input_test": True}):
 ```
 
 ```text
-y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
-y = (x0 * x1)   [1 of 50 certified terms; parsimony=None prints all 50]
+y = 1.052*(x0 * x1) - 0.4088*((x0 * x1) / (x0 + x6)) - 0.1452*((x3 / x0) - x1) + 0.1295*((x5 / x0) - x1) + 0.04642   [4 of 51 certified terms; parsimony=None prints the search's 50; parsimony_alpha=0.05 prints 1, selection-row R^2 0.935 against 0.939]
+y = (x0 * x1)   [1 of 51 certified terms; parsimony=None prints the search's 50]
 y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints all 8; input_test dropped 42]
 ```
 
@@ -161,10 +161,10 @@ column that helps only together with the other terms is kept. It needs
 
 - **Use it** as `input_test=True` above, on regression data with more than
   a few hundred rows.
-- **Cost:** about twice the fit time; on small data it can lower the score.
+- **Cost:** about 1.7 times the fit time; on small data it can lower the score.
   On 138 PMLB regression datasets it lowered held-out R² by more than 0.02
-  on 20, mostly ones with under 200 training rows, and on 10,000 rows a fit
-  took up to 24 times as long.
+  on 20, mostly ones with under 200 training rows. On two tables of about
+  14,000 training rows a fit took 5 and 9 times as long.
 - [`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
   and [`benchmarks/equation_default/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_default)
   have the tables.
@@ -215,22 +215,29 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
   1,000 rows each, exact formulas rose from 8.9% to 18.5% without noise and
   from 0.3% to 6.5% at 10% noise. On the 130 ground-truth problems of SRBench
   2021, with which the lists were chosen, they rose from 43.3% to 60.5% and
-  from 20.3% to 50.4%. On 43 real tables from PMLB with at most seven inputs,
-  mean held-out R² over 20 splits rose by more than 0.005 on 5 and fell by as
-  much on none.
-- **Cost:** a median of 1.4 times the fit time on the 243 laws, and none on
-  tables with more than seven inputs. The test of a whole equation's terms is
-  approximate where the screen's is exact:
+  from 20.3% to 50.4%. On 43 PMLB tables with at most seven inputs, 16 of
+  them Friedman simulations, mean held-out R² over 20 splits rose by more than
+  0.005 on 8, 3 of them simulations, and fell by as much on none.
+- **Cost:** a median of 1.4 times the fit time on the 243 laws. On PMLB tables
+  of five to twelve inputs it was 1.35 times above 5,000 rows, at most 1.6,
+  and next to none below; with more than twelve inputs there is none. The
+  test of a whole equation's terms is approximate where the screen's is exact:
   [Whole equations](guarantees.md#whole-equations-exact_form).
 - **Turn it off** with `exact_form=False` to print the least-squares constants
   as fitted, to use the search's formulas only, or to keep the finite-sample
   guarantee for the whole screened set.
 - **With columns that may be irrelevant,** add `input_test="equation"`,
   which then tests the columns of both equations. On the SRBench laws with
-  three junk columns added and 10% noise, 1.0% of the equations read a junk
-  column, against 33.8% with neither option, and 39.0% were exact, against
-  10.8%. On small real tables the input test costs accuracy: on the 43 above,
-  held-out R² fell by more than 0.005 on 13, once by 0.89, and rose on 9.
+  three junk columns added and 10% noise, 0.8% of the equations read a junk
+  column, against 33.8% with neither option, and 41.3% were exact, against
+  10.8%. On small tables the input test costs accuracy: on the 43 above,
+  held-out R² fell by more than 0.005 on 13, once by 0.89, and rose on 12.
+- **To look for a short law in very noisy data,** use
+  `BeamFeatRegressor(input_test="equation", parsimony_alpha=0.05)`. On the
+  same laws at 100% noise, 5.4% of the equations read a junk column, against
+  95.4% with neither option and `exact_form=False`, and 3.6% were exact,
+  against none. It is a setting for finding a law, not for prediction: on the
+  43 tables held-out R² fell by more than 0.005 on 19 and rose on 12.
 - `whole_equation_used_` says whether the whole equation was the one kept:
   every one of its terms must have its null rejected, and it must be the
   better equation by BIC.

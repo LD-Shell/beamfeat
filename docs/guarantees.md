@@ -237,7 +237,7 @@ laws, each with three junk columns added, the share of equations of the
 search's terms (`exact_form=False`) that read a junk column was 22.1%, 33.8% and 95.4% at 1%, 10% and
 100% noise, since a term such as `x0*junk` is associated with the target
 through `x0`. With whole equations and `input_test="equation"`
-it was 0.8%, 1.0% and 13.8% (`benchmarks/exact_form/`).
+it was 0.8%, 0.8% and 13.6% (`benchmarks/exact_form/`).
 
 Measured on 20 seeds of `y = x0*x1` among 10 junk columns, `input_test=True`
 cut the printed equations with a junk column from 14 to 1, with held-out R²

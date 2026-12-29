@@ -33,9 +33,9 @@ measures `exact_form`, which is on by default for regression, against
 
 The study of the 243 laws fixed its conditions before any fit. Of its 3,639
 splits, 3 lost an exact formula and 285 gained one, and the median fit took
-1.36 times as long. On 43 real tables from PMLB with at most seven inputs, mean
-held-out R² rose by more than 0.005 on 5 and fell by as much on none. On 78
-PMLB tables with more inputs nothing changed.
+1.43 times as long. Mean held-out R² rose by more than 0.005 on 8 of 43 PMLB
+tables with at most seven inputs and on 6 of 78 with more, and fell by as much
+on none; of those that rose, 3 and 6 are simulated data.
 
 ## When to change the defaults
 
@@ -52,7 +52,7 @@ See [Choosing a setting](settings.md) for examples and trade-offs.
 | `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
 | `node_penalty=0.0001, beam_penalty=0.002` | fewer equation nodes, without another data split | median nodes 69 → 46.5 on six laws, mean R² 0.00081 lower; held-out score more than 0.005 lower on 5 of 11 real datasets |
 | `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
-| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 28.5% → 1.0% at 10% noise; held-out R² more than 0.005 lower on 13 of 43 small real tables, higher on 4 |
+| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 27.2% → 0.8% at 10% noise; held-out R² more than 0.005 lower on 13 of 43 small PMLB tables, higher on 4 |
 | `exact_form=False` | the finite-sample guarantee for every term, or least-squares constants | as the table above |
 | `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
@@ -219,7 +219,7 @@ under which assumptions.
   ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
   level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
   above 0.999, two to six published methods are ahead. With `exact_form` on,
-  the four rates are 60.5%, 57.6%, 54.1% and 50.4%; its term lists were chosen
+  the four rates are 60.5%, 57.8%, 55.0% and 50.4%; its term lists were chosen
   with these laws in view, so they are not a fair comparison with the published
   methods.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
@@ -387,7 +387,7 @@ default.
 
 ## Test suite
 
-The 1,469 tests include scikit-learn's full estimator-conformance checks.
+The 1,544 tests include scikit-learn's full estimator-conformance checks.
 CI enforces a 90% statement coverage floor.
 
 <a id="corrections-since-the-paper"></a>
@@ -452,7 +452,8 @@ Constants inside expressions, magnitude slots and the guard against
 quotients whose denominator comes near zero came after the paper. They find
 the Gaussian and relativistic velocity addition in the Feynman panel, recover
 laws whose parts do not correlate with the target, raise Friedman #1 from
-the paper's 0.745 to 0.770 on its split, and raise blogfeedback, in the
+the paper's 0.745 to 0.770 on its split (0.877 with `exact_form`, the
+default), and raise blogfeedback, in the
 high-dimensional study, from the paper's 0.415 to 0.529: with constants
 inside expressions and magnitude slots both off, its first two splits give
 the paper's 0.349 and 0.354 again, and with constants alone 0.583 and 0.463.

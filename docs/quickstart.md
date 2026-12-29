@@ -114,13 +114,13 @@ print(clf.equation(max_terms=3))
 ```
 
 ```text
-logit P(y = 1) = 1.678*((x0 / x2) - log(x3)) - 0.1561*((x2 * x3) - (x0 * x1)) - 1.014*((x2 / x1) + (x3 / x0)) + 1.101   [20 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 2]
+logit P(y = 1) = - 0.1715*((x2 * x3) - (x0 * x1)) - 1.146*((x2 / x1) + (x3 / x0)) - 1.465*((x2 * x3) / (x0 + x3)) + 4.119   [20 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 2]
 ```
 
 The fitted equation has 20 terms; `max_terms=3` displays the three with the
 largest standardised coefficients and holds the rest at their training mean.
 With `parsimony_alpha=0.05` the model itself has two terms, and its accuracy
-on 2,000 new rows is about the same, 0.981 against 0.979:
+on new rows is about the same, 0.977 against 0.975:
 
 ```python
 short = BeamFeatClassifier(max_depth=2, random_state=0, parsimony_alpha=0.05).fit(X, labels)

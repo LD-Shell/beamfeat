@@ -23,16 +23,28 @@ more are more accurate for it.
   `(x + y)/(1 + x*y)`. It then gives each coefficient, and the intercept, the
   simplest value within its error. On 243 published laws that played no part
   in choosing the lists, exact formulas rose from 8.9% to 18.5% without noise
-  and from 0.3% to 6.5% at 10% noise, at a median of 1.36 times the fit time
+  and from 0.3% to 6.5% at 10% noise, at a median of 1.43 times the fit time
   (`benchmarks/exact_form/new_laws/`). On 43 PMLB datasets with at most seven
-  inputs, mean held-out R² rose by more than 0.005 on 5 and fell by as much
-  on none; none of 78 datasets with more inputs changed.
+  inputs, mean held-out R² rose by more than 0.005 on 8 and fell by as much
+  on none; of 78 datasets with more inputs, it rose on 6 and fell on none. Of
+  the 14 that rose, 9 are simulated data.
+- **With five to twelve inputs the leading few are also tried on their own.**
+  The lists of whole equations shorten as inputs are added, so irrelevant
+  columns could hide a law of two or three. The two to four inputs most
+  associated with the target, on the search rows, now get the longer lists as
+  well. On SRBench's laws with three junk columns added, exact formulas rose
+  from 31.8% to 36.7% and none of 774 splits lost one; on 59 PMLB tables
+  held-out R² rose by more than 0.005 on 9, all simulated, and fell by as much
+  on none. A fit takes a median of 1.11 times as long, and 1.35 times on tables
+  above 5,000 rows (`benchmarks/exact_form/few_inputs/`).
 - **The default's guarantee is approximate for a whole equation's terms.** The
   test of a term given the others is exact only as rows grow; the search's
   candidates keep the finite-sample test. In 600 replicates of each of four
   designs the false discovery rate was at most 2.3% with the new steps and
-  2.8% without, at a nominal 10% (`benchmarks/exact_form/`).
-  `exact_form=False` leaves the whole equations out.
+  2.8% without, at a nominal 10% (`benchmarks/exact_form/`). For a term that
+  is nonzero on few rows, under skewed noise, 50 selection rows are too few
+  (`benchmarks/conditional_test/`). `exact_form=False` leaves the whole
+  equations out.
 - **The names of the classes play no part in a classifier.** With three
   classes or more the search and the forward step treated class numbers as
   quantities. They now use one 0/1 indicator column per class. On 37 PMLB
@@ -41,6 +53,9 @@ more are more accurate for it.
   equations are longer, 25.7 terms instead of 17.2. With two classes the names
   had decided ties between candidates; accuracy is unchanged
   (`benchmarks/class_names/`).
+- `input_test="equation"` gives the same results about three times faster on
+  thousands of rows (42 to 12 seconds on California housing, with
+  `exact_form=False`).
 - `equation()`, `equations()` and `latex()` write a term whose coefficient is
   exactly 1 without it, and leave out an intercept of 0.
 
@@ -56,9 +71,18 @@ more are more accurate for it.
 - `input_test="equation"` with `exact_form` tests the columns of both
   equations, in one correction. On SRBench's ground-truth laws with three
   junk columns added and 10% noise, equations that read a junk column fell
-  from 33.8% to 1.0%, and exact formulas rose from 10.8% to 39.0%. On small
-  real tables the input test costs accuracy: held-out R² fell by more than
-  0.005 on 13 of 43 and rose on 9.
+  from 33.8% to 0.8%, and exact formulas rose from 10.8% to 41.3%. On small
+  tables the input test costs accuracy: held-out R² fell by more than 0.005
+  on 13 of 43 and rose on 12.
+- `fit_report(X_new, y_new)`, on the regressor and the classifier, gathers the
+  evidence for a fit in one record that prints as text and exports with
+  `to_dict()`. On rows the fit never saw it scores the equation, tests each
+  term again, and for regression gives 95% intervals for the coefficients:
+  in simulations they covered 94 to 98% of the time
+  (`benchmarks/fit_report/`).
+- `stability_report(cv=..., groups=...)` takes any scikit-learn splitter, so an
+  equation can be scored on groups it never saw or on later rows only.
+- `selection_report_` names each formula's test under `"test"`.
 - `screen_equation(test="conditional")` tests each term given the equation's
   other terms, for an equation whose terms cancel one another. On
   `3*x0 - x0**2 - 2*x0*x1` with noise it kept all three terms in 1,199 of 1,200
@@ -76,7 +100,13 @@ more are more accurate for it.
 - `exact_form/`: the setting, and each of its steps, on SRBench's ground-truth
   problems, the same laws with junk columns, PMLB regression datasets and
   simulated designs; `exact_form/new_laws/`: the study that decided the
-  default, on published laws that played no part in choosing its lists.
+  default, on published laws that played no part in choosing its lists;
+  `exact_form/few_inputs/`: the extra search on the leading inputs.
+- `class_names/`: classifiers on 90 PMLB tables under three namings of the
+  classes. `conditional_test/`: the level of the test of a term given the
+  others, on 50 to 1,000 rows. `fit_report/`: the coverage of its intervals
+  and the errors of its tests. `screen_conditional/`: `screen_equation`'s two
+  tests on terms that cancel.
 - `angles/`: 0.11.0 on the 19 laws with an angle. Its default prints the exact
   law in 29 of 60 fits, with or without `angle_columns`.
 - `release_comparison/` has 0.11.0, at its default, with `exact_form=False` and

@@ -81,7 +81,7 @@ def tables():
     gap, ratio = (r2["exact"] - r2["default"]).groupby("table").mean(), seconds["exact"] / seconds["default"]
     simulated = gap.index.str.contains("_fri_")
     rows = [[label, len(g), f"{(g > 0.005).sum()} / {(g < -0.005).sum()}", f"{g.abs().max():.1e}"]
-            for label, g in (("real", gap[~simulated]), ("simulated (`fri`)", gap[simulated]))]
+            for label, g in (("others", gap[~simulated]), ("Friedman simulations (`fri`)", gap[simulated]))]
     return ["## PMLB regression tables with more than seven inputs, five splits", "",
             *table(["tables", "number", "mean held-out R² up / down by 0.005", "largest change"], rows),
             f"Fit time: median {ratio.median():.2f} times, at most {ratio.max():.2f}.", ""]

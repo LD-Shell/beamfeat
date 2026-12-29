@@ -181,6 +181,7 @@ extra terms.
 | A weak term missing beside a dominant one | [`residual_slots=10, parsimony_alpha=0.05`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-a-weak-term-residual_slots10) |
 | Angles, in radians | [`angle_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-an-angle-angle_columns) |
 | Numbers that are category codes | [`categorical_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns) |
+| Doubt that every term is needed | [`model.fit_report(X_new, y_new)`](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/#check-the-equation-on-new-rows-fit_report) |
 | Doubt that the equation is the only good one | [`stability_report`](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/#one-equation-or-one-of-many) |
 
 Most have a cost in accuracy or time;

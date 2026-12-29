@@ -34,6 +34,7 @@ subjects on problems with a known answer, in notebooks you can run.
 | `fdp_inflation_` | [Why the equation says "1 of 26"](reading-a-fit.md#why-the-equation-says-1-of-26) |
 | `equations()`, `equations_` | [The equation at every size](reading-a-fit.md#the-equation-at-every-size) |
 | `selection_report_` | [Audit what selection did](reading-a-fit.md#audit-what-selection-did) |
+| `fit_report()` | [Check the equation on new rows](reading-a-fit.md#check-the-equation-on-new-rows-fit_report) |
 | `stability_report` | [One equation or one of many](reading-a-fit.md#one-equation-or-one-of-many) |
 | `on_no_discoveries` | [When no null is rejected](reading-a-fit.md#when-no-null-is-rejected) |
 | `latex()`, `latex_formulas()` | [LaTeX](reading-a-fit.md#latex) |

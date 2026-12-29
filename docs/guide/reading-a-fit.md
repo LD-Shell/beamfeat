@@ -141,6 +141,70 @@ whose nulls the screen rejected, which is what the guarantee covers; `kept`
 marks the compact subset the equation prints. Set `parsimony=None` and the
 two agree.
 
+## Check the equation on new rows: `fit_report`
+
+`model.fit_report(X_new, y_new)` puts the evidence for a fit in one place, and
+adds what only rows the fit never saw can say. Here a noisy product sits among
+ten unused columns:
+
+```python
+draw = np.random.default_rng(8)
+X12 = draw.uniform(1, 6, (800, 12))
+y12 = X12[:, 0] * X12[:, 1] * (1 + 0.25 * draw.standard_normal(800))
+
+noisy = BeamFeatRegressor(random_state=0).fit(X12[:500], y12[:500])
+print(noisy.fit_report(X12[500:], y12[500:]))
+```
+
+```text
+y = 0.9296*((x0 / x11) + (x0 * x1)) + 0.01138*((x0 + x9) * (x0 * x1)) + 0.009805*((x0 + x8) * (x0 * x1)) + 0.381*((x11 / x1) - x0) - 0.005885*((x0 + x2) * (x0 * x1)) - 0.6307
+5 terms, 49 nodes, 6 of 12 inputs (x0, x1, x2, x8, x9, x11)
+
+Evidence from the fit
+  50 of 50 nulls rejected: candidates of the search, each against the target
+  1 of 1 null rejected: terms of a whole equation, each given the others (approximate)
+  false discovery rate at most 0.1 over the screened set, tested on 250 rows the search did not see
+  whole equation: not used, the search's equation is better for its size
+  coefficients: condition number 9.97
+
+term                      coefficient        p  on new rows         95% interval  p, new rows          null
+((x0 / x11) + (x0 * x1))       0.9296  0.00022       0.7549      0.4121 to 1.098        0.001      rejected
+((x0 + x2) * (x0 * x1))     -0.005885  0.00022      0.01691  -0.01116 to 0.04498         0.24  not rejected
+((x0 + x9) * (x0 * x1))       0.01138  0.00022      0.01494  -0.01508 to 0.04496         0.32  not rejected
+((x0 + x8) * (x0 * x1))      0.009805  0.00022    -0.006131   -0.04096 to 0.0287         0.72  not rejected
+((x11 / x1) - x0)               0.381  0.00022       0.2449    -0.2608 to 0.7505         0.35  not rejected
+
+On 300 new rows
+  R^2 0.7974, RMSE 4.048
+  0 rows flagged as extrapolation
+  1 of 5 nulls rejected again, each term given the equation's others, at false discovery rate 0.1
+  not rejected: the others do about as well without that term; near-copies can each read so
+
+Defined where x11 != 0; x1 != 0
+```
+
+- **The terms are tested again,** each given the equation's others, with one
+  correction over them. The fit's screen asks whether a term is associated with
+  the target; this asks whether the equation needs it. Here it needs only the
+  first: the others are near-copies of the product it holds. When every term
+  is a near-copy of another, none may be rejected though the equation predicts
+  well; `parsimony_alpha=0.05` then prints a shorter one.
+- **The coefficients get intervals:** 95% intervals from the new rows alone, by
+  least squares with standard errors that allow for unequal noise. The fit's
+  own rows cannot give them, since the terms were chosen there. A coefficient
+  printed outside its interval is one the new rows disagree with.
+- **The rows must be new** to the fit and to any choice of settings. The rows of
+  the fit itself are recognised, and only scored.
+- `report.terms`, `report.new_rows` and the other fields hold the numbers, and
+  `report.to_dict()` exports them for `json.dump`. Without rows, `fit_report()`
+  collects what the fit recorded. A classifier's report has the accuracy and the
+  log loss, tests each term against the classes on its own, and has no
+  intervals.
+
+In simulations of five kinds of signal and noise, with 50 to 1,000 new rows, the
+intervals covered the true coefficient 94 to 98% of the time
+([`benchmarks/fit_report/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/fit_report)).
+
 ## One equation or one of many
 
 A fit prints one equation, found on one random split of the training rows
@@ -204,6 +268,33 @@ No two of the thirty splits printed the same equation, and held-out R²
 ranges from 0.395 to 0.575, a spread one fit's score would hide. What
 recurs is a family of sums and differences of `bmi`, `s5`, `bp` and `s3`.
 Report that family, with its frequencies, rather than one equation.
+
+**Rows in groups or in time order.** A random split puts rows of one patient,
+site or batch on both sides, and rewards an equation for recognising the group.
+Pass any scikit-learn splitter as `cv` to keep groups apart, or to score later
+rows only. Here 20 sites each have an offset of their own, and a column that is
+constant within a site:
+
+```python
+from sklearn.model_selection import GroupKFold
+
+draw = np.random.default_rng(0)
+site = np.repeat(np.arange(20), 30)
+Xs = np.column_stack([draw.uniform(1, 3, (600, 2)), draw.uniform(0, 10, 20)[site], draw.uniform(0, 1, 600)])
+ys = Xs[:, 0] * Xs[:, 1] + draw.normal(0, 2, 20)[site] + draw.normal(0, 0.2, 600)
+
+for options in ({"n_splits": 5}, {"cv": GroupKFold(5), "groups": site}):
+    print(str(stability_report(BeamFeatRegressor(), Xs, ys, **options)).split("\n")[2])
+```
+
+```text
+Held-out R^2: mean 0.313, sd 0.031, min 0.277, max 0.363.
+Held-out R^2: mean -0.767, sd 1.903, min -4.564, max 0.331.
+```
+
+The equation predicts the sites it was fitted on, not a new one. `cv` changes how
+the equation is scored. The screen inside each fit still supposes independent
+rows ([Rows in time order](data.md#rows-in-time-order)).
 
 ??? note "What the report holds, and how it scores"
 

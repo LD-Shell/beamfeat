@@ -26,11 +26,11 @@ Splits that gained the exact formula: 285; that lost it: 3 (0.08%).
 
 | Laws whose mean test R² moved by more than 0.005 | up | down | largest fall |
 | :-- | --: | --: | --: |
-| noise 0 | 29 | 2 | -0.088 (Livermore2-Vars3-23) |
-| noise 0.01 | 25 | 3 | -0.087 (Livermore2-Vars3-23) |
-| noise 0.1 | 23 | 3 | -0.094 (Keijzer-1) |
+| noise 0 | 39 | 2 | -0.088 (Livermore2-Vars3-23) |
+| noise 0.01 | 32 | 4 | -0.343 (Korns-2) |
+| noise 0.1 | 33 | 3 | -0.094 (Keijzer-1) |
 
-Fit time: median 1.36 times, at most 5.7; median seconds 0.30 and 0.46.
+Fit time: median 1.43 times, at most 5.7; median seconds 0.30 and 0.49.
 
 | Exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -66,7 +66,7 @@ Splits that gained the exact formula: 135; that lost it: 0 (0.00%).
 | noise 0.01 | 31 | 2 | -3.692 (Livermore2-Vars2-13) |
 | noise 0.1 | 23 | 5 | -0.146 (Keijzer-1) |
 
-Fit time: median 1.38 times, at most 5.2; median seconds 0.18 and 0.27.
+Fit time: median 1.38 times, at most 5.2; median seconds 0.18 and 0.28.
 
 | Exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -98,11 +98,11 @@ Splits that gained the exact formula: 151; that lost it: 1 (0.05%).
 
 | Laws whose mean test R² moved by more than 0.005 | up | down | largest fall |
 | :-- | --: | --: | --: |
-| noise 0 | 18 | 4 | -0.154 (Livermore2-Vars3-23) |
-| noise 0.01 | 13 | 2 | -0.152 (Livermore2-Vars3-23) |
-| noise 0.1 | 10 | 3 | -0.416 (Livermore2-Vars2-22) |
+| noise 0 | 20 | 3 | -0.154 (Livermore2-Vars3-23) |
+| noise 0.01 | 15 | 3 | -0.152 (Livermore2-Vars3-23) |
+| noise 0.1 | 13 | 3 | -0.416 (Livermore2-Vars2-22) |
 
-Fit time: median 1.07 times, at most 1.6; median seconds 1.71 and 1.87.
+Fit time: median 1.08 times, at most 1.6; median seconds 1.79 and 1.98.
 
 | Exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -114,7 +114,7 @@ Fit time: median 1.07 times, at most 1.6; median seconds 1.71 and 1.87.
 
 | tables | number | mean held-out R² up / down by 0.005 | largest change |
 | :-- | --: | --: | --: |
-| real | 32 | 0 / 0 | 7.0e-07 |
-| simulated (`fri`) | 46 | 0 / 0 | 0.0e+00 |
+| others | 32 | 2 / 0 | 1.3e-01 |
+| Friedman simulations (`fri`) | 46 | 4 / 0 | 3.8e-01 |
 
-Fit time: median 1.00 times, at most 1.27.
+Fit time: median 1.00 times, at most 2.02.

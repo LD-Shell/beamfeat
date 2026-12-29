@@ -1611,7 +1611,7 @@ fit("default")
         """
 The first term is the law. The six after it each add a little by fitting
 noise, and four of them read a column the law does not use: `e`, `i`, `j` or
-`k`. The suffix says the equation is 7 of the 50 certified formulas, and it
+`k`. The suffix says the equation is 7 of the 51 certified formulas, and it
 already names the next setting.
 
 ## A short equation: `parsimony_alpha`

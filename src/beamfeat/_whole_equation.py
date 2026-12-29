@@ -34,7 +34,7 @@ from functools import reduce
 import numpy as np
 
 from beamfeat._forward import forward_order
-from beamfeat._operators import _input_clear_of_pole
+from beamfeat._operators import POLE_MARGIN_FLOOR, POLE_MARGIN_ROWS, _input_clear_of_pole
 from beamfeat.expression import Node, NodeError, UnitError, combine, transform
 
 # Most terms the step's equation can have.
@@ -406,13 +406,36 @@ def _denominators(scan: _DenominatorScan) -> list[tuple[float, int, int | None, 
 
 
 def _simple_constant(scan: _DenominatorScan, j: int, constant: float, loss: float, total: float) -> float:
-    """The constant, or a simple value close to it that fits these rows about as well."""
+    """A simple value close to the constant that fits these rows about as well, or the constant to six digits."""
     allowed = max(loss, _RSS_FLOOR * total) * (1.0 + _SNAP_LR / len(scan.target))
     for parts in (1, 2, 3, 4, 10):
         value = round(constant * parts) / parts
         if value and scan.loss(scan.monomials[:, j] + value, j) <= allowed:
             return value
-    return constant
+    return float(f"{constant:.6g}")
+
+
+def _keeps_from_zero(scan: _DenominatorScan, i: int, constant: float) -> bool:
+    """Whether monomial ``i`` plus the constant keeps its distance from 0 on new rows as well.
+
+    The margin is that of an input column, under which a new row one gap
+    beyond the values nearest 0 at most doubles the reciprocal. The square of
+    an input plus a positive constant is never below the constant, and the
+    gap that counts is the input's: gaps between squares overstate how far
+    the sum can fall.
+    """
+    values, picks = scan.monomials[:, i] + constant, scan.picks[i]
+    if _input_clear_of_pole(values):
+        return True
+    if constant <= 0 or len(picks) != 2 or picks[0] != picks[1]:
+        return False
+    least = float(values.min())
+    if least <= 2 * constant:
+        return True
+    nearest = np.sqrt(np.sort(scan.monomials[:, i])[:POLE_MARGIN_ROWS])
+    gap = float(nearest[-1] - nearest[0]) / max(len(nearest) - 1, 1)
+    closer = max(float(nearest[0]) - gap, 0.0) ** 2 + constant
+    return least >= POLE_MARGIN_FLOOR * float(np.ptp(values)) and 2 * closer >= least
 
 
 def fraction_lists(
@@ -443,9 +466,9 @@ def fraction_lists(
             # A denominator that comes near zero at the edge of these rows can
             # reach it on a new one, and rounding its constant can move it there.
             simple = _simple_constant(whole, i, value, loss, total)
-            if _input_clear_of_pole(whole.monomials[:, i] + simple):
+            if _keeps_from_zero(whole, i, simple):
                 value = simple
-            elif not _input_clear_of_pole(whole.monomials[:, i] + value):
+            elif not _keeps_from_zero(whole, i, value):
                 continue
             # Different initial constants often round to the same denominator.
             # It yields exactly the same list and the first occurrence wins ties.

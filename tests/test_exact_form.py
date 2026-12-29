@@ -1,5 +1,6 @@
 """Whole equations fitted at once, and the rounding of coefficients."""
 
+import re
 import warnings
 
 import numpy as np
@@ -7,6 +8,7 @@ import pytest
 from sklearn.preprocessing import StandardScaler
 
 from beamfeat import BeamFeatRegressor
+from beamfeat._operators import _input_clear_of_pole
 from beamfeat._round_constants import _fit as _least_squares
 from beamfeat._round_constants import round_constants
 from beamfeat._whole_equation import (
@@ -499,3 +501,36 @@ def test_the_leading_inputs_equation_must_have_full_rank():
     assert not _full_rank([x, None])
     assert _full_rank([inverse, x**2])
     assert _full_rank([inverse * 1e-180, x**2 * 1e182])
+
+
+def test_a_denominators_constant_has_at_most_six_digits():
+    rng = np.random.default_rng(4)
+    x = rng.uniform(1, 5, (600, 2))
+    y = x[:, 1] / (x[:, 0] + 0.7364518) + 1e-7 * rng.standard_normal(600)
+    lists = fraction_lists([leaf("x0"), leaf("x1")], x, np.ones(600), y, 0)
+    printed = " ".join(str(node) for nodes in lists for node in nodes)
+    constants = {float(text) for text in re.findall(r"[+-] (\d[\d.e-]*)\)", printed)}
+    assert min(abs(value - 0.7364518) for value in constants) < 1e-5
+    assert all(value == float(f"{value:.6g}") for value in constants)
+
+
+def test_a_square_plus_a_constant_is_measured_on_the_input():
+    rng = np.random.default_rng(6)
+
+    def offered(x, y):
+        lists = fraction_lists([leaf("x0"), leaf("x1")], x, np.ones(len(x)), y, 0)
+        return {str(node) for nodes in lists for node in nodes}
+
+    def law(x):
+        return 10 - 2 * x[:, 0] * x[:, 1] / (x[:, 0] ** 2 + 2)
+
+    # 2 is under 1% of the range of x0^2, but the sum is never below 2.
+    x = rng.uniform(0, 20, (400, 2))
+    assert "1/((x0)^2 + 2)" in offered(x, law(x))
+    # Few rows near the least x0: two gaps between the squares are more than their distance from 0.
+    x[:, 0] = np.concatenate([np.linspace(3.5, 10.5, 10), rng.uniform(10.5, 16, 390)])
+    assert not _input_clear_of_pole(x[:, 0] ** 2 + 2)
+    assert "1/((x0)^2 + 2)" in offered(x, law(x))
+    # One gap nearer 0, a sum with a small constant would be a fraction of its least value.
+    x[:, 0] = np.concatenate([np.linspace(1, 10, 10), rng.uniform(10, 16, 390)])
+    assert not any("(x0)^2 + 0.0" in formula for formula in offered(x, x[:, 1] / (x[:, 0] ** 2 + 0.01)))

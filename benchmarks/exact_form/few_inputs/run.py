@@ -210,9 +210,9 @@ def report():
         if name == "tables":
             real = ~change.index.get_level_values("name").str.contains("_fri_")
             print(f"\n| PMLB tables, 5 to 12 inputs | tables up / down by 0.005 of R² | largest fall | time |\n| :-- |"
-                  f" --: | --: | --: |\n| {len(change)}, of which {real.sum()} not simulated | {tail}")
-            print(f"\nOf the tables that are not simulated, {(change[real] > 0.005).sum()} rose and "
-                  f"{(change[real] < -0.005).sum()} fell.")
+                  f" --: | --: | --: |\n| {len(change)}, of which {(~real).sum()} named `fri` | {tail}")
+            print(f"\nThe {(change > 0.005).sum()} that rose: "
+                  f"{', '.join(change[change > 0.005].index.get_level_values('name'))}.")
             continue
         exact, junk = wide("exact"), 100 * wide("junk").mean()
         gap = exact["with"] - exact["without"]
