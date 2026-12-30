@@ -183,6 +183,21 @@ def test_keeps_the_search_equation_when_it_is_as_good():
     assert not model.whole_equation_used_ and model.feature_formulas_ == ["(x0 / x1)"]
 
 
+@pytest.mark.parametrize("seed", range(4))
+def test_one_law_written_two_ways_is_a_tie(seed):
+    """x0*x1/x2 and (x1/x2)*x0 differ in the last digit, which must not choose between them."""
+    rng = np.random.default_rng(seed)
+    X = rng.uniform(1, 5, (400, 4))
+    y = X[:, 0] * X[:, 1] / X[:, 2] + 0.05 * rng.standard_normal(400)
+    model = _fit(X, y, beam_width=20, max_depth=2)
+    assert len(model.feature_formulas_) == 1
+    assert not model.whole_equation_used_
+    column = X[:, 0] * X[:, 1] / X[:, 2]
+    for matrix in (np.column_stack([column, column * (1 + 1e-15)]), np.column_stack([column * (1 + 1e-15), column])):
+        assert not model._prefer_whole(matrix, y, [0], [1], {0, 1}, [])
+        assert not model._prefer_whole(matrix, y, [1], [0], {0, 1}, [])
+
+
 def test_units_leave_out_forbidden_terms():
     pytest.importorskip("pint")
     X, y = _joint_law()

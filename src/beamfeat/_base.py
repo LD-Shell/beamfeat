@@ -106,6 +106,9 @@ _EXTRAPOLATION_WIDTHS = 1.0
 # sqrt(1/bill) 0.56 widths beyond its range and the prediction to -2.62 for
 # a tip of 1.00 (benchmarks/extrapolation_warning/).
 _EXTRAPOLATION_WIDTHS_DIVIDING = 0.5
+# Two equations whose BICs differ by less than this are the same law written
+# two ways: rounding moves a BIC by some 1e-13 to 1e-7.
+_BIC_TIE = 1e-6
 
 
 # Raised here and imported, documented and caught as beamfeat.estimators.<name>;
@@ -1398,8 +1401,10 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         Only when the null of every one of its terms was rejected (and, with
         ``input_test="equation"``, of every column it reads), its R^2 on
         the selection rows is within ``parsimony_tol`` of the forward step's
-        equation or above it, and its BIC there is smaller. ``node_penalty``
-        is taken off both R^2, as the forward step takes it off.
+        equation or above it, and its BIC there is smaller by more than
+        rounding error, so that one law written two ways keeps the forward
+        step's form on every machine. ``node_penalty`` is taken off both R^2,
+        as the forward step takes it off.
         """
         if not set(whole_order) <= screened:
             self._whole_status_ = "not used, the input test did not reject the null of every column it reads"
@@ -1421,7 +1426,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if penalty:
             allowed -= penalty * (sum(term_cost(nodes[i]) for i in whole_order) - sum(term_cost(nodes[i]) for i in keep_order))
         return ours - theirs <= allowed * total and (
-            bic(ours, total, n_rows, len(whole_order)) < bic(theirs, total, n_rows, len(keep_order))
+            bic(theirs, total, n_rows, len(keep_order)) - bic(ours, total, n_rows, len(whole_order)) > _BIC_TIE
         )
 
     def _report_screen(self, selection_result, selector: Selector, candidate_nodes: list[Node]) -> None:
