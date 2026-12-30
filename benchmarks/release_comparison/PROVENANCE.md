@@ -226,15 +226,17 @@ data are loaded.
   unchanged, so 0.10.0 was not run on the knockoff designs.
 - **0.11.0** was added the same way, on a frozen install of its branch
   (`venvs/0.11.0`), at its default, `no_exact_form` and
-  `exact_tested`. `no_exact_form` gives 0.10.0's records on all 1,425
+  `exact_tested`. `no_exact_form` gives 0.10.0's records on 1,424 of the 1,425
   regression items, and the default does on the 5 of breast_cancer. All 4,280
   fits (the two settings for regression skip breast_cancer) were repeated on commit e17c481, after the relevant inputs were tried
   first (`../exact_form/relevant_inputs/`): these are the records kept.
   `no_exact_form` was the same on every item, the default changed on 23 and
   `exact_tested` on 78. `exact_tested` leaves one held-out row of communities 0
   without a prediction, a row already excluded by earlier settings, so none of
-  the earlier re-scored records moved. The final code, after later fixes, gave
-  all these records again. Up to
+  the earlier re-scored records moved. The fits were repeated on commit ad90d49,
+  whose forward step no longer loses a term to its units: penguins 1 changed in
+  all three settings and mpg 4 in `exact_tested`, and those four records are of
+  that commit. Up to
   seven jobs ran at once. It was timed in a ninth pass, alternating with 0.10.0
   by the same protocol, on a core of its own while `../speed_by_dataset/`
   ran on five others. Its knockoff selector has no ridge in the fixed-X

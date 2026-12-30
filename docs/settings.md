@@ -53,7 +53,7 @@ These options work with the default search or with size costs.
 | :-- | :-- | :-- | :-- |
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
-| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject, unless that would leave none | 2.5 to 7 times the fit time, and some accuracy on real data |
+| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject, unless that would leave none | a median of 5 times the fit time, and some accuracy on real data |
 | every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 1.9 times the fit time, 6 to 8 times on tables of thousands of rows, and a little accuracy on some real data |
 
 The stopping rules and column tests also work on `BeamFeatClassifier`
@@ -131,7 +131,7 @@ true term in every fit.
 
 - **Use it** for an equation to read or report, or to look for a law.
 - **Cost:** some accuracy on real data, whose targets carry many small
-  effects; held-out score fell on 9 of 12 real datasets.
+  effects; held-out score fell by more than 0.005 on 9 of 12 real datasets.
 - It is a stopping rule, not a guarantee on the terms it keeps.
   [A short equation](guide/printed-equation.md#a-short-equation-parsimony_alpha)
   has the details.
@@ -145,8 +145,9 @@ when the test fails to reject the null for one of its columns.
 
 - **Use it** when every column in the equation should have evidence of its own.
   Formulas of one column are left to the screen, which tests them already.
-- **Cost:** 2.5 to 7 times the fit time, more on more rows (`n_jobs` threads
-  share the tests); held-out score fell on 7 of 12 real datasets, by up to
+- **Cost:** a median of 5 times the fit time over 30 datasets, and at most 23
+  times, on 3,500 rows of 81 columns (`n_jobs` threads share the tests);
+  held-out score fell by more than 0.005 on 7 of 12 real datasets, by up to
   0.044. The [exact formulas](#exact-formulas-exact_form) are off with it.
 - When no formula would be left, the filter is not applied and the fit warns:
   [When it is not applied](guarantees.md#columns-inside-a-term-input_test).
@@ -241,14 +242,16 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
   three junk columns added and 10% noise, 0.8% of the equations read a junk
   column, against 33.8% with neither option, and 46.2% were exact, against
   10.8%. On small tables the input test can cost accuracy: on the 43 above,
-  held-out R² fell by more than 0.005 on 8, once by 0.19, and rose on 20.
+  held-out R² fell by more than 0.005 on 7 and rose on 21 against
+  `exact_form=False`, and fell on 9 and rose on 7 against the default. One of
+  the falls was 17.6, from a single test row outside the training range.
 - **To look for a short law in very noisy data,** use
   `BeamFeatRegressor(input_test="equation", parsimony_alpha=0.05)`. On the
   same laws at 100% noise, 4.1% of the equations read a junk column, against
   95.4% with neither option and `exact_form=False`, and 3.8% were exact,
   against none. It is a setting for finding a law, not for prediction: on the
-  43 tables held-out R² fell by more than 0.005 on 12, once by 0.79, and rose
-  on 20.
+  43 tables held-out R² fell by more than 0.005 on 14, once by 0.80, and rose
+  on 19, against `exact_form=False`.
 - `whole_equation_used_` says whether the whole equation was the one kept:
   every one of its terms must have its null rejected, and it must be the
   better equation by BIC.
@@ -356,20 +359,22 @@ together on the same data with the same seeds:
 | **Noise sweep**, noise as large as the signal | | | | |
 | median terms | 9.5 | 1 | 2 | 1 |
 | terms reading an unrelated column | 78 of 92 | 0 of 10 | 3 of 21 | 0 of 10 |
-| R² against the true function | 0.981 | 0.998 | 0.995 | 0.998 |
+| R² against the true function | 0.981 | 1.000 | 0.995 | 0.998 |
 | **12 real datasets** | | | | |
-| mean held-out score | 0.692 | 0.672 | 0.678 | 0.667 |
-| mean terms | 13.6 | 3.5 | 10.4 | 3.3 |
+| mean held-out score | 0.692 | 0.673 | 0.678 | 0.667 |
+| mean terms | 13.5 | 3.6 | 10.4 | 3.3 |
 | better / same / worse than the default | — | 1 / 2 / 9 | 0 / 5 / 7 | 1 / 1 / 10 |
-| **18 synthetic datasets**: within 0.005 of the default | — | 15 | 17 | 16 |
-| **Fit time**, × the default's | 1 | 1.0 | 3.7 | 3.6 |
-| **The paper's comparison study**: mean R² (paper 0.803) | 0.804 | 0.783 | 0.802 | 0.784 |
+| **18 synthetic datasets**: within 0.005 of the default | — | 17 | 16 | 16 |
+| **Fit time** on the real ones, × the default's | 1 | 0.9 | 3.5 | 3.7 |
+| **The paper's comparison study**: mean R² (paper 0.803) | 0.813 | 0.796 | 0.802 | 0.784 |
 
 The noise sweep is ten fits of `y = x0/x1` among ten unrelated columns; the
 real and synthetic datasets are those of the release comparison, five splits
-each. At the paper's own settings all four recover the same formulas, solve
-the same Feynman laws and print no formula built only from distractors, as
-the paper reports; the benchmark's report has every table.
+each. At the paper's own settings all four recover the generating columns on 10 of
+10 problems and print no formula built only from distractors, as the paper
+reports. The default and
+`parsimony_alpha` solve all 12 Feynman laws; with `input_test` it is 10, the
+paper's number. The benchmark's report has every table.
 
 Whatever the setting, a single fit shows one equation from one random split
 of the rows. [`stability_report`](guide/reading-a-fit.md#one-equation-or-one-of-many)

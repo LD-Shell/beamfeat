@@ -474,7 +474,8 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         selection_result_: The :class:`~beamfeat.selection.SelectionResult`,
             or ``None`` if no selector was used.
         fdr_controlled_: Whether the returned features came from the
-            FDR-screened set. ``None`` if no selector was used.
+            FDR-screened set. ``None`` if no selector was used; ``False`` for
+            knockoffs on a classification target, which are heuristic.
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about --
             ``"printed equation"`` when the guarantee covers the returned
             features, ``"screened set"`` when it covers a larger set they were

@@ -30,21 +30,25 @@
   --methods beamfeat` and `../feynman_panel.py` at 0.11.0's defaults, on an
   idle machine; `docs/benchmarks.md` quotes them, with the times of
   `../speed_by_dataset/`. Repeated on commit e17c481, every formula and R² was
-  the same but `threshold_step`'s, whose row is from that run.
+  the same but `threshold_step`'s, whose row is from that run; on commit
+  ad90d49 only `mpg`'s R² differed (0.8554, now 0.8534), and it was replaced.
 - **Verdicts**: `run.py` applies SRBench's symbolic rule, and skips its slow
   part only for an equation that does not follow the law on the test rows.
   `check.py` compares it with verdicts archived with `../srbench_2021_gt/`: it
   agrees on all 1,914 exact ones and on 400 of the others.
-- **Code**: the records are those of commit e17c481. `real`, `null` and, in
-  `new_laws/`, `default`, `200` and `tables` were fitted on it in full. For
-  `laws`, `junk` and `new_laws/`'s `srbench`, both steps, that commit's and the
-  one the older rows were made with, were run on every split, and the 350, 550
-  and 395 splits where they pick different equations were fitted again; the
-  other rows are older fits of the same equations. In every repeated split
-  `exact_form=False` gave the R² recorded before, to the digits kept. The records in
-  `few_inputs/` are of the step it replaced. The settings of a split share one
-  beam search, which none of the options changes. "default" in the records is
-  `exact_form=False`.
+- **Code**: `null` and, in `new_laws/`, `default` and `200` were fitted in full
+  on commit e17c481. `real` and `new_laws/`'s `tables` were fitted in full
+  again on commit 2f6245b, whose forward step no longer loses a column to its
+  units: 597 of 12,040 and 22 of 780 rows changed and were replaced. Their
+  `cpu` stays that of the first run, made on a quieter machine. For `laws`,
+  `junk` and `new_laws/`'s `srbench`, both steps, e17c481's and the one the
+  older rows were made with, were run on every split, and the 350, 550 and 395
+  splits where they pick different equations were fitted again; the other rows
+  are older fits of the same equations. In every split so repeated,
+  `exact_form=False` gave the R² recorded before, to the digits kept. The
+  records in `few_inputs/` are of the step it replaced. The settings of a split
+  share one beam search, which none of the options changes. "default" in the
+  records is `exact_form=False`.
 - **Rerun**: `../srbench_2021_gt/fetch_data.py` downloads the laws; set
   `PMLB_CACHE` to a folder of PMLB `<name>.tsv.gz` files for `real`: those named
   in `real.csv.gz` and no others, since `real` fits every table there with at

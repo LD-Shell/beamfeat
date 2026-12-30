@@ -9,7 +9,7 @@ known formulas, the Feynman equations and the release comparison were run on
 0.11.0, whose default adds
 [`exact_form`](settings.md#exact-formulas-exact_form). The other beamfeat
 figures are from 0.9.0 or 0.10.0, and hold for 0.11.0 with `exact_form=False`,
-which gives their fits on all 1,430 items of the
+which gives their fits on 1,429 of the 1,430 items of the
 [release comparison](#release-comparison). The default changes compact laws of
 a few inputs; on 25 fits of five datasets with 81 to 4,088 columns it gave
 the same results. The
@@ -52,10 +52,10 @@ See [Choosing a setting](settings.md) for examples and trade-offs.
 | `angle_columns` | angles in radians, in laws of more than three inputs | took the search from 0 to 27 exact recoveries in 60 fits of 12 AI Feynman laws (`exact_form=False`); the default finds 29, and 30 with it |
 | `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables, on new rows of the same subjects; more than 0.005 higher on 7 of 20 PMLB sets, lower on 4 |
 | `residual_slots=10` with `parsimony_alpha=0.05` | a weak logarithmic term beside a dominant product ratio | exact law in 0 → 33 of 60 fits |
-| `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
+| `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.673 |
 | `node_penalty=0.0001, beam_penalty=0.002` | fewer equation nodes, without another data split | median nodes 69 → 46.5 on six laws, mean R² 0.00081 lower; held-out score more than 0.005 lower on 5 of 11 real datasets |
-| `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
-| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 20.8% → 0.8% at 10% noise; held-out R² more than 0.005 lower on 10 of 43 small PMLB tables, higher on 6 |
+| `input_test=True` | every column in the equation tested | terms with an irrelevant column 78 of 92 → 3 of 21 at equal noise and signal levels, at a median of 5 times the fit time |
+| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 20.8% → 0.8% at 10% noise; held-out R² more than 0.005 lower on 9 of 43 small PMLB tables, higher on 7 |
 | `exact_form=False` | the finite-sample guarantee for every term, or least-squares constants | as the table above |
 | `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
@@ -273,7 +273,7 @@ which writes six other figures alongside it.*
 ## Real datasets
 
 Seven datasets, numeric columns only, one 70/30 split each. beamfeat is level
-with LightGBM on mpg (0.855 against 0.853) and on diamonds (0.880 against
+with LightGBM on mpg (0.853 for both) and on diamonds (0.880 against
 0.877, with two features), and ahead of ridge on both. On tips, gradient
 boosting overfits (0.407) and ridge does best (0.492), with beamfeat between
 (0.472). beamfeat trails LightGBM on penguins (0.760 against 0.795), breast
@@ -382,9 +382,9 @@ their own settings. [Choosing a setting](settings.md) summarises it.
 In short, at noise as large as the signal the default printed a median of 9.5
 terms, most of them reading an unrelated column, and `parsimony_alpha`
 printed the one true term in every fit; on the 12 real datasets the default
-had the best mean held-out score (0.692, against 0.672 with
+had the best mean held-out score (0.692, against 0.673 with
 `parsimony_alpha` and 0.678 with `input_test`). At the paper's settings the
-comparison study's mean R² is 0.804 at the default, 0.783 with
+comparison study's mean R² is 0.813 at the default, 0.796 with
 `parsimony_alpha` and 0.802 with `input_test`, against the paper's 0.803.
 
 ## Release comparison

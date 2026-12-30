@@ -61,34 +61,34 @@ Better / worse: datasets whose mean held-out R² over the splits moves by more t
 
 | junk inputs added, splits, setting | mean R² | better / worse | worst | junk in equation |
 | :-- | --: | --: | --: | --: |
-| 0 junk, splits 0-19, `exact_form=False` | 0.566 | — | — | — |
-| 0 junk, splits 0-19, rounding only | 0.565 | 0 / 0 | -0.001 | — |
-| 0 junk, splits 0-19, whole equation only | 0.622 | 14 / 0 | -0.000 | — |
-| 0 junk, splits 0-19, `exact_form` | 0.622 | 14 / 0 | -0.001 | — |
-| 0 junk, splits 0-19, rounding only, `input_test="equation"` | 0.539 | 5 / 13 | -0.888 | — |
-| 0 junk, splits 0-19, `exact_form`, `input_test="equation"` | 0.624 | 20 / 8 | -0.185 | — |
-| 0 junk, splits 0-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.582 | 20 / 12 | -0.788 | — |
-| 0 junk, splits 0-9, `exact_form=False` | 0.585 | — | — | — |
-| 0 junk, splits 0-9, rounding only | 0.585 | 0 / 0 | -0.005 | — |
+| 0 junk, splits 0-19, `exact_form=False` | 0.570 | — | — | — |
+| 0 junk, splits 0-19, rounding only | 0.570 | 0 / 0 | -0.001 | — |
+| 0 junk, splits 0-19, whole equation only | 0.627 | 14 / 0 | -0.000 | — |
+| 0 junk, splits 0-19, `exact_form` | 0.627 | 14 / 0 | -0.001 | — |
+| 0 junk, splits 0-19, rounding only, `input_test="equation"` | 0.136 | 5 / 12 | -17.648 | — |
+| 0 junk, splits 0-19, `exact_form`, `input_test="equation"` | 0.220 | 21 / 7 | -17.648 | — |
+| 0 junk, splits 0-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.583 | 19 / 14 | -0.798 | — |
+| 0 junk, splits 0-9, `exact_form=False` | 0.586 | — | — | — |
+| 0 junk, splits 0-9, rounding only | 0.586 | 0 / 0 | -0.005 | — |
 | 0 junk, splits 0-9, whole equation only | 0.643 | 14 / 0 | +0.000 | — |
 | 0 junk, splits 0-9, `exact_form` | 0.643 | 14 / 0 | -0.003 | — |
-| 0 junk, splits 0-9, rounding only, `input_test="equation"` | 0.552 | 6 / 15 | -0.937 | — |
-| 0 junk, splits 0-9, `exact_form`, `input_test="equation"` | 0.639 | 20 / 10 | -0.361 | — |
-| 0 junk, splits 0-9, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.604 | 17 / 17 | -0.255 | — |
-| 0 junk, splits 10-19, `exact_form=False` | 0.546 | — | — | — |
-| 0 junk, splits 10-19, rounding only | 0.546 | 0 / 0 | -0.001 | — |
-| 0 junk, splits 10-19, whole equation only | 0.601 | 11 / 1 | -0.068 | — |
-| 0 junk, splits 10-19, `exact_form` | 0.601 | 11 / 1 | -0.068 | — |
-| 0 junk, splits 10-19, rounding only, `input_test="equation"` | 0.525 | 5 / 13 | -0.839 | — |
-| 0 junk, splits 10-19, `exact_form`, `input_test="equation"` | 0.609 | 16 / 10 | -0.115 | — |
-| 0 junk, splits 10-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.561 | 16 / 16 | -1.452 | — |
-| 3 junk, splits 0-19, `exact_form=False` | 0.569 | — | — | 80.9% |
-| 3 junk, splits 0-19, rounding only | 0.569 | 0 / 0 | -0.001 | 80.9% |
-| 3 junk, splits 0-19, whole equation only | 0.626 | 14 / 0 | -0.001 | 64.9% |
-| 3 junk, splits 0-19, `exact_form` | 0.626 | 14 / 0 | -0.001 | 64.9% |
-| 3 junk, splits 0-19, rounding only, `input_test="equation"` | 0.456 | 8 / 22 | -4.090 | 23.0% |
-| 3 junk, splits 0-19, `exact_form`, `input_test="equation"` | 0.513 | 18 / 18 | -4.090 | 17.1% |
-| 3 junk, splits 0-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.595 | 19 / 18 | -0.190 | 6.2% |
+| 0 junk, splits 0-9, rounding only, `input_test="equation"` | -0.264 | 5 / 14 | -35.307 | — |
+| 0 junk, splits 0-9, `exact_form`, `input_test="equation"` | -0.179 | 19 / 9 | -35.307 | — |
+| 0 junk, splits 0-9, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.605 | 17 / 17 | -0.255 | — |
+| 0 junk, splits 10-19, `exact_form=False` | 0.555 | — | — | — |
+| 0 junk, splits 10-19, rounding only | 0.555 | 0 / 0 | -0.001 | — |
+| 0 junk, splits 10-19, whole equation only | 0.610 | 11 / 1 | -0.068 | — |
+| 0 junk, splits 10-19, `exact_form` | 0.610 | 11 / 1 | -0.068 | — |
+| 0 junk, splits 10-19, rounding only, `input_test="equation"` | 0.535 | 6 / 12 | -0.839 | — |
+| 0 junk, splits 10-19, `exact_form`, `input_test="equation"` | 0.620 | 17 / 8 | -0.115 | — |
+| 0 junk, splits 10-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.560 | 17 / 17 | -1.452 | — |
+| 3 junk, splits 0-19, `exact_form=False` | 0.570 | — | — | 81.2% |
+| 3 junk, splits 0-19, rounding only | 0.570 | 0 / 0 | -0.001 | 81.2% |
+| 3 junk, splits 0-19, whole equation only | 0.627 | 14 / 0 | +0.000 | 65.1% |
+| 3 junk, splits 0-19, `exact_form` | 0.627 | 14 / 0 | -0.001 | 65.1% |
+| 3 junk, splits 0-19, rounding only, `input_test="equation"` | 0.456 | 8 / 22 | -4.090 | 22.9% |
+| 3 junk, splits 0-19, `exact_form`, `input_test="equation"` | 0.513 | 18 / 18 | -4.090 | 17.0% |
+| 3 junk, splits 0-19, `exact_form`, `input_test="equation"`, `parsimony_alpha=0.05` | 0.595 | 19 / 18 | -0.190 | 6.3% |
 
 ## False discoveries, 600 replicates of each design
 

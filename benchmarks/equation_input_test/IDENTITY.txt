@@ -9,7 +9,7 @@ designs  proxy_snr1_n300_k5:1       same  5 terms
 designs  null_n1000_p20:0           same  0 terms
 designs  null_n1000_p20:1           same  0 terms
 suite    diamonds:1                 same  2 terms
-suite    tips:1                     same  5 terms
+suite    tips:1                     same  2 terms
 suite    friedman1:1                same  13 terms
 suite    mpg:1                      same  4 terms
 suite    california_housing:1       same  24 terms

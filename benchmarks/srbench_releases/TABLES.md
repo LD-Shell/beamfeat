@@ -120,10 +120,12 @@ Changed by more than 0.005: 650_fri_c0_500_50 0.851 → 0.904; 557_analcatdata_a
 
 | measure | 0.9.0 | 0.10.0 | 0.11.0 |
 | :-- | --: | --: | --: |
-| median R² | 0.975 | 0.975 | 0.975 |
-| mean R² | 0.831 | 0.831 | 0.831 |
-| median size, nodes | 15.0 | 15.0 | 15.0 |
-| datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 0 / 0 |
+| median R² | **0.975** | **0.975** | 0.974 |
+| mean R² | **0.831** | **0.831** | 0.827 |
+| median size, nodes | **15.0** | **15.0** | 16.0 |
+| datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 0 / 1 |
+
+Changed by more than 0.005: first_principles_newton 0.993 → 0.953.
 
 ## Accuracy when tuned as SRBench tunes
 
@@ -133,10 +135,10 @@ SRBench 2025, five splits: six settings by cross-validation on three folds (two 
 
 | measure | 0.9.0 | 0.10.0 | 0.11.0 |
 | :-- | --: | --: | --: |
-| median R² | 0.671 | 0.671 | 0.671 |
-| mean R² | 0.619 | 0.619 | **0.627** |
+| median R² | 0.671 | 0.671 | **0.679** |
+| mean R² | 0.619 | 0.619 | **0.628** |
 | median size, nodes | 184.5 | 184.5 | 184.5 |
-| datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 2 / 0 |
+| datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 3 / 0 |
 
 ### SRBench 2025 first principles: 13 datasets
 
@@ -144,7 +146,7 @@ SRBench 2025, five splits: six settings by cross-validation on three folds (two 
 | :-- | --: | --: | --: |
 | median R² | 0.975 | 0.975 | 0.975 |
 | mean R² | 0.839 | 0.839 | 0.839 |
-| median size, nodes | 16.0 | 16.0 | 16.0 |
+| median size, nodes | **16.0** | **16.0** | 18.0 |
 | datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 0 / 0 |
 
 ## Fit time

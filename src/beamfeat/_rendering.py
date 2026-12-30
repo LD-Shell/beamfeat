@@ -578,9 +578,9 @@ class _EquationsMixin:
     def _path_scope_note(self, screened: int) -> str:
         """Footer line of :meth:`equations` stating what the guarantee covers."""
         if not self.fdr_controlled_:
-            return (
-                "No line carries the FDR guarantee: fdr_controlled_ is False, since "
-                "selection did not run on rows held out of the search."
+            return "No line carries the FDR guarantee: fdr_controlled_ is False, since " + (
+                "knockoffs are heuristic for classification." if self._heuristic_screen()
+                else "selection did not run on rows held out of the search."
             )
         last = f"the screened set of {screened} term{'' if screened == 1 else 's'}"
         if len(getattr(self, "equations_", None) or range(screened)) == screened:

@@ -294,7 +294,9 @@ def _fit_jobs(
             values = _apply_rows(spec, operand_rows[columns[which[part]]], constants[part])
             paired = partner_of[which[part]]
             if partner_rows is not None and (paired >= 0).any():
-                values[paired >= 0] *= partner_rows[paired[paired >= 0]]
+                # A product out of range scores as non-finite, and the job is passed over.
+                with np.errstate(over="ignore"):
+                    values[paired >= 0] *= partner_rows[paired[paired >= 0]]
             scores[part] = _correlation_rows(values, target)
         return scores
 

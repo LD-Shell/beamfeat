@@ -72,11 +72,11 @@ one of them, please cite its source as well:
 | :-- | :-- | :-- |
 | any fit with the default selector | permutation p-values with the add-one estimator, and the Benjamini–Yekutieli correction | [Phipson & Smyth (2010)](#ref-phipson2010); [Benjamini & Yekutieli (2001)](#ref-benjamini2001) |
 | `selection_correction="bh"` | the Benjamini–Hochberg correction, in place of Benjamini–Yekutieli | [Benjamini & Hochberg (1995)](#ref-benjamini1995) |
-| `selector="knockoff"` or `KnockoffSelector` | fixed-X knockoffs with knockoff+ when there are more than twice as many rows as columns, model-X Gaussian knockoffs otherwise | [Barber & Candès (2015)](#ref-barber2015); [Candès et al. (2018)](#ref-candes2018) |
+| `selector="knockoff"` or `KnockoffSelector` | fixed-X knockoffs with knockoff+ when there are more than twice as many rows as linearly independent columns, model-X Gaussian knockoffs otherwise | [Barber & Candès (2015)](#ref-barber2015); [Candès et al. (2018)](#ref-candes2018) |
 | `KnockoffSelector(s_method="ci")` | the conditional-independence knockoff | [Liu & Rigollet (2019)](#ref-liu2019) |
 | `parsimony_alpha` | the multiplier bootstrap for the best fit noise can reach | [Fan & Zhou (2016)](#ref-fan2016) |
-| `input_test=True` | sequential Monte Carlo p-values | [Besag & Clifford (1991)](#ref-besag1991) |
-| any default regression fit that tests a whole equation (`exact_form`), `fit_report` on new rows, `screen_equation(test="conditional")`, or `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
+| `input_test=True` or `"equation"` | sequential Monte Carlo p-values | [Besag & Clifford (1991)](#ref-besag1991) |
+| any default regression fit that tests a whole equation (`exact_form`), `fit_report` on new rows of a regression, `screen_equation(test="conditional")`, or `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
 | `screen_equation` | permutation p-values with the add-one estimator and the Benjamini–Yekutieli correction, or Benjamini–Hochberg; with `input_test=True`, sequential Monte Carlo p-values | [Phipson & Smyth (2010)](#ref-phipson2010); [Benjamini & Yekutieli (2001)](#ref-benjamini2001) or [Benjamini & Hochberg (1995)](#ref-benjamini1995); [Besag & Clifford (1991)](#ref-besag1991) |
 
 [Statistical guarantees](guarantees.md) explains what each procedure

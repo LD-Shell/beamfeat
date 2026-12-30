@@ -29,6 +29,7 @@ from beamfeat.expression import Evaluator, Node, _divides_by_input, _sympy_symbo
 from beamfeat.scoring import Scorer, _as_codes, _r2, is_constant
 from beamfeat.search import DEFAULT_BINARY, DEFAULT_FITTED, DEFAULT_UNARY, BeamSearch, report
 from beamfeat.selection import (
+    KnockoffSelector,
     Selector,
     _adjusted_p_values,
     _benjamini_hochberg,
@@ -684,6 +685,10 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         rate = "modified FDR" if getattr(self, "_modified_fdr_", False) else "FDR"
         return f"  [{rate} {'approximately ' if conditional else ''}controlled over the {self.fdr_scope_}]"
 
+    def _heuristic_screen(self) -> bool:
+        """Whether the screen has no guarantee to give: knockoffs on a classification target."""
+        return getattr(self, "_heuristic_", False)
+
     def _resolve_fdr_scope(self) -> None:
         """Record which set :attr:`fdr_controlled_` is a statement about.
 
@@ -757,7 +762,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             warnings.warn(f"beamfeat certification: {diagnostic}", UserWarning, stacklevel=5)
         if result.n_selected == 0:
             n_screened = int(self.selection_result_.n_selected)
-            if n_eligible < n_screened:
+            if self._heuristic_screen():
+                instead = "The screened terms are returned instead, and knockoffs carry no guarantee for classification."
+            elif n_eligible < n_screened:
                 instead = (
                     f"Of the {n_screened} screened terms, the {n_eligible} eligible for the equation "
                     f"{'is' if n_eligible == 1 else 'are'} returned instead; the screen's guarantee "
@@ -859,7 +866,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         :attr:`selection_report_`. At the default ``parsimony="forward"`` the
         returned features are a data-dependent subset of that set, which is
         not re-tested at level q; under ``parsimony=None`` they *are* the
-        set. ``False`` when the screen rejected no null (the estimator then
+        set. ``False`` for knockoffs on a classification target, whose
+        selection is heuristic, and when the screen rejected no null (the estimator then
         returns no features, or under ``on_no_discoveries="fallback"`` the
         unfiltered search output, which carries no FDR guarantee, and a
         warning says so) or when selection ran on the search rows; ``None``
@@ -888,7 +896,11 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         if self._problem_type == "classification":
             y = _as_codes(y)
 
-        self._warn_constant_columns(X, feature_names)
+        lost = self._warn_constant_columns(X, feature_names)
+        if lost:
+            # Part of the rows can keep such a column in range, so nothing below may read it.
+            X = X.copy()
+            X[:, lost] = 0.0
         rows = self._split_rows(n_samples)
         # What fit_report() reads besides the public attributes.
         self._stage_rows_ = {
@@ -899,7 +911,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         }
         self._retested_: list[Node] = []
         self._correction_: str | None = None
-        self._modified_fdr_ = False
+        self._modified_fdr_ = self._heuristic_ = False
         self._input_status_ = "not run, the screen rejected no null" if self.input_test else None
         self._condition_: float | None = None
         nodes = self._search(X, y, rows, feature_names, units)
@@ -922,10 +934,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             nodes, candidate_nodes, forward_path = self._select(
                 X, y, rows, feature_names, units, nodes, whole_nodes
             )
+            if self._heuristic_screen():
+                # The selector warns that its guarantee is for regression, so the flag cannot claim one.
+                self.fdr_controlled_ = False
         return self._finalise(X, nodes, candidate_nodes, forward_path, feature_names, units)
 
-    def _warn_constant_columns(self, X: np.ndarray, feature_names: list[str]) -> None:
-        """Warn about input columns with no variation, which cannot be selected."""
+    def _warn_constant_columns(self, X: np.ndarray, feature_names: list[str]) -> list[int]:
+        """Warn about input columns that cannot be selected, and return those whose variance is out of range."""
         # A column with no variation cannot be selected: it standardises to
         # zeros, so its association with the target is zero at every depth it
         # appears in. That is the correct outcome and costs nothing, but it is
@@ -944,6 +959,19 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 UserWarning,
                 stacklevel=3,
             )
+        # The search needs the variance itself, which can leave the range of float64 where the values do not.
+        lost = [index for index, name in enumerate(feature_names)
+                if name not in flat and not 0.0 < Evaluator._variance(X[:, index]) < np.inf]
+        if lost:
+            shown = ", ".join(str(feature_names[index]) for index in lost[:5])
+            warnings.warn(
+                f"beamfeat: {len(lost)} of {len(feature_names)} columns "
+                f"({shown}{', ...' if len(lost) > 5 else ''}) hold numbers too large or too small for the search, "
+                "whose variance is out of range, and cannot be selected. Express them in units that bring them nearer 1.",
+                UserWarning,
+                stacklevel=3,
+            )
+        return lost
 
     def _split_rows(self, n_samples: int) -> _Rows:
         """Split the training rows into search, selection and re-test rows.
@@ -1154,6 +1182,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         selector = self._make_selector(warn=True)
         self._correction_ = getattr(selector, "correction", None)
         self._modified_fdr_ = getattr(selector, "offset", 1) == 0
+        # An instance's own problem type is the one it runs with, whatever the estimator's.
+        self._heuristic_ = isinstance(selector, KnockoffSelector) and "classification" in (
+            self._problem_type, selector.problem_type)
         self.equations_ = []
         # A single candidate is screened like any other set: only the
         # multiplicity correction is trivial for it, not the test.
@@ -1476,7 +1507,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         self, nodes: list[Node], keep_order: list[int], screened: set[int], retest: tuple[int, int] | None
     ) -> None:
         """The verbose report of the result set and what the guarantee covers."""
-        if retest is not None and retest[0]:
+        if self._heuristic_screen():
+            scope = f", of {len(screened)} selected; knockoffs carry no guarantee for classification"
+        elif retest is not None and retest[0]:
             conditional = self.certify_test == "conditional"
             given = f", each given the other {retest[1] - 1}" if conditional and retest[1] > 1 else ""
             covers = "those terms, tested in the longer equation" if given and retest[0] < retest[1] else "the fitted equation"
@@ -1561,7 +1594,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         kept_columns: list[np.ndarray] = []
         for node in nodes:
             values = full_evaluator.transform_values(node)
-            if values is not None:
+            if values is not None and not Evaluator._variance(values) < np.inf:
+                # In range on each part of the rows, but no scaler can use it on all of them.
+                warnings.warn(
+                    f"beamfeat: the term {node.name} is left out: its variance over all the training rows is out of range. "
+                    "Express its inputs in units that bring them nearer 1.",
+                    UserWarning,
+                    stacklevel=4,
+                )
+            elif values is not None:
                 kept_nodes.append(node)
                 kept_columns.append(values)
 

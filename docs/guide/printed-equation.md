@@ -60,8 +60,8 @@ R² slightly higher on average and a little lower in a few fits.
 
 On real data the check costs accuracy. Real targets tend to carry many
 modest effects, each adding little, so the step stops after a few terms
-(one to five on 10 of 12 real datasets), and held-out score fell on 9 of the
-12 (tips 0.470 to 0.405, diabetes 0.433 to 0.381). Use it to look for a short
+(one to five on 10 of 12 real datasets), and held-out score fell by more
+than 0.005 on 9 of the 12 (tips 0.467 to 0.405, diabetes 0.433 to 0.381). Use it to look for a short
 law, not for prediction. It is a stopping rule, not a guarantee on the terms
 it keeps; the path in `equations()` is the same either way, and only the
 marked line moves.
@@ -227,7 +227,8 @@ p-values are approximate; the guarantees page states its null and what its
 validity rests on. It works when the subset it receives is short. On a long
 subset whose terms nearly reproduce one another, no term adds anything given
 the rest, the re-test rejects no null, and the estimator returns the whole
-screened set with only the screen's marginal guarantee
+screened set, less any term `input_test` removed, with only the screen's
+marginal guarantee
 (`certification_result_.n_selected` is 0, and a `NoDiscoveriesWarning` says
 so). After the forward step that happened in about nine fits in ten at a
 signal-to-noise ratio of 1 (`benchmarks/parsimony_holdout/`). So after the

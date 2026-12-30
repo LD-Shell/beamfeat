@@ -1095,6 +1095,40 @@ class TestConstantColumns:
             _fast(BeamFeatRegressor, selector="permutation").fit(X, y)
         assert not [entry for entry in caught if "columns are constant" in str(entry.message)]
 
+    @pytest.mark.parametrize("scale", [1e-170, 1e155])
+    def test_a_column_whose_variance_is_out_of_range_is_reported(self, rng, scale):
+        X = rng.uniform(0.2, 1.8, (300, 3))
+        y = 2 * X[:, 0] + X[:, 1] + rng.normal(0, 0.04, 300)
+        X[:, 0] *= scale
+        with pytest.warns(UserWarning, match=r"1 of 3 columns \(x0\) hold numbers too large or too small") as caught:
+            model = _fast(BeamFeatRegressor).fit(X, y)
+        assert not [entry for entry in caught if "columns are constant" in str(entry.message)]
+        assert not any("x0" in formula for formula in model.feature_formulas_)
+
+    @pytest.mark.parametrize("estimator", [BeamFeatRegressor, BeamFeatClassifier, BeamFeatTransformer])
+    def test_a_column_out_of_range_only_on_all_the_rows_is_not_used(self, rng, estimator):
+        X = rng.uniform(0.2, 1.8, (600, 2))
+        y = 2 * X[:, 0] + X[:, 1] + rng.normal(0, 0.04, 600)
+        y = y > 3 if estimator is BeamFeatClassifier else y
+        X[:, 0] *= 1.4e153
+        with np.errstate(over="ignore"):
+            assert np.isfinite(X[:300, 0].var()) and np.isinf(X[:, 0].var())
+        before = X.copy()
+        with pytest.warns(UserWarning, match=r"1 of 2 columns \(x0\) hold numbers too large or too small"):
+            model = estimator(max_depth=1, random_state=0).fit(X, y)
+        assert model.n_features_out_ and not any("x0" in formula for formula in model.feature_formulas_)
+        assert np.array_equal(X, before)
+        used = model.transform(X) if estimator is BeamFeatTransformer else model.predict(X)
+        assert np.all(np.isfinite(used)) and np.ptp(used.astype(float)) > 0
+
+    def test_a_term_out_of_range_only_on_all_the_rows_is_left_out(self, rng):
+        x = rng.uniform(0.2, 1.8, (600, 1))
+        y = x[:, 0] ** 2 + rng.normal(0, 0.01, 600)
+        settings = dict(max_depth=1, unary_ops=("square",), binary_ops=(), fitted_ops=(), include_originals=False, random_state=0)
+        with pytest.warns(UserWarning, match=r"the term \(x0\)\^2 is left out: its variance"):
+            model = BeamFeatTransformer(**settings).fit(x * np.sqrt(7.1e152), y)
+        assert model.n_features_out_ == 0
+
     def test_long_lists_are_truncated(self, rng):
         X, y = self._with_constants(rng, 8)
         with pytest.warns(UserWarning, match=r"8 of 11 columns are constant.*\.\.\."):

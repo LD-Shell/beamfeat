@@ -43,9 +43,10 @@ paper's numbers).
   that are off by default. 0.10.0 gives 0.9.0's fits on all 1,430 items: its
   new options are off by default and its default prediction policy warns as
   0.9.0 did. 0.11.0 turns `exact_form` on for regression: with
-  `exact_form=False` it gives 0.10.0's fits on all 1,430. At its default 1,002
+  `exact_form=False` it gives 0.10.0's fits on 1,429; the other, penguins 1, is
+  one on which least squares had lost a term to its units. At its default 1,001
   items keep 0.10.0's formulas and score; on 356 only the constants differ,
-  rounded to the simplest values the data do not rule out, and on 72 the
+  rounded to the simplest values the data do not rule out, and on 73 the
   formulas do.
 - **Accuracy.** Between releases at their defaults, held-out accuracy moves
   little. `fitted_ops` solves three more of the 60 Feynman-panel fits,
@@ -154,7 +155,7 @@ paper's numbers).
 | Search stress laws: exact | 0.883 | 0.883 | 0.883 | 0.883 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | Feynman panel: solved, of 60 / exact form, of the 45 it checks | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 60 / 40 |
 | Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 | 0.9624 | 0.9700 |
-| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 | 0.7268 | 0.7263 |
+| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 | 0.7268 | 0.7260 |
 | High-dimensional, 5 datasets: mean R² | 0.609 | 0.585 | 0.600 | 0.600 | 0.645 | 0.645 | 0.645 | 0.644 | 0.644 | 0.644 | 0.644 |
 | Junk-column equations (of 40) | 21 | 21 | 23 | 23 | 27 | 27 | 27 | 27 | 27 | 27 | 22 |
 | Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 | 2.02 | 2.04 |
@@ -176,7 +177,7 @@ Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 | breast_cancer | 0.979 | 0.979 | 0.974 | 0.974 | 0.971 | 0.971 | 0.971 | 0.975 | 0.975 | 0.975 | 0.975 |
 | mpg | 0.864 | 0.864 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 |
 | diamonds | 0.850 | 0.850 | 0.853 | 0.853 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 |
-| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 |
+| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.801 |
 | tips | 0.462 | 0.462 | 0.461 | 0.461 | 0.472 | 0.472 | 0.472 | 0.470 | 0.470 | 0.470 | 0.467 |
 | california_housing | 0.691 | 0.699 | 0.695 | 0.695 | 0.690 | 0.690 | 0.690 | 0.686 | 0.686 | 0.686 | 0.686 |
 | communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.647 | 0.647 | 0.647 |
@@ -255,8 +256,8 @@ means over the 8 items, where the option was timed.
 | HC3 statistic, re-testing with `parsimony_alpha` (0.9.0, against 0.8.3's) | 3 / 6 / 2 | california_housing -0.017 | 6.8 → 9.1 | +0.001 | 1.03 | 1.00 |
 | `node_penalty=0.0001, beam_penalty=0.002` (0.10.0) | 0 / 6 / 5 | eyedata -3.002 | 12.6 → 9.3 | -0.071 | 0.99 | 0.99 |
 | `sin_scaled`, `cos_scaled` in `fitted_ops` (0.10.0) | 3 / 8 / 1 | riboflavin -0.023 | 13.6 → 14.2 | -0.018 | 1.10 | 1.02 |
-| `exact_form` (0.11.0's default, against `exact_form=False`) | 0 / 11 / 0 | tips -0.003 | 12.6 → 12.6 | 0.000 | 1.11 | 1.01 |
-| `input_test="equation"` (0.11.0) | 0 / 8 / 3 | tips -0.018 | 12.6 → 11.3 | -0.612 | 1.91 | 0.99 |
+| `exact_form` (0.11.0's default, against `exact_form=False`) | 0 / 11 / 0 | tips -0.003 | 12.5 → 12.5 | 0.000 | 1.11 | 1.01 |
+| `input_test="equation"` (0.11.0) | 0 / 8 / 3 | tips -0.018 | 12.5 → 11.3 | -0.612 | 1.91 | 0.99 |
 
 The two 0.7.0 rows take its changes one at a time: the magnitude slots are
 0.7.0 against 0.7.0 with `magnitude_slots=0`, and the guard is 0.7.0 with

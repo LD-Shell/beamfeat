@@ -12,6 +12,7 @@ from beamfeat import (
     BeamFeatClassifier,
     BeamFeatRegressor,
     BeamFeatTransformer,
+    KnockoffSelector,
     NoDiscoveriesError,
     NoDiscoveriesWarning,
     PermutationSelector,
@@ -272,6 +273,41 @@ class TestSelectionIntegration:
 
 
 class TestSelectorDiagnosticsSurfaced:
+    @pytest.mark.parametrize("holdout", [None, 0.3])
+    def test_knockoffs_claim_no_guarantee_for_classification(self, holdout, capsys):
+        """The selector warns that classification is heuristic, so nothing the fit reports may claim control."""
+        rng = np.random.default_rng(0)
+        X = rng.standard_normal((900, 12))
+        signal = X.sum(axis=1) + 0.3 * rng.normal(size=900)
+        settings = dict(max_depth=0, selector="knockoff", random_state=0, verbose=1, parsimony_holdout=holdout)
+        with pytest.warns(UserWarning, match="the classification path is heuristic"):
+            model = BeamFeatClassifier(**settings).fit(X, signal > 0)
+        assert model.n_features_out_ and model.fdr_controlled_ is False and model.fdr_scope_ is None
+        printed = capsys.readouterr()
+        assert "NOT FDR controlled" in printed.out + printed.err and "guarantee covers" not in printed.out + printed.err
+        assert "no false discovery rate is guaranteed: knockoffs are heuristic" in str(model.fit_report())
+        assert "knockoffs are heuristic for classification" in str(model.equations())
+        regression = BeamFeatRegressor(**settings).fit(X, signal)
+        assert regression.fdr_controlled_ is True and regression.fdr_scope_ == "printed equation"
+        # Nothing selected is no guarantee either, but not for that reason.
+        with pytest.warns(NoDiscoveriesWarning):
+            empty = BeamFeatRegressor(**settings).fit(X, rng.normal(size=900))
+        assert "is guaranteed\n" in str(empty.fit_report()) and not empty.fit_report().heuristic_screen
+
+    @pytest.mark.parametrize("estimator", [BeamFeatTransformer, BeamFeatRegressor, BeamFeatClassifier])
+    def test_a_selector_instance_for_classes_claims_no_guarantee_in_any_estimator(self, estimator):
+        rng = np.random.default_rng(0)
+        X = rng.standard_normal((400, 5))
+        y = (X.sum(axis=1) + 0.3 * rng.normal(size=400) > 0).astype(int)
+        selector = KnockoffSelector(problem_type="classification", target_fdr=0.25, random_state=0)
+        with pytest.warns(UserWarning, match="the classification path is heuristic"):
+            model = estimator(selector=selector, target_fdr=0.25, max_depth=0, random_state=0).fit(X, y)
+        assert model.n_features_out_ and model.fdr_controlled_ is False and model.fdr_scope_ is None
+        # The fit keeps what ran, whatever the settings are changed to later.
+        model.set_params(selector="permutation")
+        if hasattr(model, "fit_report"):
+            assert model.fit_report().heuristic_screen and "knockoffs are heuristic" in str(model.fit_report())
+
     def test_knockoff_unsatisfiability_is_a_visible_warning(self):
         """A knockoff configuration that cannot select must warn through the
         warnings module, not only the logger, so notebook users see it."""

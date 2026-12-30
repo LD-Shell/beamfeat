@@ -145,7 +145,7 @@ class NewRows:
             empty without targets.
         n_scored: The number of those rows.
         n_tested: Rows the terms were tested on: the same rows, or 0 when no
-            term was tested.
+            term was tested, or none could be.
         n_repeated: Rows equal to a row of the fit in every input and the
             target; ``None`` when that was not or could not be compared.
         overlap: ``"none"``, ``"some"`` or ``"all"`` of the rows, for that
@@ -201,6 +201,8 @@ class FitReport:
         fdr_scope: ``fdr_scope_``: the set the level is a statement about.
         modified_fdr: Whether the level is of the modified false discovery
             rate, which is what ``KnockoffSelector(offset=0)`` controls.
+        heuristic_screen: Whether the screen was knockoffs on a classification
+            target, which carry no guarantee.
         whole_equation: What became of the whole equation of ``exact_form``:
             ``"used"``, or why it was not; ``None`` for a classifier.
         retest: The :class:`Retest`, or ``None`` when none ran.
@@ -242,6 +244,7 @@ class FitReport:
     inputs_not_tested: tuple[str, ...] = ()
     new_rows: NewRows | None = None
     modified_fdr: bool = False
+    heuristic_screen: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """The record as plain Python values that ``json.dump`` accepts.
@@ -307,7 +310,8 @@ class FitReport:
             if self.fdr_scope == "re-tested terms":
                 lines.append(f"    each null is about the equation with all {again.tested} terms re-tested, not the one printed")
         else:
-            lines.append("  no false discovery rate is guaranteed")
+            lines.append("  no false discovery rate is guaranteed"
+                         + (": knockoffs are heuristic for classification" if self.heuristic_screen else ""))
         if self.input_test is not None:
             lines.append(f"  input test: {self.input_test}")
         if self.inputs_not_rejected:
@@ -342,7 +346,7 @@ class FitReport:
                 row.append(_p(term.retest_p_value))
             if intervals:
                 low, high = term.new_interval or (math.nan, math.nan)
-                row += [_number(term.new_coefficient), f"{low:.4g} to {high:.4g}" if math.isfinite(high - low) else "-"]
+                row += [_number(term.new_coefficient), f"{low:.4g} to {high:.4g}" if _finite(low) and _finite(high) else "-"]
             if tested:
                 verdict = ("cannot be tested" if term.new_rejected is None
                            else "rejected" if term.new_rejected else "not rejected")
@@ -372,15 +376,18 @@ class FitReport:
             lines.append(f"  {_count(new.n_flagged, 'row')} flagged as extrapolation")
         if new.n_tested:
             rejected = sum(bool(term.new_rejected) for term in self.terms)
+            n_tested = sum(term.new_rejected is not None for term in self.terms)
             regression = self.restrictions is not None
             against = "given the equation's others" if regression else "against the classes on its own"
             again = " again" if self.hypotheses else ""
-            lines.append(f"  {rejected} of {_count(len(self.terms), 'null')} rejected{again}, each term {against}, "
+            lines.append(f"  {rejected} of {_count(n_tested, 'null')} rejected{again}, each term {against}, "
                          f"at {'nominal ' if regression else ''}false discovery rate {self._level():g}")
-            if regression and rejected < len(self.terms):
+            if n_tested < len(self.terms):
+                lines.append(f"  {_count(len(self.terms) - n_tested, 'term')} cannot be tested on these rows")
+            if regression and rejected < n_tested:
                 lines.append("  not rejected: not enough evidence on these rows that the term adds to the others; "
                              "near-copies can each read so")
-            few = [t.formula for t in self.terms if t.few_rows]
+            few = [t.formula for t in self.terms if t.few_rows and t.new_rejected is not None]
             if few:
                 lines.append(f"  fewer than {_FEW_ROWS} rows determine {', '.join(few)}: its test rejects too often, "
                              "so a rejection does not confirm it")
@@ -401,8 +408,13 @@ def _count(n: int, noun: str) -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
-def _number(value: float | None) -> str:
-    return "-" if value is None or not math.isfinite(value) else f"{value:.4g}"
+def _finite(value: float | Decimal) -> bool:
+    # A Decimal stands for a number float cannot hold, which math.isfinite would call infinite.
+    return value.is_finite() if isinstance(value, Decimal) else math.isfinite(value)
+
+
+def _number(value: float | Decimal | None) -> str:
+    return "-" if value is None or not _finite(value) else f"{value:.4g}"
 
 
 def _p(value: float | None) -> str:
@@ -587,10 +599,13 @@ def _on_new_rows(
                     scores["log_loss"] = float(log_loss(truth, model.predict_proba(X[defined]), labels=model.classes_))
         if why is None:
             evidence = _retest(model, matrix[defined], truth, regression, level)
+            if all(record.get("new_rejected") is None for record in evidence):
+                # Of a regression only: against the classes, a constant term has p = 1.
+                why = "each is constant on these rows, rests on one of them or is a combination of the others"
     n_defined = int(defined.sum())
     return NewRows(
         n_rows=len(X), n_undefined=len(X) - n_defined, n_flagged=flagged, scores=scores,
-        n_scored=n_defined if scores else 0, n_tested=n_defined if evidence else 0,
+        n_scored=n_defined if scores else 0, n_tested=n_defined if evidence and why is None else 0,
         n_repeated=n_repeated, overlap=overlap, independent=independent, not_tested=why,
     ), evidence
 
@@ -692,4 +707,5 @@ def _fit_report(model: Any, X: Any, y: Any, independent: bool) -> FitReport:
         retest=retest, input_test=getattr(model, "_input_status_", None), inputs_not_rejected=tuple(name for name in names if name in used & missed),
         inputs_not_tested=tuple(name for name in names if name in untested),
         new_rows=new, modified_fdr=bool(getattr(model, "_modified_fdr_", False)),
+        heuristic_screen=model._heuristic_screen(),
     )

@@ -5,9 +5,9 @@ design,n,rejected,effective,covered,flagged,samples
 "lognormal column, noise growing with it",50,0.094,6.2182,0.955,1.0,2000
 "lognormal column, noise growing with it",200,0.106,12.2839,0.9385,1.0,2000
 "lognormal column, noise growing with it",1000,0.1075,32.0804,0.947,0.852,2000
-"1 on a tenth of the rows, normal noise",50,0.0705,6.3637,0.972,1.0,2000
+"1 on a tenth of the rows, normal noise",50,0.07275541795665634,6.3637,0.972,1.0,2000
 "1 on a tenth of the rows, normal noise",200,0.0885,24.8873,0.9515,0.9985,2000
 "1 on a tenth of the rows, normal noise",1000,0.112,123.782,0.9445,0.0,2000
-"1 on a tenth of the rows, skewed noise, larger there",50,0.1415,6.4245,0.899,1.0,2000
+"1 on a tenth of the rows, skewed noise, larger there",50,0.1466321243523316,6.4245,0.899,1.0,2000
 "1 on a tenth of the rows, skewed noise, larger there",200,0.1065,24.8306,0.9235,0.999,2000
 "1 on a tenth of the rows, skewed noise, larger there",1000,0.0975,124.1673,0.9395,0.0,2000

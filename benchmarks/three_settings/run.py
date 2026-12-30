@@ -1,11 +1,14 @@
 """The three settings of the "Choosing a setting" page, measured side by side.
 
     python run.py default parsimony_alpha input_test both
+    python run.py input_test --studies suite,highdim   # some of the studies only
     python run.py rescore
 
 Each setting named on the command line is fitted on every item below and
-written to results/<setting>.jsonl, one record per fit; a rerun skips the
-items a file already holds. Run one process per setting to use more cores.
+written to results/<setting>.jsonl, one record per fit. An interrupted run
+resumes: items a file already holds from the installed version are skipped,
+and a file from another version stops the run, so move the old results away
+first. Run one process per setting to use more cores.
 `rescore` then scores again, on the rows every setting predicts, the splits
 where some setting left test rows without a prediction.
 
@@ -135,21 +138,25 @@ def items():
 _BENCH_DATA = {}
 
 
-def main(settings):
+def main(settings, studies=None):
     for setting in settings:
         kw = SETTINGS[setting]
         path = HERE / "results" / f"{setting}.jsonl"
         path.parent.mkdir(exist_ok=True)
         done = set()
         if path.exists():
-            done = {(r["study"], r["item"]) for r in map(json.loads, path.open())}
+            held = list(map(json.loads, path.open()))
+            if any(r["beamfeat"] != beamfeat.__version__ for r in held):
+                raise SystemExit(f"{path} holds records of another version; move them away to rerun")
+            done = {(r["study"], r["item"]) for r in held}
         with path.open("a") as out:
             for study, item, fit in items():
-                if (study, item) in done:
+                if (study, item) in done or (studies and study not in studies):
                     continue
-                start = time.perf_counter()
+                start, cpu = time.perf_counter(), time.process_time()
                 model, record = fit(kw)
                 record.update(study=study, item=item, setting=setting, seconds=time.perf_counter() - start,
+                              cpu_seconds=time.process_time() - cpu,
                               terms=len(model.features_), fdr_controlled=bool(model.fdr_controlled_),
                               formulas=list(model.feature_formulas_), **ENV)
                 out.write(json.dumps(record) + "\n")
@@ -188,4 +195,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["rescore"]:
         rescore()
     else:
-        main(sys.argv[1:] or list(SETTINGS))
+        args = sys.argv[1:]
+        only = args.pop(args.index("--studies") + 1).split(",") if "--studies" in args else None
+        main([a for a in args if a != "--studies"] or list(SETTINGS), only)

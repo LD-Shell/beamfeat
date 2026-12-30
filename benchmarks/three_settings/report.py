@@ -46,8 +46,8 @@ def cell(setting, study, name):
 
 
 def time_ratio(setting, keys):
-    """Geometric mean over keys of this setting's fit time over the default's."""
-    logs = [math.log(BY[setting][k]["seconds"] / BY["default"][k]["seconds"]) for k in keys]
+    """Geometric mean over keys of this setting's CPU time over the default's."""
+    logs = [math.log(BY[setting][k]["cpu_seconds"] / BY["default"][k]["cpu_seconds"]) for k in keys]
     return math.exp(sum(logs) / len(logs))
 
 
@@ -62,14 +62,14 @@ def sweep():
           "signal's standard deviation; 1,000 training rows and 10 seeds per level. R² is against the "
           "noiseless target on 2,000 new rows. A term reads an unrelated column when it uses any column "
           "but `x0` and `x1`.\n")
-    print("| noise | setting | median terms | terms reading an unrelated column | median R² | median fit (s) |")
+    print("| noise | setting | median terms | terms reading an unrelated column | median R² | median fit (CPU s) |")
     print("| --: | :-- | --: | --: | --: | --: |")
     for level in ("0.1", "0.3", "0.5", "1.0"):
         for s in SETTINGS:
             rs = [r for r in R[s] if r["study"] == "sweep" and r["item"].startswith(f"noise{level}:")]
             junk, terms = sum(r["junk_terms"] for r in rs), sum(r["terms"] for r in rs)
             print(f"| {level} | {LABEL[s]} | {st.median(r['terms'] for r in rs):g} | {junk} of {terms} | "
-                  f"{st.median(r['score'] for r in rs):.3f} | {st.median(r['seconds'] for r in rs):.1f} |")
+                  f"{st.median(r['score'] for r in rs):.3f} | {st.median(r['cpu_seconds'] for r in rs):.1f} |")
     print()
 
 
@@ -94,8 +94,8 @@ def real():
     print("| better / same / worse | — | " + " | ".join("{} / {} / {}".format(*counts[s]) for s in SETTINGS[1:]) + " |")
     keys = [k for k in BY["default"] if k[0] in ("suite", "highdim") and k[1].split(":")[0] in REAL_SUITE + REAL_HIGHDIM]
     print("| fit time (× default) | 1 | " + " | ".join(f"{time_ratio(s, keys):.1f}" for s in SETTINGS[1:]) + " |")
-    note = ("\nFit time is the geometric mean, over the 60 fits, of each fit's time over the default's on the "
-            "same split. The settings ran in parallel processes, one per setting, on one core each.")
+    note = ("\nFit time is the geometric mean, over the 60 fits, of each fit's CPU time over the default's on "
+            "the same split, each fit on one core.")
     splits = sorted({(f["study"], f["item"], f["rows"], f["of"]) for f in RESCORED})
     if splits:
         note += (" On " + "; ".join(f"{item} ({rows} of {of} test rows)" for _, item, rows, of in splits) +

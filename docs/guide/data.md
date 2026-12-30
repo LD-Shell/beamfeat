@@ -57,7 +57,9 @@ that always reads 9.81 is constant. So, by the same rule, is a column whose
 spread is under about a trillionth of its size: a time stamp of 1.7 billion
 seconds that varies by a millisecond. Subtract a local origin from such a
 column first. Use `is_constant` to apply the same
-test before fitting.
+test before fitting. The search also needs a column's variance to be a number
+float64 can hold, so values beyond about 10¹⁵⁰ or below 10⁻¹⁵⁰ need other units;
+the fit warns of a column it loses to this.
 
 A constant with a genuine unit is a different matter: gravity is m/s² whether
 or not it varies, and expressions built from it are unit-checked, so label it.

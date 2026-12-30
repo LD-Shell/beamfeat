@@ -8,7 +8,7 @@ Sixteen of the 70 search deeper than the default, the Feynman panel and four sea
 | :-- | --: | --: | --: |
 | 1 to 4, default search | 24 | 1.16 | +0.03 s |
 | 1 to 4, Feynman panel at depth 3 | 12 | 1.04 | +0.01 s |
-| 5 to 9 | 12 | 1.18 | +0.05 s |
+| 5 to 9 | 12 | 1.19 | +0.05 s |
 | 10 to 30 | 13 | 1.06 | +0.02 s |
 | 81 to 4,088 | 9 | 0.90 | -0.27 s |
 
@@ -26,6 +26,7 @@ steps out.
 Each fit is a fresh process on one core, the releases taking turns, and a time is the fastest of three to
 six, two for the three largest tables, because other programs shared the machine. 0.11.0 was timed in a
 later run, four fits each in turn with 0.10.0 (`pair.csv.gz`); its ratios to the older releases go through 0.10.0.
+`concrete`, the one of the 70 that a later fix changed, was timed again on the final code, 14 fits each.
 
 Against 0.10.0, held-out R² rose by 0.005 or more on 6 of the 70, all simulated, and fell by as much on none. It is the
 mean of five splits, from [`../release_comparison/`](../release_comparison/TABLES.md), for the main suite, the Feynman panel and

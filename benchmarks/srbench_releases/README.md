@@ -31,8 +31,15 @@ What the table does not say:
   median change over the 122 is zero. Split by split, 383 of 1,220 rose by more than 0.005 and 5 fell by as much.
 - **The 122 names are 120 tables**: `197_cpu_act` and `573_cpu_act` are the same file, and `227_cpu_small` and `562_cpu_small`.
 - **Tuned as SRBench tunes, little changes.** With six settings chosen by cross-validation on SRBench 2025's 25 datasets,
-  the median R² is the same for all three releases (0.671 on the 12 black-box ones). 0.10.0 ran there as 0.9.1.dev0, its development version. Two datasets gained,
-  `650_fri_c0_500_50` (0.845 to 0.904), a simulation, and `678_visualizing_environmental` (0.327 to 0.363), and none fell.
+  the median R² on the 12 black-box ones is 0.679, against 0.671 for both earlier releases, and on the 13 first-principles
+  ones it is the same. 0.10.0 ran there as 0.9.1.dev0, its development version. Three datasets gained more than 0.005,
+  `650_fri_c0_500_50` (0.845 to 0.904), a simulation, `678_visualizing_environmental` (0.327 to 0.363) and `1089_USCrime`
+  (0.752 to 0.768, 47 rows), and none fell by as much.
+- **On SRBench 2025's 13 first-principles tables one dataset fell** at the default settings: the median of five splits of
+  `first_principles_newton` (30 rows, in SI units) went from 0.993 to 0.953. The forward step and the search
+  no longer lose a term to its units, and here keep others. One split fell from 0.996 to −156.5, almost all of it from one of
+  its eight test rows, whose masses are outside the training range; `predict` warns of that row. The other 12 medians did not
+  move by 0.005.
 - **0.10.0's default scores as 0.9.0's**, so its columns differ only where sine and cosine are switched on. The one fit of these
   whose score differs is a split of `first_principles_kepler` with four training rows, on which 0.10.0 counts ties in the
   permutation test that 0.9.0 missed.

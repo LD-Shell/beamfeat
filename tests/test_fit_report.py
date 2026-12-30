@@ -230,6 +230,42 @@ def test_the_reason_no_term_is_tested(cancelling):
     report = model.fit_report(held, y[600:])
     assert [term.new_rejected is None for term in report.terms] == ["x1" not in term.formula for term in report.terms]
     assert "cannot be tested" in str(report)
+    untested = sum(term.new_rejected is None for term in report.terms)
+    assert 0 < untested < len(report.terms) and report.new_rows.n_tested == 300
+    assert f" of {len(report.terms) - untested} null" in str(report)
+    assert f"{untested} term{'s' if untested > 1 else ''} cannot be tested on these rows" in str(report)
+
+
+@pytest.mark.parametrize("new", ["constant", "one row", "combination"])
+def test_rows_on_which_no_term_can_be_tested_are_not_counted_as_tested(new):
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(600, 2))
+    model = BeamFeatRegressor(max_depth=0, random_state=0).fit(X, X @ [2, 1] + rng.normal(size=600))
+    held = np.zeros((50, 2))
+    if new == "one row":
+        held[0] = 1
+    elif new == "combination":
+        held[:] = rng.normal(size=(50, 1))
+    report = model.fit_report(held, rng.normal(size=50))
+    assert [term.new_p_value for term in report.terms] == [None, None]
+    assert (report.new_rows.n_scored, report.new_rows.n_tested) == (50, 0) and report.new_rows.scores
+    assert report.new_rows.not_tested == (
+        "each is constant on these rows, rests on one of them or is a combination of the others")
+    assert "no term is tested: each is constant" in str(report) and "rejected again" not in str(report)
+    classifier = BeamFeatClassifier(max_depth=0, random_state=0).fit(X, X @ [2, 1] > 0)
+    if new == "constant":  # against the classes, a term that does not vary has a test, and p = 1
+        report = classifier.fit_report(held, np.arange(50) % 2 == 0)
+        assert report.new_rows.n_tested == 50 and [term.new_p_value for term in report.terms] == [1.0, 1.0]
+
+
+def test_numbers_beyond_float_are_printed():
+    rng = np.random.default_rng(0)
+    x = rng.uniform(0.2, 1.8, (800, 1))
+    y = (2 * x[:, 0] + 0.04 * rng.normal(size=800)) * 1e157
+    model = BeamFeatRegressor(max_depth=0, random_state=0).fit(x[:600] * 1e-152, y[:600])
+    report = model.fit_report(x[600:] * 1e-152, y[600:])
+    row = next(line for line in str(report).splitlines() if line.startswith("x0 "))
+    assert row.count("e+309") == 4 and " - " not in row
 
 
 def test_new_rows_without_targets_are_only_checked(cancelling):
@@ -494,7 +530,7 @@ def test_a_model_saved_before_these_records_has_a_report(cancelling):
     X, y, _ = cancelling
     model = BeamFeatRegressor(random_state=0, exact_form=False, parsimony_holdout=0.3).fit(X[:600], y[:600])
     for name in ("_stage_rows_", "_training_keys_", "_condition_", "_correction_", "_whole_status_", "_input_status_",
-                 "_retested_", "_term_places_", "_modified_fdr_", "whole_equation_used_", "constants_rounded_"):
+                 "_retested_", "_term_places_", "_modified_fdr_", "_heuristic_", "whole_equation_used_", "constants_rounded_"):
         vars(model).pop(name, None)
     for record in model.selection_report_:
         del record["test"], record["given"]

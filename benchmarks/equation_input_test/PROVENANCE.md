@@ -30,7 +30,7 @@ were then renamed from the prototype's name. `check_identity.py` fits
 `prototype.py`'s regressor and beamfeat's `input_test="equation"` on 21 items
 across the six studies: at commit 9844b0c, which added the option, the terms
 and coefficients are the same on all 21.
-The `default` and `input_test` rows are beamfeat 0.8.2's. `IDENTITY.txt` is the check's output.
+The `default` and `input_test` rows are beamfeat 0.8.2's. `IDENTITY.txt` is the check's output at that commit.
 
 ## Environment
 

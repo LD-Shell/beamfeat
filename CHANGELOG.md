@@ -9,8 +9,10 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 `BeamFeatRegressor` now aims to print a compact law exactly, by a new setting,
 `exact_form`, that is on by default. With `exact_form=False` the fits are
-0.10.0's on all 1,425 regression items of `benchmarks/release_comparison/`,
-and the default is on its five classification items. Classifiers
+0.10.0's on 1,424 of the 1,425 regression items of
+`benchmarks/release_comparison/`; the other, a split of penguins, changes with
+the fix for units below. The default's are 0.10.0's on its five classification
+items. Classifiers
 no longer depend on what the classes are called, and those of three classes or
 more are more accurate for it.
 
@@ -86,7 +88,8 @@ more are more accurate for it.
   junk columns added and 10% noise, equations that read a junk column fell
   from 33.8% to 0.8%, and exact formulas rose from 10.8% to 46.2%. On small
   tables the input test can cost accuracy: held-out R² fell by more than 0.005
-  on 8 of 43 and rose on 20.
+  on 7 of 43, on one of them by 17.6 for a single test row outside the
+  training range, and rose on 21, against `exact_form=False`.
 - `fit_report(X_new, y_new)`, on the regressor and the classifier, gathers the
   evidence for a fit in one record that prints as text and exports with
   `to_dict()`. On rows the fit never saw it scores the equation, tests each
@@ -131,7 +134,14 @@ more are more accurate for it.
   had dropped a column of numbers some 10¹³ times smaller than another's: of
   two inputs so scaled, one was lost and R² fell from 1.0 to 0.6. When a
   direction is lost, the fit is now solved on standardised columns as well. A
-  fit that loses none is the same as before, to the last bit.
+  fit that loses none is the same as before, to the last bit. Small tables in
+  SI units can move either way: over five splits of SRBench 2025's
+  `first_principles_newton`, 30 rows, median R² fell from 0.993 to 0.953.
+- `fdr_controlled_` is `False` after a knockoff screen for classes, whose
+  selection is heuristic, as its warning already said.
+- A column whose variance is beyond float64, with values near 10¹⁵⁴ or 10⁻¹⁷⁰,
+  is left out with a warning. It had been lost without one, or had made the
+  fit fail.
 - Two columns of one name are refused. `screen_equation`, `equation()` and the
   exports keep columns apart whose names are also those of functions or of
   other columns.

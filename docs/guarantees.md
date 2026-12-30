@@ -18,14 +18,16 @@ measured calibration and the knockoff selectors.
 | :-- | :-- | :-- | :-- |
 | The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | regression with `exact_form=False`; classification | the formula is independent of the target |
 | The screened set with a whole equation's terms | FDR ≤ `target_fdr`, approximately: [few or skewed rows can break it](#where-the-approximation-is-poor) | default for regression | for those terms, that the term adds nothing linear given the equation's others; for the rest, as above |
-| A knockoff selection | FDR ≤ `target_fdr` with `offset=1`, the default; fixed-X under a linear model with Gaussian noise | `selector="knockoff"` | the formula is independent of the target given the other candidates |
+| A knockoff selection | FDR ≤ `target_fdr` with `offset=1`, the default; fixed-X under a linear model with Gaussian noise | `selector="knockoff"`, regression only | the formula is independent of the target given the other candidates |
 | The printed equation | FDR ≤ `target_fdr`, by the test that chose it, when `fdr_scope_` is `"printed equation"` | `parsimony=None` (the screened set printed whole), or `parsimony_holdout` (re-tested on rows held back; [when it rejects no null](#re-test-fallback), the screened set is printed) | as the screen's |
 | The terms given to a conditional re-test | FDR ≤ `target_fdr`, approximately | `parsimony_holdout` with `certify_test="conditional"` | the term adds nothing linear given the other terms re-tested |
-| The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test` | the column is independent of the target and of the term's other columns |
+| The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test=True` | the column is independent of the target and of the term's other columns |
+| The columns of the equations | FDR ≤ `target_fdr` across the columns tested | `input_test="equation"` | the column is independent of the target and of the equation's other columns |
 | The default printed equation | none of its own: a subset of the screened set | default | |
 | Coefficients and their intervals | none | | |
 
-`fdr_controlled_` says whether a fit carries a guarantee, and `fdr_scope_`
+`fdr_controlled_` says whether a fit carries a guarantee (`False` for
+knockoffs on a classification target, where they are heuristic), and `fdr_scope_`
 says over which set: `"screened set"`, `"printed equation"`, or `"re-tested
 terms"` when a conditional re-test dropped some of the terms it tested. The
 rows of `selection_report_` name each formula's test under `"test"`; a
@@ -130,15 +132,21 @@ the others leave unexplained; the guarantee is the same. On 76 constructed
 columns knockoff+ power rose from 0.000 to 0.205
 (`benchmarks/knockoff_s_method.py`).
 
-**Statistic.** The lasso-path signed maximum, computed from the inner
+**Statistic.** For fixed-X regression, the lasso-path signed maximum, computed from the inner
 products `[X X̃]'[X X̃]` and `[X X̃]'y` alone, as the fixed-X guarantee
 requires. On five designs at q = 0.1, 50 trials each, knockoff+ realised at
 most 0.084. The guarantee costs power where columns are correlated: 0.43 with
 pairs correlated 0.9, against 0.84 for 0.4.2's statistic, which it did not
-cover (`benchmarks/release_comparison/`).
+cover (`benchmarks/release_comparison/`). For Model-X and for classification it
+is the difference of cross-validated lasso coefficients.
+
+**Classification.** The guarantee is for a linear model with Gaussian noise, so
+on classes knockoffs are a heuristic: the fit warns, and `fdr_controlled_` is
+`False`.
 
 **Model-X Gaussian** (Candès et al., 2018), used only when `n ≤ 2p`, assumes
-jointly Gaussian features, which constructed features are not; a warning is
+jointly Gaussian features of known covariance. Constructed features are not
+Gaussian and the covariance is estimated, so its level is nominal; a warning is
 recorded, and the permutation selector is the better choice there.
 `construction="gaussian"` asks for it at any number of rows.
 
@@ -287,8 +295,9 @@ On 20 seeds of `y = x0*x1` among 10 junk columns, 11 of the default's
 equations read a junk column and 1 of those with `input_test="equation"`, at
 the same held-out R² (`benchmarks/release_comparison/`). In ten fits of
 `x0/x1` with noise as large as the signal, 78 of the default's 92 terms read
-an unrelated column, and 3 of the 21 with `input_test=True`. On 12 real datasets held-out score fell on 7, by up to 0.044,
-and fits took 3.7 times as long (`benchmarks/three_settings/`).
+an unrelated column, and 3 of the 21 with `input_test=True`. On 12 real datasets
+held-out score fell by more than 0.005 on 7, by up to 0.044, and fits took 3.5 times as long
+(`benchmarks/three_settings/`).
 
 A junk column correlated with a real one is not null in this sense, so its
 null can be rejected and the term kept; testing it given the other columns
@@ -305,7 +314,7 @@ available together:
 | :-- | :-- | :-- | :-- |
 | `parsimony="forward"` (default) | yes | no: it covers the screened set | no |
 | `parsimony=None` | no | yes, without `input_test` | no |
-| `parsimony_holdout` | yes | yes, when the re-test rejects a null | yes |
+| `parsimony_holdout` | yes | yes, when the re-test rejects a null; a [conditional one](#conditional-re-test) covers them as terms of the equation it tested | yes |
 
 [Choosing a setting](settings.md) compares them on the same data, beside
 `parsimony_alpha` and `input_test`.
@@ -349,6 +358,7 @@ together. The re-test does not remove terms that ride on a true one, such as
 `(a*b/c) * x7`, because such a term is related to the target; the next two
 options are for those.
 
+<a id="conditional-re-test"></a>
 **`certify_test="conditional"`** re-tests each printed term given the others,
 with a Freedman–Lane permutation test (Freedman & Lane, 1983): the target and
 the term are residualised on the other terms, the target's residuals are
@@ -383,7 +393,7 @@ the printed terms from 18.4 to 1.1 and the share of terms outside the law from
 `parsimony_holdout=0.3, certify_test="conditional"` that share was 0.07 to
 0.09 at signal to noise 1 and 0.000 at 3. On real data it costs accuracy: real
 targets carry many modest effects, and held-out score fell by more than 0.005
-on 9 of 12 datasets, tips from 0.470 to 0.405 (`benchmarks/three_settings/`).
+on 9 of 12 datasets, tips from 0.467 to 0.405 (`benchmarks/three_settings/`).
 Use it to look for a short law, and leave it off for prediction.
 
 **The equation list.** `equations()` and `equations_` record the forward path

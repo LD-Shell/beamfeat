@@ -76,19 +76,21 @@ selection rows were set on splits 0-9; 10-19 were fitted afterwards.
 | :-- | --: | --: | --: |
 | `exact_form` | 0-19 | 14 / 0 | -0.001 |
 | `exact_form` | 10-19 | 11 / 1 | -0.068 |
-| rounding only, `input_test="equation"` | 0-19 | 5 / 13 | -0.888 |
-| `exact_form`, `input_test="equation"` | 0-19 | 20 / 8 | -0.185 |
-| the same with `parsimony_alpha=0.05` | 0-19 | 20 / 12 | -0.788 |
+| rounding only, `input_test="equation"` | 0-19 | 5 / 12 | -17.648 |
+| `exact_form`, `input_test="equation"` | 0-19 | 21 / 7 | -17.648 |
+| the same with `parsimony_alpha=0.05` | 0-19 | 19 / 14 | -0.798 |
 
 The whole equation was used in 21% of the fits. Of the 14 tables that rose, 9
 are Friedman simulations. The rounding alone
 moved no table by 0.005, since few of these fits fix every coefficient to
 within a tenth. Two of the 43 tables, those on sleep apnea, repeat 25 pairs of
-codes over 19 subjects, and rows of every subject are on both sides of a split. The input test can cost accuracy on small tables, most on
-`519_vinnie` (380 rows, two inputs) without the whole equation and on
-`230_machine_cpu` (209 rows) with it: a column whose null
-it fails to reject takes its terms with it. With three junk columns added,
-64.9% of the equations read one, 80.9% with `exact_form=False`, and 17.1% with
+codes over 19 subjects, and rows of every subject are on both sides of a split. The input test can cost accuracy on small tables: a column whose null
+it fails to reject takes its terms with it. The fall of 17.6 is one split of
+`678_visualizing_environmental` (111 rows), where a test row outside the range
+of the training rows is missed by 350; without that split the largest falls are
+0.89 on `519_vinnie` (380 rows, two inputs) without the whole equation and 0.17
+on `230_machine_cpu` (209 rows) with it. With three junk columns added,
+65.1% of the equations read one, 81.2% with `exact_form=False`, and 17.0% with
 the input test, which then loses more: 18 tables fell and 18 rose.
 
 ## False discoveries

@@ -24,8 +24,8 @@ conda install -c conda-forge beamfeat pint sympy mpmath   # + pint, sympy and mp
 
 Python 3.10 or newer, on Linux, macOS or Windows. There are no upper version
 pins. The test suite is run against the newest releases on Python 3.10 to
-3.15 (scikit-learn 1.9.1 from Python 3.11, and
-1.7.2, the newest that supports it, on 3.10; numpy 2.2 to 2.5), and against
+3.15 (in December 2026, scikit-learn 1.10.0 and numpy 2.6 from Python 3.12,
+and the last to support them, 1.9.1 and 2.4 on 3.11 and 1.7.2 and 2.2 on 3.10), and against
 the oldest supported stack (scikit-learn 1.6.1, numpy 1.26, joblib 1.2),
 which leaves pint and pandas out so that the tests that need them show they
 skip cleanly without them. The same tests pass on Windows and macOS with
