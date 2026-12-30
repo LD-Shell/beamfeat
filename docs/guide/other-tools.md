@@ -118,7 +118,7 @@ which the approximation is poor.
 `found.kept_terms` holds the kept terms as the tool wrote them. To use them,
 refit their coefficients on the rows the tool searched, `X_search`, never on
 the rows that screened them. `found.p_values`, `found.marginal`,
-`found.untestable` and the input test's pairs and p-values are on the result
+`found.removed`, `found.untestable`, `found.test` and the input test's pairs and p-values are on the result
 as well (see the [API reference](../api.md#beamfeat.screen)).
 
 A term undefined on any held-out row, or constant across them, cannot be

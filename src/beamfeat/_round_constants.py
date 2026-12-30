@@ -90,10 +90,14 @@ def round_constants(matrix: np.ndarray, target: np.ndarray) -> tuple[np.ndarray,
     limit = float(np.sqrt(np.log(n_rows)))
     centred = target - target.mean()
     floor = _ROUNDING * float(np.abs(target).max())
+    with np.errstate(over="ignore"):
+        total = float(centred @ centred)
+    if not 0.0 < total < np.inf:
+        return None
     values, errors, loss = _fit(design, target)
     if not np.isfinite(loss) or np.any(limit * errors[:-1] > _WIDEST * np.abs(values[:-1])):
         return None
-    allowed = max(loss * (1.0 + _MAX_COST), _RSS_FLOOR * float(centred @ centred))
+    allowed = max(loss * (1.0 + _MAX_COST), _RSS_FLOOR * total)
     fixed: dict[int, float] = {}
     refused: set[int] = set()
     while True:

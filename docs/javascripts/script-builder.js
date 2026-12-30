@@ -561,9 +561,11 @@
     }
     if (wants("stability")) {
       imports.names("beamfeat", "stability_report");
+      if (ordered) imports.names("sklearn.model_selection", "TimeSeriesSplit");
       blocks.push([
-        ...(ordered ? ["# It holds out random rows, so its scores are optimistic for a time series."] : []),
-        ...render("report = ", call("stability_report", [code(model), code(seen), code("y")]), 0),
+        ...(ordered ? ["# Each split fits on earlier rows and scores on the rows that follow them."] : []),
+        ...render("report = ", call("stability_report", [code(model), code(seen), code("y")],
+          ordered ? [["cv", code("TimeSeriesSplit(n_splits=5)")]] : []), 0),
         "print(report)",
       ]);
     }

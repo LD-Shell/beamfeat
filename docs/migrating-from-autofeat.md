@@ -52,7 +52,7 @@ unpatched from scikit-learn 1.6 through 1.9.
 | `transformations=('1/','exp','log','abs','sqrt','^2','^3')` | `unary_ops=("reciprocal","exp","log","abs","sqrt","square","cube")` | all seven exist; `beamfeat`'s default omits `exp` and `cube`. autofeat's optional `'sin'` and `'cos'` are `"sin"` and `"cos"`; `angle_columns` applies them to the columns it names only |
 | *(no equivalent)* | `binary_ops=("mul","div","add","sub")` | binary operators are configurable |
 | `units={...}`, `apply_pi_theorem=True` | `units={...}` | accepts pint quantities or strings (`"kg"`, `"m / s**2"`); enforced at expression construction rather than as a separate theorem pass |
-| `categorical_cols=[...]` | *(not supported)* | compose explicitly: `make_pipeline(ColumnTransformer(...), BeamFeatRegressor(...))` |
+| `categorical_cols=[...]` | `categorical_columns=[...]` | takes columns of numeric codes and lets the search use `[x = c]`, 1 where the column holds the code `c`; encode text first, for instance with scikit-learn's `OrdinalEncoder` |
 | `feateng_cols=[...]` | *(not supported)* | subset `X` before fitting |
 | `n_jobs=1` | `n_jobs=1` | parallelises the search over cores; the fitted result is the same for every value |
 | `verbose=0` | `verbose=0` | same |
@@ -96,8 +96,9 @@ Exhaustive expansion does not need to *see* a signal marginally in order to
 generate the right basis. On targets with a strong non-monotone interaction —
 Friedman #1 is the standard example — autofeat's brute-force expansion finds
 structure that correlation-guided beam search prunes. On four of five splits
-of Friedman #1 it reaches R² 0.94 to 0.96 where `beamfeat` reaches 0.72 to
-0.79; on the fifth it returns −103. Take the win on the typical split as real
+of Friedman #1 it reaches R² 0.94 to 0.96 where `beamfeat` 0.4.2, the paper's
+version, reaches 0.72 to 0.79 (0.11.0 reaches 0.85 to 0.88 on the release
+comparison's five splits); on the fifth it returns −103. Take the win on the typical split as real
 and the mean as unusable, which is the shape of the trade: `beamfeat` accepts
 a lower ceiling as the price of a guarantee and a floor. Quantified in
 [Statistical guarantees](guarantees.md).

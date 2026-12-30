@@ -468,7 +468,7 @@ value beyond 2π in absolute value draws a warning, since it is then likely
 in degrees; the fit goes on. With column 1 above in degrees:
 
 ```text
-UserWarning: beamfeat: angle_columns has values beyond 2π, likely degrees: x1 (|x| up to 284.1). sin and cos take radians; convert with np.radians first.
+UserWarning: beamfeat: angle_columns has values beyond 2π, likely degrees: x1 (|x| up to 285.4). sin and cos take radians; convert with np.radians first.
 ```
 
 A column of radians that winds more than once around the circle draws it

@@ -52,7 +52,7 @@ __all__ = ["FitReport", "NewRows", "Retest", "TermReport"]
 
 # Above this, a coefficient depends on what the other terms explain (Belsley, Kuh & Welsch, 1980).
 _CONDITION = 30.0
-# Below this many effective rows the conditional test rejects too often (benchmarks/conditional_test/).
+# Below this many effective rows the conditional test can reject too often, under skewed noise (benchmarks/conditional_test/).
 _FEW_ROWS = 50
 
 
@@ -279,7 +279,7 @@ class FitReport:
         names = {"marginal": "candidates of the search, each against the target",
                  "conditional": "terms of a whole equation, each given the others (approximate)",
                  "not recorded": "candidates; this model was saved by a version that did not record the test"}
-        seen = "the search's own rows" if self.selection_reused else "rows the search did not see"
+        seen = "rows the search had used" if self.selection_reused else "rows the search did not see"
         if self.hypotheses:
             count = f"{self.rows['selection']:,} " if self.rows else ""
             lines.append(f"  screen, on {count}{seen}:")
@@ -298,12 +298,9 @@ class FitReport:
         elif self.fdr_controlled:
             certified = again is not None and again.rejected and self.fdr_scope in ("printed equation", "re-tested terms")
             tests = {again.test} if certified else set(self.hypotheses)
-            if "conditional" in tests:
-                level, why = "nominally", "; conditional tests are approximate"
-            elif self.correction == "bh":
-                level, why = "at most", ", if the tests depend on each other positively (Benjamini-Hochberg)"
-            else:
-                level, why = "at most" if tests == {"marginal"} else "nominally", ""
+            level = "at most" if tests == {"marginal"} else "nominally"
+            why = ", if the tests depend on each other positively (Benjamini-Hochberg)" if self.correction == "bh" else ""
+            why += "; conditional tests are approximate" if "conditional" in tests else ""
             rate = "modified false discovery rate" if self.modified_fdr else "false discovery rate"
             lines.append(f"  {rate} {level} {self.target_fdr:g} over the {self.fdr_scope}, "
                          f"by the {'re-test' if certified else 'screen'}{why}")
@@ -379,9 +376,10 @@ class FitReport:
             n_tested = sum(term.new_rejected is not None for term in self.terms)
             regression = self.restrictions is not None
             against = "given the equation's others" if regression else "against the classes on its own"
-            again = " again" if self.hypotheses else ""
+            again = " again" if any(counts["rejected"] for counts in self.hypotheses.values()) else ""
+            nominal = "nominal " if regression or self.correction == "bh" else ""
             lines.append(f"  {rejected} of {_count(n_tested, 'null')} rejected{again}, each term {against}, "
-                         f"at {'nominal ' if regression else ''}false discovery rate {self._level():g}")
+                         f"at {nominal}false discovery rate {self._level():g}")
             if n_tested < len(self.terms):
                 lines.append(f"  {_count(len(self.terms) - n_tested, 'term')} cannot be tested on these rows")
             if regression and rejected < n_tested:
@@ -389,8 +387,8 @@ class FitReport:
                              "near-copies can each read so")
             few = [t.formula for t in self.terms if t.few_rows and t.new_rejected is not None]
             if few:
-                lines.append(f"  fewer than {_FEW_ROWS} rows determine {', '.join(few)}: its test rejects too often, "
-                             "so a rejection does not confirm it")
+                lines.append(f"  fewer than {_FEW_ROWS} rows determine {', '.join(few)}: such a test can reject too often, "
+                             "so a rejection does not confirm the term")
             lines.append(f"  the tests {'and intervals are approximate, and ' if regression else ''}hold only if these rows "
                          "played no part in the fit or its settings, "
                          + ("as independent=True states" if new.independent else "which this report cannot check"))
@@ -634,6 +632,8 @@ def _new_data(model: Any, X: Any, y: Any, regression: bool) -> tuple[np.ndarray 
             y = y.astype(np.float64)
             if not np.isfinite(y).all():
                 raise ValueError("y_new contains NaN or infinity")
+        elif any(label is None or label != label for label in y.tolist()):
+            raise ValueError("y_new contains missing values")
     return X, y
 
 

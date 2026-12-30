@@ -92,15 +92,14 @@ out += ["## Accuracy at the default settings", "", "Each dataset's median over i
         *accuracy(bb[fri], "of them, the `fri_c` (Friedman) simulations"),
         *accuracy(new[~first], "SRBench 2025 black box"), *accuracy(new[first], "SRBench 2025 first principles")]
 
-# Tuned as SRBench tunes: six settings by three-fold cross-validation, then one refit. 0.10.0 was 0.9.1 while in development.
+# Tuned as SRBench tunes: six settings by three-fold cross-validation, then one refit.
 sweep = pd.read_csv(HERE.parent / "srbench_versions/splits.csv")
-parts = [sweep[sweep["method"] == method].assign(version=version) for version, method in (("0.9.0", "090_shared"), ("0.10.0", "091_shared"))]
-parts.append(pd.read_csv(HERE / "tuned_0.11.0.csv").assign(version="0.11.0"))
+parts = [sweep[sweep["method"] == "090_shared"].assign(version="0.9.0")]
+parts += [pd.read_csv(HERE / f"tuned_{version}.csv").assign(version=version) for version in ("0.10.0", "0.11.0")]
 tuned = pd.concat(parts, ignore_index=True)
 assert (tuned.groupby("version")["r2"].size() == 125).all()
 assert tuned.groupby(["dataset", "seed"])["version"].nunique().eq(3).all()
-out += ["## Accuracy when tuned as SRBench tunes", "", "SRBench 2025, five splits: six settings by cross-validation on three folds (two on Kepler's four rows), then one refit. "
-        "0.10.0 ran as 0.9.1.dev0, its development version.", ""]
+out += ["## Accuracy when tuned as SRBench tunes", "", "SRBench 2025, five splits: six settings by cross-validation on three folds (two on Kepler's four rows), then one refit.", ""]
 physics = tuned["dataset"].str.startswith("first_principles")
 for part, title in ((tuned[~physics], "black box"), (tuned[physics], "first principles")):
     m = part.groupby(["version", "dataset"])[["r2", "nodes"]].median()

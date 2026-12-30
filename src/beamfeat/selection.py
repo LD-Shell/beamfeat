@@ -986,6 +986,7 @@ class _ConditionalPermutationSelector(PermutationSelector):
         _test_block(tests, n_samples, n_permutations, self.random_state, p_values, marginal)
         p_values = np.maximum(p_values, floors)
 
+        self.untestable_ = untestable
         if untestable:
             messages.append(
                 f"{len(untestable)} of {n_features} features could not be tested given the others "

@@ -129,16 +129,16 @@ Changed by more than 0.005: first_principles_newton 0.993 → 0.953.
 
 ## Accuracy when tuned as SRBench tunes
 
-SRBench 2025, five splits: six settings by cross-validation on three folds (two on Kepler's four rows), then one refit. 0.10.0 ran as 0.9.1.dev0, its development version.
+SRBench 2025, five splits: six settings by cross-validation on three folds (two on Kepler's four rows), then one refit.
 
 ### SRBench 2025 black box: 12 datasets
 
 | measure | 0.9.0 | 0.10.0 | 0.11.0 |
 | :-- | --: | --: | --: |
 | median R² | 0.671 | 0.671 | **0.679** |
-| mean R² | 0.619 | 0.619 | **0.628** |
+| mean R² | 0.619 | 0.622 | **0.628** |
 | median size, nodes | 184.5 | 184.5 | 184.5 |
-| datasets better / worse than 0.9.0 by 0.005 |  | 0 / 0 | 3 / 0 |
+| datasets better / worse than 0.9.0 by 0.005 |  | 1 / 0 | 3 / 0 |
 
 ### SRBench 2025 first principles: 13 datasets
 

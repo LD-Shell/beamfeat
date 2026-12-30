@@ -76,6 +76,7 @@ one of them, please cite its source as well:
 | `KnockoffSelector(s_method="ci")` | the conditional-independence knockoff | [Liu & Rigollet (2019)](#ref-liu2019) |
 | `parsimony_alpha` | the multiplier bootstrap for the best fit noise can reach | [Fan & Zhou (2016)](#ref-fan2016) |
 | `input_test=True` or `"equation"` | sequential Monte Carlo p-values | [Besag & Clifford (1991)](#ref-besag1991) |
+| any default regression fit that uses a whole equation (`whole_equation_used_`) | the extended BIC, which chooses its terms | [Chen & Chen (2008)](#ref-chen2008) |
 | any default regression fit that tests a whole equation (`exact_form`), `fit_report` on new rows of a regression, `screen_equation(test="conditional")`, or `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
 | `screen_equation` | permutation p-values with the add-one estimator and the Benjamini–Yekutieli correction, or Benjamini–Hochberg; with `input_test=True`, sequential Monte Carlo p-values | [Phipson & Smyth (2010)](#ref-phipson2010); [Benjamini & Yekutieli (2001)](#ref-benjamini2001) or [Benjamini & Hochberg (1995)](#ref-benjamini1995); [Besag & Clifford (1991)](#ref-besag1991) |
 
@@ -109,6 +110,9 @@ guarantees in beamfeat, and under which assumptions.
   controlled variable selection. *Journal of the Royal Statistical Society:
   Series B (Statistical Methodology)*, 80(3), 551–577.
   <https://doi.org/10.1111/rssb.12265>
+- <a id="ref-chen2008"></a>Chen, J., & Chen, Z. (2008). Extended Bayesian
+  information criteria for model selection with large model spaces.
+  *Biometrika*, 95(3), 759–771. <https://doi.org/10.1093/biomet/asn034>
 - <a id="ref-diciccio2017"></a>DiCiccio, C. J., & Romano, J. P. (2017). Robust
   permutation tests for correlation and regression coefficients. *Journal of
   the American Statistical Association*, 112(519), 1211–1220.
@@ -191,6 +195,13 @@ guarantees in beamfeat, and under which assumptions.
       journal = {Journal of the Royal Statistical Society: Series B (Statistical Methodology)},
       volume  = {80}, number = {3}, pages = {551--577}, year = {2018},
       doi     = {10.1111/rssb.12265}
+    }
+    @article{chen2008extended,
+      title   = {Extended {Bayesian} information criteria for model selection with large model spaces},
+      author  = {Chen, J. and Chen, Z.},
+      journal = {Biometrika},
+      volume  = {95}, number = {3}, pages = {759--771}, year = {2008},
+      doi     = {10.1093/biomet/asn034}
     }
     @article{diciccio2017robust,
       title   = {Robust permutation tests for correlation and regression coefficients},

@@ -1219,13 +1219,15 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                         X, y, rows, feature_names, units, matrix, selection_data, selection_target,
                         candidate_nodes, searched or eligible,
                     )
-                if whole_order and self._prefer_whole(matrix, selection_target, whole_order, keep_order, eligible):
+                if whole_order and self._prefer_whole(
+                    matrix, selection_target, whole_order, keep_order, eligible, candidate_nodes
+                ):
                     order, scores, _ = self._forward_path(matrix, selection_target, whole_order)
                     keep_order, retest, forward_path = sorted(order), None, (order, scores, len(order))
                     self._alpha_stop_, self.whole_equation_used_ = None, True
                     self._whole_status_ = "used"
                 elif whole_order and self._alpha_stop_ and self._prefer_whole(
-                    matrix, selection_target, whole_order, forward_path[0][:self._alpha_stop_], eligible
+                    matrix, selection_target, whole_order, forward_path[0][:self._alpha_stop_], eligible, candidate_nodes
                 ):
                     # With parsimony_alpha the whole equation would be used, so the hint would be wrong.
                     self._alpha_stop_ = None
@@ -1239,9 +1241,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     nodes, selector.target_fdr, rows.use_holdout, selection_result.warnings_raised
                 )
 
-            if not set(whole_order) <= screened:
-                failed = len(set(whole_order) - screened)
-                self._whole_status_ = f"not used, the null of {failed} of its {len(whole_order)} terms was not rejected"
+            self._note_not_rejected(whole_order, screened, kept)
             self.selection_report_ = self._selection_records(
                 candidate_nodes, selection_result, screened, kept, whole_order
             )
@@ -1311,7 +1311,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             with np.errstate(over="raise", divide="raise", invalid="raise"):
                 nodes = whole_equation(
                     evaluator.leaf_nodes(), evaluate, inputs[:, varying], _in_range(y[sample]), self.random_state,
-                    self._angle_names(feature_names),
+                    self._angle_names(feature_names), "inv_shift" in self.fitted_ops,
                 )
         except (FloatingPointError, np.linalg.LinAlgError) as error:
             report(self.verbose, 1, f"whole equation: skipped, the numbers are too large or too small ({error})")
@@ -1382,13 +1382,24 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         positions = list(range(matrix.shape[1], n_tests))
         return np.column_stack([matrix, extra]), candidate_nodes + list(whole_nodes), result, positions
 
-    def _prefer_whole(self, matrix, target, whole_order: list[int], keep_order: list[int], screened: set[int]) -> bool:
+    def _note_not_rejected(self, whole_order: list[int], screened: set[int], kept: set[int]) -> None:
+        """Say so when the null of some of the whole equation's terms was not rejected."""
+        failed = len(set(whole_order) - screened)
+        if failed:
+            # With no certified term of the search's own, its certified terms are the equation.
+            used = "used in part" if kept and kept <= set(whole_order) else "not used"
+            self._whole_status_ = f"{used}, the null of {failed} of its {len(whole_order)} terms was not rejected"
+
+    def _prefer_whole(
+        self, matrix, target, whole_order: list[int], keep_order: list[int], screened: set[int], nodes: list[Node]
+    ) -> bool:
         """Whether the whole equation replaces the forward step's.
 
         Only when the null of every one of its terms was rejected (and, with
         ``input_test="equation"``, of every column it reads), its R^2 on
         the selection rows is within ``parsimony_tol`` of the forward step's
-        equation or above it, and its BIC there is smaller.
+        equation or above it, and its BIC there is smaller. ``node_penalty``
+        is taken off both R^2, as the forward step takes it off.
         """
         if not set(whole_order) <= screened:
             self._whole_status_ = "not used, the input test did not reject the null of every column it reads"
@@ -1405,7 +1416,11 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
         ours, theirs = rss(whole_order), rss(keep_order)
         n_rows = numeric.size
-        return ours - theirs <= self.parsimony_tol * total and (
+        allowed = self.parsimony_tol
+        penalty = float(getattr(self, "node_penalty", 0.0))
+        if penalty:
+            allowed -= penalty * (sum(term_cost(nodes[i]) for i in whole_order) - sum(term_cost(nodes[i]) for i in keep_order))
+        return ours - theirs <= allowed * total and (
             bic(ours, total, n_rows, len(whole_order)) < bic(theirs, total, n_rows, len(keep_order))
         )
 
@@ -1607,12 +1622,16 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 kept_columns.append(values)
 
         self.features_ = kept_nodes
-        # Each feature's row of selection_report_, by structure: two terms can print alike.
-        rows = {
-            node.key: place
-            for place, (node, record) in enumerate(zip(candidate_nodes, getattr(self, "selection_report_", None) or []))
-            if record["kept"]
-        }
+        # Each feature's row of selection_report_, by structure: two terms can print alike. The row
+        # marked as kept comes first; the fallback's features have none marked.
+        returned = {node.key for node in kept_nodes}
+        rows: dict[Any, int] = {}
+        for place, (node, record) in enumerate(zip(candidate_nodes, getattr(self, "selection_report_", None) or [])):
+            record["kept"] = record["kept"] and node.key in returned
+            if record["kept"]:
+                rows[node.key] = place
+            else:
+                rows.setdefault(node.key, place)
         self._term_places_ = [rows.get(node.key) for node in kept_nodes]
         self.feature_formulas_ = [node.name for node in kept_nodes]
         self.n_features_out_ = len(kept_nodes)

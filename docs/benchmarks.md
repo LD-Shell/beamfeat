@@ -38,7 +38,9 @@ splits, 3 lost an exact formula and 283 gained one, and the median fit took
 1.38 times as long. Mean held-out R² rose by more than 0.005 on 14 of 43 PMLB
 tables with at most seven inputs and on 42 of 78 with more, and fell by as much
 on none. Of the 56 that rose, 47 are one series of Friedman simulations and at
-least 50 are simulated data.
+least 50 are simulated data. On the 43 tables, two rules were set on the first
+ten of the twenty splits; over the other ten alone, R² rose on 11 and fell on
+one, by 0.07 (`556_analcatdata_apnea2`).
 
 ## When to change the defaults
 
@@ -285,10 +287,10 @@ a hundredth are within the spread between splits.
 ## Known limits
 
 - **Piecewise targets** suit trees: on a threshold problem, LightGBM reaches
-  0.998 and beamfeat 0.845. When a tree model beats beamfeat by a wide margin,
+  0.998 and beamfeat 0.902. When a tree model beats beamfeat by a wide margin,
   the signal is likely piecewise rather than algebraic. Adding `sign_shift`
   to `fitted_ops` builds the switch itself: over the release comparison's
-  five splits it raises beamfeat's mean from 0.84 to 0.999
+  five splits it raises beamfeat's mean from 0.90 to 0.999
   ([release comparison](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_comparison/REPORT.md)).
   In the paper's run OpenFE also records 0.998, but bit-identically to raw
   LightGBM and from a feature touching only an irrelevant column, so the

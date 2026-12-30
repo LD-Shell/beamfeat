@@ -122,8 +122,8 @@ Keep the output's last line in mind: every line is chosen on the rows the
 screen used, so picking line 3 because it looks better is the same kind of
 choice the forward step makes, and the guarantee covers it no more than the
 marked line. The records behind the text are in `equations_`, one dict per
-line (`n_terms`, `complexity`, `r2`, `formulas`, `features`, and `model`,
-which marks the fitted line).
+line (`n_terms`, `complexity`, `equation_nodes`, `r2`, `formulas`, `features`,
+and `model`, which marks the fitted line).
 
 ## Audit what selection did
 
@@ -138,8 +138,11 @@ A feature is *kept* only if the screen rejects its null at `target_fdr`
 (default 0.1, Benjamini–Yekutieli) on the held-out split and the parsimony
 step then retains it. `screened` marks the certified set, the candidates
 whose nulls the screen rejected, which is what the guarantee covers; `kept`
-marks the compact subset the equation prints. Set `parsimony=None` and the
-two agree.
+marks the features the fit returned. With `parsimony=None` the two agree,
+unless the input test removed a term, or a term's numbers over all the training
+rows are too large to use, which a warning says. When the screen rejects no
+null and `on_no_discoveries="fallback"` returns the search's own output, no row
+is marked as kept.
 
 ## Check the equation on new rows: `fit_report`
 

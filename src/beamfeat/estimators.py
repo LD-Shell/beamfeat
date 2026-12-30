@@ -508,7 +508,9 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             for a knockoff selector, which computes neither; ``"statistic"``;
             ``"screened"``, whether the screen rejected its null, which marks
             the set the guarantee covers; ``"kept"``, whether it is among
-            the returned features; ``"given"``, the other terms a whole
+            the returned features, and ``False`` for every candidate when
+            ``on_no_discoveries="fallback"`` returned the search's own output;
+            ``"given"``, the other terms a whole
             equation's term was tested given (``exact_form``), empty for a
             candidate of the search; and ``"test"``, ``"conditional"`` for
             such a term, ``"marginal"`` for a candidate of the search, or
@@ -655,7 +657,9 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             strength must be finite and non-negative.
         node_penalty: Cost in R² per node added in the forward step,
             including each coefficient, multiplication and addition.
-            Requires a selector and forward parsimony when positive.
+            It is also taken off when a whole equation of ``exact_form`` is
+            compared with the forward step's. Requires a selector and
+            forward parsimony when positive.
         beam_penalty: Association score cost per expression node during
             beam admission.
         extrapolation: Default ``"warn"`` preserves the raw equation. Use
@@ -834,8 +838,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             raise ValueError(f"exact_form must be True, False or 'auto', got {self.exact_form!r}")
         if not automatic and not self.exact_form:
             return False
-        permutation = isinstance(self.selector, PermutationSelector) or (
-            isinstance(self.selector, str) and self.selector.lower() in ("permutation", "perm")
+        permutation = (
+            self.selector.problem_type == "regression"
+            if isinstance(self.selector, PermutationSelector)
+            else isinstance(self.selector, str) and self.selector.lower() in ("permutation", "perm")
         )
         allowed = (
             permutation

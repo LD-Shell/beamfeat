@@ -589,10 +589,15 @@ class _DenominatorScan:
         return best
 
 
-def _denominators(scan: _DenominatorScan) -> list[tuple[float, int, int | None, float]]:
-    """Every denominator's loss, first monomial, second one or ``None``, and constant or sign."""
+def _denominators(scan: _DenominatorScan, constants: bool = True) -> list[tuple[float, int, int | None, float]]:
+    """Every denominator's loss, first monomial, second one or ``None``, and constant or sign.
+
+    Without ``constants`` a denominator of one monomial has the constant 0.
+    """
     found: list[tuple[float, int, int | None, float]] = []
-    for j, linear in enumerate(scan.linear_constants()):
+    if not constants:
+        found = [(scan.losses(scan.monomials[None, :, j], j)[0], j, None, 0.0) for j in range(len(scan.picks))]
+    for j, linear in enumerate(scan.linear_constants() if constants else []):
         column = scan.monomials[:, j]
         middle = float(np.median(np.abs(column)))
         starts = np.array([0.1, 0.5, 1.0, 3.0, -3.0]) * middle
@@ -656,11 +661,13 @@ def fraction_lists(
     target: np.ndarray,
     seed: int | None,
     hopeless: Callable[[float], bool] = lambda rss: False,
+    constants: bool = True,
 ) -> Iterator[list[Node]]:
     """The monomials with and without a common denominator, for the denominators that fit best.
 
     ``hopeless`` says of the residual sum of squares of a whole list that no
-    equation from it can win; such a list is left out.
+    equation from it can win; such a list is left out. ``constants`` allows
+    a fitted constant in a denominator.
     """
     n_rows, n_inputs = inputs.shape
     if not 1 <= n_inputs <= 4:
@@ -668,7 +675,7 @@ def fraction_lists(
     rng = np.random.default_rng(seed)
     rows = np.sort(rng.choice(n_rows, min(n_rows, _SCAN_ROWS), replace=False))
     scan = _DenominatorScan(inputs[rows], factor[rows], target[rows])
-    found = _denominators(scan)
+    found = _denominators(scan, constants)
     if not found:
         return
     total = float(np.sum((target[rows] - target[rows].mean()) ** 2))
@@ -680,7 +687,10 @@ def fraction_lists(
     for _, i, j, value in [item for item in found if item[0] <= limit][:_SCAN_KEPT]:
         first = _product([leaves[k] for k in whole.picks[i]])
         if j is None:
-            loss, value = whole.refine(i, value, 0.05 * abs(value) + 1e-6, 14, 2.0)
+            if constants:
+                loss, value = whole.refine(i, value, 0.05 * abs(value) + 1e-6, 14, 2.0)
+            else:
+                loss = whole.loss(whole.monomials[:, i], i)
             if not np.isfinite(loss):
                 continue
             if abs(value) <= _NO_CONSTANT * float(np.median(np.abs(whole.monomials[:, i]))):
@@ -747,6 +757,7 @@ def _best_equation(
     seed: int | None,
     angles: Collection[str] = (),
     below: float = math.inf,
+    constants: bool = True,
 ) -> tuple[float, list[Node]] | None:
     """The equation of smallest extended BIC over all the lists of these inputs, after that BIC.
 
@@ -771,11 +782,13 @@ def _best_equation(
         kept = [k for k in range(len(leaves)) if k not in factors]
         rest = [leaves[k] for k in kept]
         values = np.ones(len(target)) if factor is None else evaluate(factor)
+        if values is None and factor.is_leaf:  # a bare input is no term of its own here, but it can multiply one
+            values = inputs[:, next(iter(factors))]
         if values is None:
             continue
         # With a factor the equation also has an intercept, which the fractions' losses leave out.
         loses = (lambda rss: False) if factors else hopeless
-        fractions = fraction_lists(rest, inputs[:, kept], values, target, seed, loses)
+        fractions = fraction_lists(rest, inputs[:, kept], values, target, seed, loses, constants)
         lists = itertools.chain(term_lists(rest, angles), fractions)
         for nodes in lists if rest else [[]]:
             if factor is not None:
@@ -864,7 +877,7 @@ def relevant_inputs(inputs: np.ndarray, target: np.ndarray) -> list[int]:
     every = math.ceil(len(target) / _SCREEN_ROWS)
     ranks, y = _centred_ranks(inputs[::every]), _centred_ranks(target[::every, None])[:, 0]
     n_rows, n_inputs = ranks.shape
-    total = float(y @ y)
+    total = float(y @ y) if ranks.any() else 0.0
     widest = max((p for p in range(1, _MOST_SCREENED + 1) if p * (p + 3) <= n_rows), default=0)
     if total == 0 or widest < 2:
         return []
@@ -953,12 +966,13 @@ def whole_equation(
     target: np.ndarray,
     seed: int | None,
     angles: Collection[str] = (),
+    constants: bool = True,
 ) -> list[Node]:
     """The terms of the best equation over all the lists; empty if none can be fitted.
 
     ``inputs`` holds the columns ``leaves`` stand for, on the rows
-    ``evaluate`` reads, and ``angles`` the columns known to be angles, if
-    any are. The lists shorten as inputs are added, so when only some of the
+    ``evaluate`` reads, ``angles`` the columns known to be angles, if
+    any are, and ``constants`` allows a fitted constant in a denominator. The lists shorten as inputs are added, so when only some of the
     inputs look relevant these are tried on their own first. If what their
     equation leaves is still associated with an input left out, all inputs
     are tried as well, and the few win when they fit better by an extended
@@ -975,7 +989,7 @@ def whole_equation(
         ways = 2.0 * math.log(math.comb(n_inputs, len(few)))
         limit = math.inf if best is None else best[0] - ways
         try:
-            trial = _best_equation([leaves[j] for j in few], evaluate, inputs[:, few], target, seed, angles, limit)
+            trial = _best_equation([leaves[j] for j in few], evaluate, inputs[:, few], target, seed, angles, limit, constants)
         except (FloatingPointError, np.linalg.LinAlgError):
             continue
         if trial is None or not _full_rank([evaluate(node) for node in trial[1]]):
@@ -986,7 +1000,15 @@ def whole_equation(
         [evaluate(node) for node in best[1]], np.delete(inputs, relevant, axis=1), target
     ):
         limit = math.inf if best is None else best[0]
-        full = _best_equation(leaves, evaluate, inputs, target, seed, angles, limit)
-        if full is not None and (best is None or full[0] <= best[0]):
+        try:
+            full = _best_equation(leaves, evaluate, inputs, target, seed, angles, limit, constants)
+        except (FloatingPointError, np.linalg.LinAlgError):
+            # A column too large to multiply need not cost the equation found without it.
+            if best is None:
+                raise
+            full = None
+        if full is not None and (
+            best is None or (full[0] <= best[0] and _full_rank([evaluate(node) for node in full[1]]))
+        ):
             best = full
     return best[1] if best is not None else []

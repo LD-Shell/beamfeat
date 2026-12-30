@@ -88,7 +88,10 @@ paper's numbers).
 - **Guarantee.** No design fit at the defaults printed a term outside the
   generating columns' set (marginal FDR 0 everywhere), and under the global
   null every release printed a term in 2 of 200 fits, 0.11.0 in 1, against
-  q = 0.1.
+  q = 0.1. 0.11.0's false-feature rate of 0.006 on the known formulas is
+  `log_linear` alone, `5*log(x0) + x1`, whose record names only `x0` as a true
+  column: two of its five fits print `x1` as a term. At a signal-to-noise
+  ratio of 3 its power on the designs is 0.995, where it was 1.000.
 - **0.8.0's options.** `sign_shift` builds a switch at a fitted threshold:
   on `threshold_step` it raised held-out score from 0.841 to 0.999, and it
   changed the other datasets little. `residual_slots` keeps a weak term

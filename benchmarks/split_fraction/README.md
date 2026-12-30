@@ -163,7 +163,8 @@ in 4 and ties in 1. Here a small share for the search cost power instead: at
 
 ## Rerun
 
-From `benchmarks/release_comparison/`, with `venvs/0.9.0` installed from
+The harness skips fits whose records are in `results/`, so move those away
+first. From `benchmarks/release_comparison/`, with `venvs/0.9.0` installed from
 the commit (`git archive af22bd8`, as `PROVENANCE.md` here describes):
 
 ```bash
@@ -171,8 +172,10 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 for part in 1/4 2/4 3/4 4/4; do echo "designs $part"; done > jobs.txt
 for s in stress suite highdim; do echo "$s 1/2"; echo "$s 2/2"; done >> jobs.txt
 for s in feynman junk; do echo "$s 1/1"; done >> jobs.txt
-xargs -P 12 -L 1 sh -c 'venvs/0.9.0/bin/python -I harness.py --version 0.9.0 --study $0 --part $1' < jobs.txt
-venvs/0.9.0/bin/python -I rescore.py fit 0.9.0
+# This study's settings; the harness lists later ones under 0.9.0 that this commit cannot fit.
+export CONFIGS=default,holdout_0.4,holdout_0.3,holdout_0.2,parsimony_alpha,alpha_holdout_0.4,alpha_holdout_0.3,alpha_holdout_0.2,holdout_0.6,holdout_0.7,alpha_holdout_0.6,alpha_holdout_0.7
+xargs -P 12 -L 1 sh -c 'venvs/0.9.0/bin/python -I harness.py --version 0.9.0 --study $0 --part $1 --configs $CONFIGS' < jobs.txt
+venvs/0.9.0/bin/python -I rescore.py fit 0.9.0 $CONFIGS
 venvs/0.9.0/bin/python -I rescore.py combine   # needs every release's saved predictions
 cd ../split_fraction && python -I -B report.py > TABLES.md
 ```

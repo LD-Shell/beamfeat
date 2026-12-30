@@ -32,9 +32,9 @@ What the table does not say:
 - **The 122 names are 120 tables**: `197_cpu_act` and `573_cpu_act` are the same file, and `227_cpu_small` and `562_cpu_small`.
 - **Tuned as SRBench tunes, little changes.** With six settings chosen by cross-validation on SRBench 2025's 25 datasets,
   the median R² on the 12 black-box ones is 0.679, against 0.671 for both earlier releases, and on the 13 first-principles
-  ones it is the same. 0.10.0 ran there as 0.9.1.dev0, its development version. Three datasets gained more than 0.005,
-  `650_fri_c0_500_50` (0.845 to 0.904), a simulation, `678_visualizing_environmental` (0.327 to 0.363) and `1089_USCrime`
-  (0.752 to 0.768, 47 rows), and none fell by as much.
+  ones it is the same. Two datasets gained more than 0.005 over 0.10.0, `650_fri_c0_500_50` (0.845 to 0.904), a simulation, and
+  `1089_USCrime` (0.752 to 0.768, 47 rows), and none fell by as much. A third, `678_visualizing_environmental`, had gained
+  in 0.10.0 (0.327 to 0.363).
 - **On SRBench 2025's 13 first-principles tables one dataset fell** at the default settings: the median of five splits of
   `first_principles_newton` (30 rows, in SI units) went from 0.993 to 0.953. The forward step and the search
   no longer lose a term to its units, and here keep others. One split fell from 0.996 to −156.5, almost all of it from one of
@@ -65,5 +65,5 @@ python report.py
 ```
 
 `results_<version>.jsonl.gz` has one row a fit. The ten-seed rows of `TABLES.md` come from `../exact_form/results/laws.csv.gz`,
-and the tuned 0.9.0 and 0.10.0 from `../srbench_versions/`. Sizes count the nodes of the printed formula: the tree 0.10.0 and 0.11.0
+the tuned 0.9.0 from `../srbench_versions/`, and the tuned 0.10.0 and 0.11.0 from `tuned_<version>.csv`. Sizes count the nodes of the printed formula: the tree 0.10.0 and 0.11.0
 hold before printing it is longer than 0.9.0's for the same formula.

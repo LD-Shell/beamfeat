@@ -169,7 +169,7 @@ class TestHeldOut:
         assert len(scored) == len(report.splits) - len(unscored)
         assert (
             f"over the {len(scored)} splits scored; {len(unscored)} splits were not "
-            "(test rows outside a selected formula's domain)"
+            "(test rows without a prediction)"
         ) in report.summary()
 
 
@@ -380,8 +380,8 @@ class TestResample:
         text = report.summary()
         assert text.startswith(
             "BeamFeatRegressor refitted with 3 seeds on one random split (random_state=0), "
-            "fitted on 150 rows and scored on the other 50; only the search/selection split "
-            "inside each fit varies."
+            "fitted on 150 rows and scored on the other 50; only the seed of each fit varies, "
+            "which draws its search/selection split and its permutations."
         )
         assert "1 distinct equation in 3 fits: every fit printed it." in text
         assert "1 distinct feature, selected in 3 of the 3 fits." in text
@@ -440,7 +440,7 @@ class TestValidation:
 class TestGivenSplits:
     """``cv``: any scikit-learn splitter, for grouped or ordered rows."""
 
-    @pytest.fixture(scope="class")
+    @pytest.fixture
     def sites(self):
         """A product, and a site effect that a site-level input stands in for within the sites seen."""
         rng = np.random.default_rng(0)
@@ -483,10 +483,14 @@ class TestGivenSplits:
         ({"cv": [(np.arange(10), np.arange(5, 20))] * 2}, "2 others to score"),
         ({"cv": [(np.arange(300), np.arange(300, 600))]}, "at least 2 splits"),
         ({"cv": TimeSeriesSplit(3), "resample": "seeds"}, "resample must be 'splits'"),
+        ({"cv": [(np.arange(300), np.arange(300, 601))] * 2}, "does not fit the 600 rows of X"),
+        ({"cv": [(np.arange(300), [])] * 2}, "2 others to score"),
+        ({"cv": [(np.arange(300), np.arange(300, 600))] * 2, "groups": np.zeros(600)}, "groups needs a splitter"),
+        ({"cv": 5}, "cv must be a splitter"),
     ])
     def test_rejects_splits_that_do_not_fit(self, sites, options, message):
         X, y, _ = sites
-        with pytest.raises(ValueError, match=message):
+        with pytest.raises((ValueError, TypeError), match=message):
             stability_report(BeamFeatRegressor(max_depth=1), X, y, **options)
 
 
@@ -517,3 +521,26 @@ def test_a_column_named_like_a_formula_is_not_that_formula():
     report = stability_report(model, X, y, n_splits=3, random_state=0)
     named = [feature for feature in report.features if feature.formula == "(a * b)"]
     assert len(named) == 2 and all(feature.count == 3 for feature in named)
+
+
+@pytest.mark.parametrize("policy", ["mask", "raise"])
+def test_rows_the_extrapolation_policy_refuses_leave_a_split_unscored(policy):
+    rng = np.random.default_rng(0)
+    X = rng.lognormal(0, 1.5, (300, 3))
+    y = X[:, 0] / X[:, 1] + 0.1 * rng.normal(size=300)
+    report = stability_report(BeamFeatRegressor(random_state=0, extrapolation=policy), X, y, n_splits=4)
+    refused = [split.n_undefined > 0 for split in report.splits]
+    assert any(refused) and not all(refused)
+    assert np.isnan(report.scores).tolist() == refused
+    plain = stability_report(BeamFeatRegressor(random_state=0), X, y, n_splits=4)
+    assert [s.score for s in report.splits if not s.n_undefined] == [
+        s.score for s, no in zip(plain.splits, refused) if not no]
+
+
+def test_a_transformer_is_scored_on_a_target_whose_squares_overflow():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, 2))
+    y = X[:, 0] + 0.2 * rng.normal(size=200)
+    settings = dict(max_depth=0, random_state=0)
+    plain, large = (stability_report(BeamFeatTransformer(**settings), X, y * k, n_splits=2).scores for k in (1.0, 1e160))
+    assert large == pytest.approx(plain)

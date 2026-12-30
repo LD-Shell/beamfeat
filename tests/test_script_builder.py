@@ -352,7 +352,7 @@ def test_rows_in_time_order_hold_out_the_latest_and_claim_no_guarantee():
     assert 'pd.read_csv("data.csv", parse_dates=["date"])' in sorted_by_time
     assert 'data = data.sort_values("date")' in sorted_by_time
     assert 'X = data.drop(columns=["y", "date"])' in sorted_by_time
-    assert "# It holds out random rows" in sorted_by_time
+    assert "cv=TimeSeriesSplit(n_splits=5)" in sorted_by_time and "import TimeSeriesSplit" in sorted_by_time
     assert '"date"' not in untimed and 'X = data.drop(columns="y")' in untimed
     assert "test_size=0.5, shuffle=False" in screened and 'data.sort_values("date")' in screened
     assert '"date"' not in arrays

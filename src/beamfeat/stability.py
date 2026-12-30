@@ -27,9 +27,9 @@ training rows, another test part and another seed, and the spread of the
 scores includes the variation between test parts. With ``resample="seeds"``
 every split keeps the partition of the first, and only the clones' seeds
 differ, as in the paper's study. That measures seed-to-seed variability on
-fixed data: how far the equation moves with the random search/selection
-split inside the fit alone, which is the split the guarantee is conditional
-on, and the scores vary only through it.
+fixed data: how far the equation moves with the fit's own search/selection
+split, on which the guarantee is conditional, and its random permutations,
+and the scores vary only through these.
 
 **Grouped or ordered rows.** Random splits put rows of one subject, site or
 batch, or neighbouring times, on both sides, and the score then measures how
@@ -62,6 +62,7 @@ from __future__ import annotations
 import math
 import numbers
 import warnings
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -74,7 +75,7 @@ from beamfeat.estimators import (
     BeamFeatTransformer,
     _BeamFeatBase,
 )
-from beamfeat.scoring import is_constant
+from beamfeat.scoring import _r2, is_constant
 from beamfeat.search import _map
 
 __all__ = ["EquationClass", "FeatureClass", "SplitResult", "StabilityReport", "stability_report"]
@@ -111,10 +112,12 @@ class SplitResult:
         equation: The fitted equation, as ``equation()`` prints it; ``None``
             for a transformer, which has none.
         score: The score on the test rows, NaN when it is undefined.
-        n_undefined: Test rows on which a selected formula is undefined
-            (outside its domain, or not finite). They leave a regressor's or
-            transformer's score undefined; the classifier predicts its most
-            frequent training class on them, as its ``predict`` does.
+        n_undefined: Test rows without a prediction: a selected formula is
+            undefined there (outside its domain, or not finite), or the
+            regressor's ``extrapolation`` masks or refuses them. They leave a
+            regressor's or transformer's score undefined; the classifier
+            predicts its most frequent training class on them, as its
+            ``predict`` does.
         fdr_controlled: The clone's ``fdr_controlled_``.
         feature_classes: The class of each formula, as a position in
             :attr:`StabilityReport.features`.
@@ -244,8 +247,8 @@ class StabilityReport:
             header = (
                 f"{name} refitted with {n_splits} seeds on one random split "
                 f"(random_state={self.random_state}), fitted on {len(first.train)} rows and "
-                f"scored on the other {len(first.test)}; only the search/selection split "
-                "inside each fit varies."
+                f"scored on the other {len(first.test)}; only the seed of each fit varies, "
+                "which draws its search/selection split and its permutations."
             )
         elif self.resample == "cv":
             fitted, scored = ([len(getattr(split, part)) for split in self.splits] for part in ("train", "test"))
@@ -290,7 +293,7 @@ class StabilityReport:
         scores = self.scores
         scored = scores[np.isfinite(scores)]
         unscored = len(scores) - len(scored)
-        reason = "test rows outside a selected formula's domain"
+        reason = "test rows without a prediction"
         unit = self._unit
         if not len(scored):
             return f"Held-out {self.score_name}: undefined in every {unit} ({reason})."
@@ -394,7 +397,8 @@ def stability_report(
     accuracy. When the transformer selects nothing, the prediction is the
     training mean or the most frequent training class.
 
-    A test row on which a selected formula is undefined leaves the R^2 of a
+    A test row on which a selected formula is undefined, or which the
+    regressor's ``extrapolation`` masks or refuses, leaves the R^2 of a
     regressor undefined, as its ``score`` says by raising, and likewise a
     transformer's score: that split's score is NaN, and the summary counts
     it. The classifier predicts its most frequent training class on such a
@@ -626,10 +630,23 @@ def _given_splits(
     """
     if resample != "splits":
         raise ValueError("cv makes its own splits, so resample must be 'splits'")
-    pairs = cv.split(X, y, groups) if hasattr(cv, "split") else cv
+    if hasattr(cv, "split"):
+        pairs = cv.split(X, y, groups)
+    elif isinstance(cv, (str, bytes)) or not isinstance(cv, Iterable):
+        raise TypeError(
+            "cv must be a splitter, such as GroupKFold(), or pairs of row positions to fit and to score, "
+            f"got {cv!r}; n_splits sets the number of random splits"
+        )
+    elif groups is not None:
+        raise ValueError("groups needs a splitter, such as GroupKFold(); these pairs of row positions already are the splits")
+    else:
+        pairs = cv
     splits = []
     for pair in pairs:
-        train, test = (np.sort(np.arange(n_samples)[np.asarray(rows)]) for rows in pair)
+        try:
+            train, test = (np.sort(np.arange(n_samples)[_positions(rows)]) for rows in pair)
+        except IndexError as error:
+            raise ValueError(f"a split of cv does not fit the {n_samples} rows of X: {error}") from None
         if np.any(np.diff(train) == 0) or np.any(np.diff(test) == 0):
             raise ValueError(
                 "a split of cv repeats a row, whose copies could be both searched and tested on; "
@@ -641,6 +658,12 @@ def _given_splits(
     if len(splits) < 2:
         raise ValueError(f"cv must give at least 2 splits, got {len(splits)}")
     return splits
+
+
+def _positions(rows: Any) -> np.ndarray:
+    """The rows of one part as an index; an empty list has no integer type of its own."""
+    rows = np.asarray(rows)
+    return rows if rows.size else rows.astype(np.intp)
 
 
 def _classifies(estimator: Any) -> bool:
@@ -669,9 +692,8 @@ def _fit_split(
 ) -> tuple[Any, float, int, np.ndarray]:
     """Fit a seeded clone on the training rows, then score it on the test rows.
 
-    Returns the fitted clone, its held-out score, the number of test rows on
-    which a selected formula is undefined, and the selected features' values
-    on the probe rows.
+    Returns the fitted clone, its held-out score, the number of test rows
+    without a prediction, and the selected features' values on the probe rows.
     """
     from sklearn.utils import _safe_indexing
 
@@ -681,7 +703,11 @@ def _fit_split(
     # The test rows are indexed only now, after the fit has returned.
     X_test, y_test = _safe_indexing(X, test), _safe_indexing(y, test)
     test_values = _feature_values(model, X_test)
-    n_undefined = int(np.count_nonzero(np.isnan(test_values).any(axis=1)))
+    missing = np.isnan(test_values).any(axis=1)
+    if isinstance(model, BeamFeatRegressor):
+        rows = model.extrapolation_report(X_test)
+        missing = rows.flagged if rows.policy.mode in ("mask", "raise") else rows.undefined
+    n_undefined = int(np.count_nonzero(missing))
     if isinstance(model, BeamFeatTransformer):
         score = (
             math.nan if n_undefined
@@ -713,7 +739,7 @@ def _transformer_score(
 ) -> float:
     """The documented score of a transformer: a downstream model on its features."""
     from sklearn.linear_model import RidgeCV
-    from sklearn.metrics import accuracy_score, r2_score
+    from sklearn.metrics import accuracy_score
     from sklearn.preprocessing import StandardScaler
 
     from beamfeat._compat import logistic_regression
@@ -730,11 +756,15 @@ def _transformer_score(
                 scaler.transform(test_values)
             )
         return float(accuracy_score(y_test, prediction))
+    y_train, y_test = y_train.astype(np.float64), y_test.astype(np.float64)
+    peak = float(np.abs(y_train).max())
+    if peak and not 1e-100 <= peak <= 1e100:  # their squares would leave float64's range
+        y_train, y_test = y_train / peak, y_test / peak
     if train_values.shape[1] == 0:
-        return float(r2_score(y_test, np.full(len(y_test), np.mean(y_train))))
+        return _r2(y_test, np.full(len(y_test), np.mean(y_train)))
     scaler = StandardScaler().fit(train_values)
     ridge = RidgeCV(alphas=_RIDGE_ALPHAS).fit(scaler.transform(train_values), y_train)
-    return float(r2_score(y_test, ridge.predict(scaler.transform(test_values))))
+    return _r2(y_test, ridge.predict(scaler.transform(test_values)))
 
 
 # --------------------------------------------------------------------------- #

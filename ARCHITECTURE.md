@@ -79,7 +79,7 @@ flowchart TD
 - **Prediction.** `predict` and `transform` replay the kept expressions on new
   rows without searching again (`_BeamFeatBase._apply`). An expression that
   fails on some rows, the logarithm of a negative value say, is evaluated row
-  so that each row gets the value it would get alone (`_prediction.py`), and
+  by row, so that each row gets the value it would get alone (`_prediction.py`), and
   is NaN on the rows it fails on only. `_model_output` returns the model's
   output with NaN on those rows where the output is a float (predictions,
   probabilities), and the mask of rows that are defined; the classifier's
@@ -88,6 +88,12 @@ flowchart TD
   `predict` does with rows beyond the training data: the default warns, and
   `"raise"`, `"mask"` or an `ExtrapolationPolicy` act on the per-row report of
   `extrapolation.py` (`_row_report`, then `_apply_policy`).
+- **The report on a fit.** `fit_report` (`report.py`), of the regressor and
+  the classifier, gathers what the fit recorded: the nulls tested and rejected
+  at each stage, what the guarantee covers, and the coefficients. On new rows it
+  scores the equation, tests each term again, and for a regression gives
+  intervals for the coefficients (`_intervals`). It tests no term when a new
+  row equals one of the fit's (`_overlap`).
 - **Reports on a fitted regression.** None of them changes the fit.
   `domain_report` (`domain.py`) lists the conditions each term needs, such
   as a denominator away from zero, and how close the reference rows come to
@@ -143,6 +149,8 @@ flowchart LR
     _base --> scoring
     estimators --> scoring
     stability --> scoring
+    report --> scoring
+    screen --> scoring
     _forward --> scoring
     estimators --> _base
     estimators --> _rendering
@@ -154,6 +162,15 @@ flowchart LR
     _base --> _forward
     _base --> _prediction
     _base --> _rendering
+    _base --> _whole_equation
+    _whole_equation --> _forward
+    _whole_equation --> expression
+    estimators --> _round_constants
+    estimators --> report
+    report --> _rendering
+    report --> extrapolation
+    report --> selection
+    report -.-> estimators
     _base --> expression
     search --> _forward
     search --> parametric
@@ -194,8 +211,8 @@ Arrows point from a module to one it imports. A dashed arrow is an import
 inside a function, made when the function first runs; `domain`'s two keep it
 out of an import cycle with `_growth` and `_interval`, which import it. Not
 drawn: `__init__`, which re-exports the public names of `domain`,
-`estimators`, `expression`, `extrapolation`, `scoring`, `screen`, `search`,
-`selection` and `stability`, and `_compat`, the shim for
+`estimators`, `expression`, `extrapolation`, `report`, `scoring`, `screen`,
+`search`, `selection` and `stability`, and `_compat`, the shim for
 scikit-learn versions that `estimators`, `scoring`, `selection` and
 `stability` use. `expression` imports `_operators` once, at its end, so that
 the operators register in `OPERATORS` after everything they are built from
@@ -203,7 +220,7 @@ exists.
 
 | module | what it holds |
 | :-- | :-- |
-| `estimators.py` | the three public estimators: their parameters, `fit`, `predict`, `transform`, `equation` and `latex` for the regressor and the classifier, and the regressor's `domain_report`, `extrapolation_report` and `sympy_equation` |
+| `estimators.py` | the three public estimators: their parameters, `fit`, `predict`, `transform`, `equation` and `latex` for the regressor and the classifier, `fit_report` for both, and the regressor's `domain_report`, `extrapolation_report` and `sympy_equation` |
 | `_base.py` | `_BeamFeatBase`, what the three share: validation, units, the row split and the stages above, prediction on new rows (`_apply`, `_model_output`), the introspection methods (`formulas`, `to_sympy`, `latex_formulas`, `get_feature_names_out`), and the public warnings and errors |
 | `_forward.py` | the forward step's path through the screened set and its chance check (`parsimony_alpha`), where that check would stop the default step (`alpha_stop`), and the short path the search's residual slots take (`forward_order`) |
 | `_whole_equation.py` | the whole equations a regressor's `exact_form` fits on the search rows: the term lists (`term_lists`, `fraction_lists`), the multiplier taken out first (`power_factor`) and the backward elimination (`eliminate`); `_screen_whole` and `_prefer_whole` in `_base.py` test the result and decide whether to use it |
@@ -223,8 +240,9 @@ exists.
 | `_operators.py` | the built-in operators: function, formula, unit rule, domain, constant grid |
 | `scoring.py` | the scorers that rank candidates in the search |
 | `selection.py` | the FDR-controlled selectors, the input tests (`_InputPermutationTest` for `input_test=True`, `_equation_input_test` for `"equation"`), and the Freedman-Lane test of the conditional re-test, studentised with HC3 (`_ConditionalPermutationSelector`) |
-| `stability.py` | `stability_report`: refits on many splits and counts the distinct equations |
-| `screen.py` | `screen_equation` and `EquationScreen`: the terms of another tool's equation tested on rows it did not see, with the screen's permutation test and an optional input test |
+| `report.py` | `FitReport`, the record `fit_report` returns: the evidence from the fit, and on new rows the scores, each term's test and the coefficients' intervals |
+| `stability.py` | `stability_report`: refits on many splits, random or given by `cv`, and counts the distinct equations |
+| `screen.py` | `screen_equation` and `EquationScreen`: the terms of another tool's equation tested on rows it did not see, with the screen's permutation test or, with `test="conditional"`, each given the others, and an optional input test |
 | `_compat.py` | differences between scikit-learn versions |
 
 ## Where to make a change
@@ -239,9 +257,11 @@ exists.
 | the printed equation or LaTeX | `_rendering.py`, and `equation` / `latex` in `estimators.py`; `tests/test_rendering.py` |
 | the search | `search.py`: `_depth_candidates`, `_score_round`, `_prune_redundant`; `tests/test_search.py` |
 | a size cost | `term_cost` in `_complexity.py` for `node_penalty`, `_admission_order` in `search.py` for `beam_penalty`; `tests/test_complexity.py` |
+| the report on a fit | `report.py`; `tests/test_fit_report.py` |
+| the whole equations or the rounding of `exact_form` | `_whole_equation.py`, `_round_constants.py`, and `_screen_whole` and `_prefer_whole` in `_base.py`; `tests/test_exact_form.py` |
 | a report on a fitted regression, or a prediction policy | `domain.py`, `_interval.py`, `_growth.py`, `_sensitivity.py` and `extrapolation.py`; `tests/test_domain_report.py`, `tests/test_operating_bounds.py` |
 | the SymPy export of the whole equation | `_symbolic.py`; `tests/test_symbolic.py` |
-| a new estimator parameter | `_BeamFeatBase.__init__` and each public class's `__init__` (scikit-learn reads a class's parameters from its own signature), `_validate_params`, and the `Args` of `BeamFeatTransformer`'s docstring, which the other two refer to |
+| a new estimator parameter | `_BeamFeatBase.__init__` and each public class's `__init__` (scikit-learn reads a class's parameters from its own signature), `_validate_params`, and the `Args` of `BeamFeatTransformer`'s docstring, which the other two refer to; for the documentation's script builder, `docs/hooks/script_builder.json` |
 | the documentation | `docs/`, with the pages listed in `mkdocs.yml`; the tutorials are generated by `notebooks/build_notebooks.py` (see `CONTRIBUTING.md`) |
 
 The test files follow the code by topic: `tests/test_estimators.py` for the
@@ -251,6 +271,12 @@ what the guarantee covers, `tests/test_rendering.py` for the renderings,
 `tests/test_sign.py` for the sign operators, `tests/test_trig.py` for `sin`,
 `cos` and `angle_columns`, `tests/test_categorical.py` for
 `categorical_columns`, `tests/test_exact_form.py` for `exact_form`,
+`tests/test_denominator_projection.py` for the losses of its denominators,
+`tests/test_fit_report.py` for `fit_report`, `tests/test_class_names.py` for
+classifiers that do not depend on what the classes are called,
+`tests/test_permutation_batches.py` and `tests/test_streamed_screen.py` for the
+permutation tests' batches, `tests/test_script_builder.py` for the
+documentation's script builder,
 `tests/test_screen_equation.py`
 for `screen_equation`, `tests/test_complexity.py` for the size costs,
 `tests/test_domain_report.py` for `domain_report`,

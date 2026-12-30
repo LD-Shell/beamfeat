@@ -707,3 +707,82 @@ def test_a_denominator_without_a_constant_is_written_without_one():
     assert r2 > 1 - 1e-12
     assert {str(node.to_sympy()) for node in nodes} == {"x1", "x1/x0"}
     assert not any(node.n_constants for node in nodes)
+
+
+def test_a_whole_equation_used_in_part_is_reported(monkeypatch):
+    from dataclasses import replace
+
+    from beamfeat import _base
+
+    original = _base._BeamFeatBase._screen_whole
+
+    def one_term_certified(self, *args):
+        matrix, nodes, result, order = original(self, *args)
+        return matrix, nodes, replace(result, selected=np.array(order[:1])), order
+
+    monkeypatch.setattr(_base._BeamFeatBase, "_screen_whole", one_term_certified)
+    model = _fit(*_joint_law(noise=0.1), exact_form=True)
+    assert model.fit_report().whole_equation == "used in part, the null of 2 of its 3 terms was not rejected"
+
+
+def test_the_node_penalty_counts_against_a_whole_equation():
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 3, (500, 3))
+    y = X[:, 0] * X[:, 1] / (X[:, 1] + X[:, 2]) + 0.05 * rng.normal(size=500)
+    for penalty in (0.01, 0.05):
+        on, off = (_fit(X, y, node_penalty=penalty, exact_form=setting, max_depth=2) for setting in ("auto", False))
+        assert on.equation_nodes_ <= off.equation_nodes_
+
+
+def test_an_equation_survives_a_column_too_large_to_multiply(monkeypatch):
+    """The inputs left out are tried as well, and their numbers overflow."""
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 3, (400, 3))
+    y = X[:, 0] * X[:, 1]
+    monkeypatch.setattr(step, "relevant_inputs", lambda *args: [0, 1])
+    monkeypatch.setattr(step, "_reads_too_few", lambda *args: True)
+    original = step._best_equation
+
+    def overflows_on_all(few, *args):
+        if len(few) == 3:
+            raise FloatingPointError("overflow")
+        return original(few, *args)
+
+    monkeypatch.setattr(step, "_best_equation", overflows_on_all)
+    nodes, r2 = _found(X, y)
+    assert [node.name for node in nodes] == ["(x0 * x1)"] and r2 > 0.9999
+
+
+def test_the_relevant_inputs_of_rows_all_alike():
+    X = np.random.default_rng(0).uniform(1, 3, (12001, 3))
+    X[:: -(-12001 // step._SCREEN_ROWS)] = 2.0
+    assert step.relevant_inputs(X, X[:, 0] + np.arange(12001)) == []
+
+
+@pytest.mark.parametrize("scale", [1e-170, 1e160])
+def test_targets_whose_squares_leave_float64_are_not_rounded(scale):
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(300, 1))
+    with np.errstate(over="ignore", invalid="ignore"):
+        assert round_constants(x, scale * (2 * x[:, 0] + 0.1 * rng.normal(size=300))) is None
+
+
+def test_a_selector_for_classes_leaves_exact_form_out():
+    from beamfeat.selection import PermutationSelector
+
+    X, y = _joint_law(noise=0.1)
+    selector = PermutationSelector(problem_type="classification")
+    with pytest.raises(ValueError, match="exact_form requires the permutation selector"):
+        BeamFeatRegressor(selector=selector, exact_form=True).fit(X, y)
+
+
+def test_the_lists_keep_to_the_searchs_settings():
+    """Without fitted constants the other denominators are still tried, and a bare factor still multiplies."""
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 4, (600, 5))
+    y = X[:, 0] * (X[:, 1] * X[:, 2] - X[:, 3] ** 2 + X[:, 1])
+    model = _fit(X, y + 0.01 * y.std() * rng.normal(size=600), include_originals=False, max_depth=2)
+    assert model.whole_equation_used_ and not any(node.is_leaf for node in model.features_)
+    scan = step._DenominatorScan(X[:, :2], np.ones(600), X[:, 0] / X[:, 1])
+    found = step._denominators(scan, constants=False)
+    assert found[0][2:] == (None, 0.0) and all(value == 0.0 for _, _, second, value in found if second is None)

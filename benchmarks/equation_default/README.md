@@ -109,8 +109,9 @@ with one BLAS thread per job and the split study's twelve jobs:
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-xargs -P 12 -L 1 sh -c 'venvs/0.9.0-merged/bin/python -I harness.py --version 0.9.0 --study $0 --part $1' < jobs.txt
-venvs/0.9.0-merged/bin/python -I rescore.py fit 0.9.0
+export CONFIGS=default_check,equation,alpha_equation   # the settings this code ran; the harness has others under 0.9.0
+xargs -P 12 -L 1 sh -c 'venvs/0.9.0-merged/bin/python -I harness.py --version 0.9.0 --study $0 --part $1 --configs $CONFIGS' < jobs.txt
+venvs/0.9.0-merged/bin/python -I rescore.py fit 0.9.0 $CONFIGS
 venvs/0.9.0/bin/python -I rescore.py combine
 cd ../equation_default && python -I -B report.py > TABLES.md
 ```

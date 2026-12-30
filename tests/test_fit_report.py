@@ -358,7 +358,7 @@ def test_the_rows_of_each_stage(cancelling):
         model = BeamFeatRegressor(random_state=0, selection_holdout=None).fit(X[:400], y[:400])
     report = model.fit_report()
     assert report.rows["selection"] == 400 and report.selection_reused
-    assert "on 400 the search's own rows" in str(report)
+    assert "on 400 rows the search had used" in str(report)
 
 
 def test_an_input_test_that_was_not_applied_is_reported():
@@ -555,3 +555,30 @@ def test_a_slope_too_small_for_float64_is_not_reported_as_zero():
     pytest.importorskip("sympy")
     exported = model.sympy_equation()
     assert exported.diff(*exported.free_symbols) != 0
+
+
+def test_the_searchs_own_output_shows_what_the_screen_found():
+    rng = np.random.default_rng(0)
+    X, y = rng.normal(size=(300, 3)), rng.normal(size=300)
+    with pytest.warns(UserWarning, match="UNFILTERED"):
+        model = BeamFeatRegressor(on_no_discoveries="fallback", max_depth=1, random_state=0).fit(X[:200], y[:200])
+    report = model.fit_report(X[200:], y[200:])
+    assert not any(row["kept"] for row in model.selection_report_)
+    assert all(term.p_value > 0.001 for term in report.terms)
+    assert "nulls rejected, each term" in str(report) and "rejected again" not in str(report)
+
+
+def test_the_benjamini_hochberg_condition_is_stated_beside_a_conditional_test(cancelling):
+    X, y, _ = cancelling
+    text = str(BeamFeatRegressor(random_state=0, selection_correction="bh").fit(X[:400], y[:400]).fit_report())
+    assert "positively (Benjamini-Hochberg); conditional tests are approximate" in text
+
+
+def test_missing_classes_are_refused():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(300, 2))
+    y = np.where(X[:, 0] > 0, "a", "b").astype(object)
+    model = BeamFeatClassifier(max_depth=0, random_state=0).fit(X, y)
+    y[0] = None
+    with pytest.raises(ValueError, match="y_new contains missing values"):
+        model.fit_report(X, y)

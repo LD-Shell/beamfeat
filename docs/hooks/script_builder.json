@@ -99,7 +99,7 @@
       },
       "angles": {
         "label": "Angles",
-        "help": "angle_columns lets the search try sin and cos of these columns and of no other.",
+        "help": "angle_columns lets the search and the whole equations try sin and cos of these columns and of no other.",
         "link": "settings/#a-law-with-an-angle-angle_columns",
         "field": "Angle columns, separated by commas",
         "field_numpy": "Angle columns, by position, separated by commas"

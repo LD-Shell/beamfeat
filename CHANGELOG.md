@@ -71,8 +71,8 @@ more are more accurate for it.
 - `input_test="equation"` gives the same results about three times faster on
   thousands of rows (42 to 12 seconds on California housing, with
   `exact_form=False`).
-- `equation()`, `equations()` and `latex()` write a term whose coefficient is
-  exactly 1 without it, and leave out an intercept of 0.
+- `equation()` and `latex()` write a term whose coefficient is exactly 1
+  without it, and leave out an intercept of 0.
 
 ### Added
 
@@ -98,7 +98,7 @@ more are more accurate for it.
   (`benchmarks/fit_report/`). When a row equals one of the fit's in every input
   and the target, no term is tested, unless `independent=True` says that the
   rows are new observations. A term that few rows determine is marked, since
-  its test rejects too often.
+  its test can reject too often.
 - `stability_report(cv=..., groups=...)` takes any scikit-learn splitter, so an
   equation can be scored on groups it never saw or on later rows only.
 - `selection_report_` names each formula's test under `"test"`, and
@@ -111,7 +111,8 @@ more are more accurate for it.
   rows determine. On 50 rows, at a nominal 5%, that gives 4.9% false rejections
   for a heavy-tailed term, against 15.9% by the permutations alone, but still
   10.1%, against 15.0%, for one nonzero on a tenth of the rows under skewed noise
-  (`benchmarks/conditional_test/`).
+  (`benchmarks/conditional_test/`). A term it cannot test, such as a copy of the
+  others, is listed under `untestable`.
 
 ### Fixed
 
@@ -142,6 +143,11 @@ more are more accurate for it.
 - A column whose variance is beyond float64, with values near 10¹⁵⁴ or 10⁻¹⁷⁰,
   is left out with a warning. It had been lost without one, or had made the
   fit fail.
+- `selection_report_` marks as `kept` only the features the fit returns. A term
+  dropped after the screen, because its variance over all the training rows is
+  out of range, had stayed marked.
+- `stability_report` leaves a split unscored when `extrapolation="mask"` or
+  `"raise"` refuses one of its test rows. It had stopped with an error.
 - Two columns of one name are refused. `screen_equation`, `equation()` and the
   exports keep columns apart whose names are also those of functions or of
   other columns.

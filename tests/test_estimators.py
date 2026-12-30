@@ -1128,6 +1128,21 @@ class TestConstantColumns:
         with pytest.warns(UserWarning, match=r"the term \(x0\)\^2 is left out: its variance"):
             model = BeamFeatTransformer(**settings).fit(x * np.sqrt(7.1e152), y)
         assert model.n_features_out_ == 0
+        assert [(row["screened"], row["kept"]) for row in model.selection_report_] == [(True, False)]
+
+    @pytest.mark.parametrize("parsimony", ["forward", None])
+    def test_the_selection_report_keeps_what_the_fit_returns(self, rng, parsimony):
+        X = rng.uniform(0.2, 1.8, (600, 2))
+        y = X[:, 0] ** 2 + X[:, 1] ** 2 + rng.normal(0, 0.01, 600)
+        settings = dict(max_depth=1, unary_ops=("square",), binary_ops=(), fitted_ops=(), include_originals=False, random_state=0)
+        for scale, returned in ((1.0, 2), (np.sqrt(7.1e152), 1)):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                model = BeamFeatTransformer(parsimony=parsimony, **settings).fit(X * [1.0, scale], y)
+            rows = model.selection_report_
+            assert [row["screened"] for row in rows] == [True, True]
+            assert sorted(row["formula"] for row in rows if row["kept"]) == sorted(model.feature_formulas_)
+            assert model.n_features_out_ == returned
 
     def test_long_lists_are_truncated(self, rng):
         X, y = self._with_constants(rng, 8)

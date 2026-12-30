@@ -109,7 +109,7 @@ def test_terms_that_cancel_need_the_conditional_test():
 def test_a_term_that_repeats_the_others_is_not_kept(rows):
     X, y = rows
     found = screen_equation(["x0", "x1", "x0 + x1"], X, y, test="conditional")
-    np.testing.assert_array_equal(found.p_values, 1.0)
+    assert found.untestable == (0, 1, 2) and np.isnan(found.p_values).all()
     assert found.kept == ()
 
 
@@ -241,3 +241,23 @@ def test_the_input_test_does_not_depend_on_units(scale):
     plain, scaled = (screen_equation("x0*x1", np.column_stack([a * x, u]), a * y, input_test=True) for a in (1.0, scale))
     np.testing.assert_array_equal(plain.input_p_values, scaled.input_p_values)
     assert "not of the kept list" in plain.summary()
+
+
+@pytest.mark.parametrize("terms, untestable", [
+    (["x0", "2*x0"], (0, 1)),
+    (["x0", "x2"], (1,)),
+    (["x0", "sin(x1)**2 + cos(x1)**2"], (1,)),
+])
+def test_terms_the_conditional_test_cannot_test_are_listed(terms, untestable):
+    """A copy of another term, a term that rests on one row, and a term constant but for rounding."""
+    rng = np.random.default_rng(0)
+    X = np.column_stack([rng.normal(size=(300, 2)), np.arange(300) == 0])
+    found = screen_equation(terms, X, X[:, 0] + rng.normal(size=300), test="conditional")
+    assert found.untestable == untestable
+    assert np.flatnonzero(np.isnan(found.p_values)).tolist() == list(untestable)
+    assert found.summary().count("untestable") == len(untestable)
+
+
+def test_no_rows_are_refused():
+    with pytest.raises(ValueError, match="X has no rows"):
+        screen_equation("x0", np.empty((0, 1)), np.empty(0))

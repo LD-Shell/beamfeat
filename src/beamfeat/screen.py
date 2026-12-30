@@ -26,7 +26,9 @@ heteroscedasticity-consistent statistic, the one beamfeat's own fits use for
 whole equations). With the terms it does not reject left out, the others'
 coefficients can change: the evidence is about the equation as given. Its p-values are approximate, where the marginal test's are
 exact, and they depend on which terms the equation has: a term that repeats
-the others cannot be tested and is not kept.
+the others, or rests on a single row, cannot be tested and is not kept. The
+input test below is marginal with either choice, so together with the
+conditional test it can remove a term that matters only beside the others.
 
 **The input test** (``input_test=True``). The marginal test keeps a term such
 as ``x0*x7`` when ``x0`` carries it, whatever ``x7`` is. The input test asks,
@@ -76,6 +78,7 @@ from typing import Any
 
 import numpy as np
 
+from beamfeat.scoring import is_constant
 from beamfeat.selection import PermutationSelector, _ConditionalPermutationSelector, _tie_slack
 
 __all__ = ["EquationScreen", "screen_equation"]
@@ -102,15 +105,16 @@ class EquationScreen:
         terms: The equation's top-level additive terms that use a variable, each
             as written, in sympy's order of the sum's terms. A constant term
             carries no variable and is left out.
-        p_values: The p-value of each term; NaN for a term that is undefined
-            or constant.
+        p_values: The p-value of each term; NaN for an untestable one.
         marginal: Indices of the terms whose null is rejected by ``test``.
         kept: Indices of the kept terms: those of :attr:`marginal` and, with
             the input test, whose every variable's null is rejected as well.
             With the input test ``q`` is the level of :attr:`marginal` and of
             :attr:`input_rejected`, not of this list.
-        untestable: Indices of the terms undefined or constant on the rows;
-            with ``test="conditional"``, every term when one is undefined.
+        untestable: Indices of the terms undefined or constant on the rows.
+            With ``test="conditional"`` also those that repeat the others,
+            rest on a single row, or have too few rows beside the others,
+            and every term when one is undefined.
         undefined: Indices of the terms undefined on at least one row.
         input_pairs: The input test's (term index, variable name) pairs, empty
             without the input test.
@@ -246,6 +250,8 @@ def screen_equation(
     y = np.asarray(y, dtype=np.float64)
     if X.ndim != 2 or X.shape[1] != len(names):
         raise ValueError(f"X must be 2-D with one column per name; got shape {X.shape} and {len(names)} names")
+    if X.shape[0] == 0:
+        raise ValueError("X has no rows to test the equation on")
     if y.shape != (X.shape[0],) or not np.all(np.isfinite(y)):
         raise ValueError(f"y must be finite, of shape ({X.shape[0]},); got shape {y.shape}")
     columns = {_as_read(name): j for j, name in enumerate(names)}
@@ -257,7 +263,7 @@ def screen_equation(
     compiled = [_compiled(sympy, term, columns) for term in terms]
     values = [_values(function, X, indices, flag) for indices, function, flag in compiled]
     undefined = tuple(i for i, v in enumerate(values) if not np.all(np.isfinite(v)))
-    usable = [i not in undefined and bool(np.ptp(v) > 0) for i, v in enumerate(values)]
+    usable = [i not in undefined and not is_constant(v) for i, v in enumerate(values)]
     if test == "conditional" and undefined:
         usable = [False] * len(values)
     p_values, marginal = _test_terms(values, usable, y, q, correction, random_state, test)
@@ -272,7 +278,7 @@ def screen_equation(
         kept = [i for i in marginal if i not in failed]
     return EquationScreen(
         terms=tuple(terms), p_values=p_values, marginal=tuple(marginal), kept=tuple(kept),
-        untestable=tuple(i for i, u in enumerate(usable) if not u),
+        untestable=tuple(i for i, p in enumerate(p_values) if np.isnan(p)),
         input_pairs=tuple((i, names[j]) for i, j in pairs), input_p_values=pair_p, input_rejected=tuple(rejected),
         q=float(q), correction=correction, input_test=bool(input_test), n_rows=int(X.shape[0]),
         test=test, undefined=undefined,
@@ -355,7 +361,7 @@ def _values(function: Any, X: np.ndarray, indices: list[int], complex_values: bo
 
 def _test_terms(values: list, usable: list, y: np.ndarray, q: float, correction: str,
                 random_state: int | None, test: str) -> tuple[np.ndarray, list[int]]:
-    """Each term's p-value (NaN where it is undefined or constant) and the indices whose null is rejected."""
+    """Each term's p-value (NaN where it cannot be tested) and the indices whose null is rejected."""
     p_values = np.full(len(values), np.nan)
     tested = [i for i, u in enumerate(usable) if u]
     if not tested:
@@ -366,6 +372,8 @@ def _test_terms(values: list, usable: list, y: np.ndarray, q: float, correction:
         selector.student = True
     result = selector.select(np.column_stack([values[i] for i in tested]), y)
     p_values[tested] = result.p_values
+    # The step-up counted these at p = 1.
+    p_values[[tested[j] for j in getattr(selector, "untestable_", ())]] = np.nan
     return p_values, [tested[int(j)] for j in result.selected]
 
 

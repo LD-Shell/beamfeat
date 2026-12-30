@@ -18,13 +18,13 @@ measured calibration and the knockoff selectors.
 | :-- | :-- | :-- | :-- |
 | The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | regression with `exact_form=False`; classification | the formula is independent of the target |
 | The screened set with a whole equation's terms | FDR ≤ `target_fdr`, approximately: [few or skewed rows can break it](#where-the-approximation-is-poor) | default for regression | for those terms, that the term adds nothing linear given the equation's others; for the rest, as above |
-| A knockoff selection | FDR ≤ `target_fdr` with `offset=1`, the default; fixed-X under a linear model with Gaussian noise | `selector="knockoff"`, regression only | the formula is independent of the target given the other candidates |
+| A knockoff selection | FDR ≤ `target_fdr` with `offset=1`, the default, for fixed-X knockoffs under a linear model with Gaussian noise; nominal for model-X, which few rows bring on (`n ≤ 2p`) | `selector="knockoff"`, regression only | the formula is independent of the target given the other candidates |
 | The printed equation | FDR ≤ `target_fdr`, by the test that chose it, when `fdr_scope_` is `"printed equation"` | `parsimony=None` (the screened set printed whole), or `parsimony_holdout` (re-tested on rows held back; [when it rejects no null](#re-test-fallback), the screened set is printed) | as the screen's |
 | The terms given to a conditional re-test | FDR ≤ `target_fdr`, approximately | `parsimony_holdout` with `certify_test="conditional"` | the term adds nothing linear given the other terms re-tested |
 | The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test=True` | the column is independent of the target and of the term's other columns |
 | The columns of the equations | FDR ≤ `target_fdr` across the columns tested | `input_test="equation"` | the column is independent of the target and of the equation's other columns |
 | The default printed equation | none of its own: a subset of the screened set | default | |
-| Coefficients and their intervals | none | | |
+| Coefficients and their intervals | none from the fit; `fit_report(X_new, y_new)` gives approximate 95% intervals from rows it never saw | regression | |
 
 `fdr_controlled_` says whether a fit carries a guarantee (`False` for
 knockoffs on a classification target, where they are heuristic), and `fdr_scope_`
@@ -150,7 +150,9 @@ Gaussian and the covariance is estimated, so its level is nominal; a warning is
 recorded, and the permutation selector is the better choice there.
 `construction="gaussian"` asks for it at any number of rows.
 
-**Offsets.** `offset=1` (knockoff+) carries the finite-sample guarantee; it
+**Offsets.** `offset=1` (knockoff+) carries the finite-sample guarantee where
+the knockoffs are valid: fixed-X under the linear model above, model-X only for
+features of a known distribution, which the fit has to estimate. It
 cannot select anything with fewer than `1/q` candidates, and warns on such
 designs. `offset=0` controls only a modified FDR: on the same designs it
 realised up to 0.125 at q = 0.1, and 0.152 with `s_method="ci"`. When knockoff+ selects nothing but
@@ -285,11 +287,11 @@ then read a column whose null was not rejected or, with
 tested does not read it. The fit warns, and `fit_report()` names both kinds.
 
 This matters more than the screen's low error rate suggests. On 130 physical
-laws, each with three junk columns added, the share of equations of the
-search's terms (`exact_form=False`) that read a junk column was 22.1%, 33.8% and 95.4% at 1%, 10% and
-100% noise, since a term such as `x0*junk` is associated with the target
-through `x0`. With whole equations and `input_test="equation"`
-it was 0.5%, 0.8% and 11.8% (`benchmarks/exact_form/`).
+laws, each with three junk columns added, 11.5%, 20.8% and 95.1% of the
+default's equations read a junk column at 1%, 10% and 100% noise, since a term
+such as `x0*junk` is associated with the target through `x0`. With
+`input_test="equation"` it was 0.5%, 0.8% and 11.8%, and with
+`exact_form=False` alone 22.1%, 33.8% and 95.4% (`benchmarks/exact_form/`).
 
 On 20 seeds of `y = x0*x1` among 10 junk columns, 11 of the default's
 equations read a junk column and 1 of those with `input_test="equation"`, at
