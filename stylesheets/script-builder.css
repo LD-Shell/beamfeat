@@ -1,0 +1,447 @@
+/* Build your script: the questions beside the script they write. */
+
+.sb [hidden] {
+  display: none !important;
+}
+
+.sb {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+
+/* Two columns once there is room; the script stays in view while the
+   questions scroll. */
+@media screen and (min-width: 60em) {
+  .sb {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+  }
+
+  .sb-output {
+    position: sticky;
+    top: 3.2rem;
+    max-height: calc(100vh - 4rem);
+  }
+
+  .sb-panel--script,
+  .sb-panel--script .highlight,
+  .sb-panel--script pre {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .md-typeset .sb-panel--script pre > code {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .md-typeset .sb-jump {
+    display: none;
+  }
+}
+
+/* The questions. */
+
+.sb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+.sb-field,
+.sb-checks,
+.sb-level {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sb-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.sb-label label,
+.sb-checks > legend,
+.sb-level > legend,
+.sb-name {
+  font-weight: 700;
+}
+
+.sb-checks > legend,
+.sb-level > legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+
+.sb-label code {
+  font-size: 0.7rem;
+}
+
+.sb-form select,
+.sb-form input[type="text"],
+.sb-form input[type="number"],
+.sb-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.35em 0.6em;
+  color: var(--md-default-fg-color);
+  font: inherit;
+  background-color: var(--md-default-bg-color);
+  border: 0.05rem solid var(--md-default-fg-color--lighter);
+  border-radius: 0.1rem;
+}
+
+.sb-form input[type="text"],
+.sb-form textarea {
+  font-family: var(--md-code-font-family);
+  font-size: 0.75rem;
+}
+
+.sb-form textarea {
+  resize: vertical;
+}
+
+.sb-form input[type="number"] {
+  max-width: 11rem;
+}
+
+.sb-form input[aria-invalid="true"] {
+  border-color: var(--md-code-hl-special-color);
+}
+
+.sb-form input[type="checkbox"],
+.sb-form input[type="radio"] {
+  accent-color: var(--md-accent-fg-color);
+}
+
+.sb :focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
+.sb-hint {
+  margin: 0.4rem 0 0;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.sb-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+}
+
+.sb-text label {
+  font-size: 0.7rem;
+}
+
+/* A choice of two, such as Beginner or Advanced, and pip or conda. */
+
+.sb-toggle {
+  display: inline-flex;
+  border: 0.05rem solid var(--md-default-fg-color--lighter);
+  border-radius: 0.1rem;
+}
+
+.sb-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sb-toggle label {
+  padding: 0.3em 1em;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.sb-toggle input:checked + label {
+  color: var(--md-primary-bg-color);
+  background-color: var(--md-primary-fg-color);
+}
+
+.sb-toggle input:focus-visible + label {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+.sb-toggle--small label {
+  padding: 0.15em 0.7em;
+  font-size: 0.65rem;
+}
+
+/* The ? beside an option, and what it opens. */
+
+.sb-about {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  color: var(--md-default-fg-color--light);
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  background: none;
+  border: 0.05rem solid var(--md-default-fg-color--lighter);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.sb-about:hover,
+.sb-about[aria-expanded="true"] {
+  color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+}
+
+.sb-help {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.6rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  background-color: var(--md-code-bg-color);
+  border-left: 0.1rem solid var(--md-accent-fg-color);
+}
+
+/* Lists of options. */
+
+.sb-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.sb-option + .sb-option {
+  margin-top: 0.35rem;
+}
+
+.sb-option > .sb-field,
+.sb-option > .sb-param {
+  margin: 0.3rem 0 0.5rem 1.6rem;
+}
+
+.sb-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.sb-chip {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.1rem 0.5rem 0.1rem 0.3rem;
+  font-family: var(--md-code-font-family);
+  font-size: 0.65rem;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.sb-chip:has(input:checked) {
+  border-color: var(--md-accent-fg-color);
+}
+
+/* How the data should look. */
+
+.sb-shape {
+  padding: 0.6rem 0.8rem 0.2rem;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-radius: 0.2rem;
+}
+
+.md-typeset .sb-shape h2,
+.md-typeset .sb-panel h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.md-typeset .sb-shape table {
+  margin: 0.5rem 0 0;
+  font-size: 0.65rem;
+}
+
+.md-typeset .sb-shape table:not([class]) th,
+.md-typeset .sb-shape table:not([class]) td {
+  min-width: 0;
+  padding: 0.3em 0.6em;
+  white-space: nowrap;
+}
+
+.md-typeset .sb-shape pre {
+  margin: 0.5rem 0 0;
+}
+
+.md-typeset .sb-shape ul {
+  margin: 0.5rem 0;
+  font-size: 0.7rem;
+}
+
+.md-typeset .sb-shape li {
+  margin-bottom: 0.2em;
+}
+
+/* Advanced options, in groups. */
+
+.md-typeset .sb-group {
+  margin: 0;
+}
+
+.md-typeset .sb-group + .sb-group {
+  margin-top: 0.6rem;
+}
+
+.sb-group .sb-param {
+  margin: 0.6rem 0;
+}
+
+.sb-field > .sb-param {
+  margin-top: 0.6rem;
+}
+
+.md-typeset .sb-group > summary {
+  padding-left: 0.6rem;
+}
+
+.md-typeset .sb-group > summary::before {
+  display: none;
+}
+
+.sb-count {
+  margin-left: 0.5rem;
+  padding: 0 0.45em;
+  color: var(--md-accent-bg-color);
+  font-size: 0.6rem;
+  background-color: var(--md-accent-fg-color);
+  border-radius: 1em;
+}
+
+.sb-count:empty {
+  display: none;
+}
+
+/* The install line and the script. */
+
+.sb-output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.sb-panel {
+  min-width: 0;
+}
+
+.sb-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.md-typeset .sb-panel__head h2 {
+  margin-right: auto;
+}
+
+.md-typeset .sb-button {
+  margin: 0;
+  padding: 0.3em 1em;
+  font-size: 0.65rem;
+}
+
+.md-typeset .sb-panel pre {
+  margin: 0;
+}
+
+.md-typeset .sb-panel--script code {
+  font-size: 0.75em;
+}
+
+/* One row per line, all as wide as the longest, and each reaching into the
+   theme's code padding, so a mark spans the panel even scrolled sideways. */
+.md-typeset .sb-panel--script pre > code {
+  display: grid;
+  align-content: start;
+}
+
+.sb-line {
+  display: block;
+  margin: 0 -1.1764705882em;
+  padding: 0 1.1764705882em;
+}
+
+/* What the last change did, in the theme's colours for highlighted lines:
+   lines written are tinted, and a dashed rule shows where lines went. */
+
+.sb-line--changed {
+  background-color: var(--md-code-hl-color--light);
+  box-shadow: inset 0.1rem 0 var(--md-code-hl-color);
+}
+
+.sb-line--removed-above,
+.sb-line--removed-below {
+  position: relative;
+}
+
+.sb-line--removed-above::before,
+.sb-line--removed-below::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 0.1rem dashed var(--md-code-hl-color);
+  content: "";
+}
+
+.sb-line--removed-above::before {
+  top: -0.05rem;
+}
+
+.sb-line--removed-below::after {
+  bottom: -0.05rem;
+}
+
+.sb-status,
+.sb-offscreen {
+  position: fixed;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* On a narrow screen the script follows the questions; a button jumps to it. */
+
+.md-typeset .sb-jump {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 3;
+  margin: 0;
+  padding: 0.5em 1.2em;
+  font-size: 0.7rem;
+  box-shadow: var(--md-shadow-z2);
+  transition: opacity 250ms, visibility 250ms;
+}
+
+.md-typeset .sb-jump--hidden {
+  visibility: hidden;
+  opacity: 0;
+}

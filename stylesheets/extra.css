@@ -1,0 +1,66 @@
+/* Links in the page text are underlined, so they read as links in any colour scheme. */
+.md-typeset a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.md-typeset a.headerlink,
+.md-typeset .md-button {
+  text-decoration: none;
+}
+
+/* Math output in the tutorials scrolls inside its own box on narrow screens. */
+.jp-RenderedLatex {
+  overflow-x: auto;
+}
+
+/* Tables a notebook prints (pandas DataFrames) carry a class, which the theme's
+   table style skips; this gives them the same look, numbers in aligned columns. */
+.md-typeset table.dataframe {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto;
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--md-default-bg-color);
+  border: 0.05rem solid var(--md-typeset-table-color);
+  border-radius: 0.1rem;
+}
+
+.md-typeset table.dataframe th,
+.md-typeset table.dataframe td {
+  border: 0;
+  padding: 0.6em 0.9em;
+  text-align: right;
+}
+
+.md-typeset table.dataframe thead th {
+  vertical-align: bottom;
+}
+
+/* One line per row. The row labels' selector carries :first-child to outrank
+   the vertical centring that pandas puts in its output. */
+.md-typeset table.dataframe tbody tr th:first-child,
+.md-typeset table.dataframe td {
+  border-top: 0.05rem solid var(--md-typeset-table-color);
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.md-typeset table.dataframe tbody tr th:first-child {
+  text-align: left;
+}
+
+.md-typeset table.dataframe tbody tr:hover {
+  background-color: var(--md-typeset-table-color--light);
+}
+
+/* The torch fills less of its square than an icon does, so the header draws it
+   larger and takes the room from the button's padding, keeping the bar's height. */
+.md-header__button.md-logo {
+  padding: 0.2rem;
+}
+
+.md-header__button.md-logo img {
+  height: 1.6rem;
+}
