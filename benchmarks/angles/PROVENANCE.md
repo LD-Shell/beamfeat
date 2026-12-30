@@ -35,7 +35,9 @@ without latitude and longitude named, and one draw of I.18.12 that neither
 release solved. No table changes (`../rerun_0.8.3/`).
 
 0.11.0 ran as 0.11.0.dev0, from commit e1139b1, at its default and with
-`angle_columns`.
+`angle_columns`. Repeated on commit b8007a1, which settles ties between two
+forms of one law, 4 of the 200 fits print the other form; those records were
+replaced, and no table changed.
 
 `run.py` skips the fits whose records are already in `results/`; move that folder
 away first to run them again.

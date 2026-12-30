@@ -11,7 +11,7 @@ Written by `report.py`; `README.md` reads them.
 | `exact_form=False` | 8.8% | 3.2% | 0.3% |
 | whole equation only | 17.8% | 4.1% | 0.4% |
 | rounding only | 9.2% | 5.9% | 4.1% |
-| `exact_form` | 18.1% | 10.5% | 6.4% |
+| `exact_form` | 18.1% | 10.3% | 6.4% |
 
 | Right terms, whatever their constants | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
@@ -20,9 +20,9 @@ Written by `report.py`; `README.md` reads them.
 | rounding only | 9.3% | 7.8% | 5.6% |
 | `exact_form` | 18.7% | 13.7% | 9.9% |
 
-Exact formulas, points gained by `exact_form` (95% interval over laws): +7.6 (5.2 to 10.4) over the noise levels; noise 0 +9.3 (6.1 to 13.0); noise 0.01 +7.3 (4.6 to 10.4); noise 0.1 +6.1 (3.5 to 9.2).
+Exact formulas, points gained by `exact_form` (95% interval over laws): +7.5 (5.1 to 10.3) over the noise levels; noise 0 +9.3 (6.1 to 13.0); noise 0.01 +7.2 (4.4 to 10.2); noise 0.1 +6.1 (3.5 to 9.2).
 
-Splits that gained the exact formula: 283; that lost it: 3 (0.08%).
+Splits that gained the exact formula: 282; that lost it: 4 (0.11%).
 
 | Laws whose mean test R² moved by more than 0.005 | up | down | largest fall |
 | :-- | --: | --: | --: |
@@ -34,7 +34,7 @@ Fit time: median 1.38 times, at most 4.7; median seconds 0.33 and 0.49.
 
 | Exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| ODEBench (31 laws) | 21.9 / 54.8% | 13.5 / 33.5% | 1.9 / 18.7% |
+| ODEBench (31 laws) | 21.9 / 54.8% | 13.5 / 32.3% | 1.9 / 18.7% |
 | classic (68 laws) | 16.5 / 26.5% | 4.7 / 15.3% | 0.3 / 9.4% |
 | random formulas (147 laws) | 2.4 / 6.5% | 0.3 / 3.4% | 0.0 / 2.4% |
 
@@ -81,7 +81,7 @@ Fit time: median 1.36 times, at most 4.9; median seconds 0.18 and 0.25.
 | Exact formula printed | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
 | `exact_form=False` | 10.0% | 5.7% | 0.5% |
-| whole equation only | 18.7% | 6.0% | 0.5% |
+| whole equation only | 18.7% | 6.1% | 0.5% |
 | rounding only | 10.0% | 7.9% | 6.0% |
 | `exact_form` | 18.7% | 10.8% | 6.8% |
 

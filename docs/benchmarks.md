@@ -26,7 +26,7 @@ measures `exact_form`, which is on by default for regression, against
 | data | noise | `exact_form=False` | default |
 | :-- | :-- | --: | --: |
 | [246 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.8% | 18.1% |
-| | 1% | 3.2% | 10.5% |
+| | 1% | 3.2% | 10.3% |
 | | 10% | 0.3% | 6.4% |
 | SRBench 2021's 130 laws, with which they were chosen, exact formulas: `max_depth=3` with fitted sines and cosines, ten seeds | none | 43.3% | 60.5% |
 | | 10% | 20.3% | 49.9% |
@@ -34,7 +34,7 @@ measures `exact_form`, which is on by default for regression, against
 | | 10% | 14.6% | 43.1% |
 
 The study of the 246 laws fixed its conditions before any fit. Of its 3,690
-splits, 3 lost an exact formula and 283 gained one, and the median fit took
+splits, 4 lost an exact formula and 282 gained one, and the median fit took
 1.38 times as long. Mean held-out R² rose by more than 0.005 on 14 of 43 PMLB
 tables with at most seven inputs and on 42 of 78 with more, and fell by as much
 on none. Of the 56 that rose, 47 are one series of Friedman simulations and at

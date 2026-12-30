@@ -675,8 +675,8 @@ cancelling,120,36,False,False,False
 cancelling,120,36,True,False,False
 cancelling,120,37,False,False,False
 cancelling,120,37,True,False,False
-cancelling,120,38,False,False,False
-cancelling,120,38,True,False,False
+cancelling,120,38,False,True,False
+cancelling,120,38,True,True,False
 cancelling,120,39,False,False,False
 cancelling,120,39,True,False,False
 cancelling,120,40,False,False,False
@@ -765,8 +765,8 @@ cancelling,120,81,False,False,False
 cancelling,120,81,True,False,False
 cancelling,120,82,False,False,False
 cancelling,120,82,True,False,False
-cancelling,120,83,False,False,False
-cancelling,120,83,True,False,False
+cancelling,120,83,False,True,False
+cancelling,120,83,True,True,False
 cancelling,120,84,False,False,False
 cancelling,120,84,True,False,False
 cancelling,120,85,False,False,False
@@ -939,8 +939,8 @@ cancelling,500,18,False,False,False
 cancelling,500,18,True,False,False
 cancelling,500,19,False,False,False
 cancelling,500,19,True,False,False
-cancelling,500,20,False,False,False
-cancelling,500,20,True,False,False
+cancelling,500,20,False,True,False
+cancelling,500,20,True,True,False
 cancelling,500,21,False,False,False
 cancelling,500,21,True,False,False
 cancelling,500,22,False,False,False
@@ -1159,22 +1159,22 @@ cancelling,500,128,False,False,False
 cancelling,500,128,True,False,False
 cancelling,500,129,False,False,False
 cancelling,500,129,True,False,False
-cancelling,500,130,False,False,False
-cancelling,500,130,True,False,False
+cancelling,500,130,False,True,False
+cancelling,500,130,True,True,False
 cancelling,500,131,False,False,False
 cancelling,500,131,True,False,False
 cancelling,500,132,False,False,False
 cancelling,500,132,True,False,False
 cancelling,500,133,False,False,False
 cancelling,500,133,True,False,False
-cancelling,500,134,False,False,False
-cancelling,500,134,True,False,False
+cancelling,500,134,False,True,False
+cancelling,500,134,True,True,False
 cancelling,500,135,False,True,False
 cancelling,500,135,True,True,False
 cancelling,500,136,False,False,False
 cancelling,500,136,True,False,False
-cancelling,500,137,False,False,False
-cancelling,500,137,True,False,False
+cancelling,500,137,False,True,False
+cancelling,500,137,True,True,False
 cancelling,500,138,False,False,False
 cancelling,500,138,True,False,False
 cancelling,500,139,False,False,False
@@ -1191,8 +1191,8 @@ cancelling,500,144,False,True,False
 cancelling,500,144,True,True,False
 cancelling,500,145,False,False,False
 cancelling,500,145,True,False,False
-cancelling,500,146,False,False,False
-cancelling,500,146,True,False,False
+cancelling,500,146,False,True,False
+cancelling,500,146,True,True,False
 cancelling,500,147,False,False,False
 cancelling,500,147,True,False,False
 cancelling,500,148,False,False,False
@@ -1623,8 +1623,8 @@ constant noise,500,60,False,False,False
 constant noise,500,60,True,False,False
 constant noise,500,61,False,False,False
 constant noise,500,61,True,False,False
-constant noise,500,62,False,False,False
-constant noise,500,62,True,False,False
+constant noise,500,62,False,True,False
+constant noise,500,62,True,True,False
 constant noise,500,63,False,False,False
 constant noise,500,63,True,False,False
 constant noise,500,64,False,False,False

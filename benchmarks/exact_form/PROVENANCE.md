@@ -56,6 +56,14 @@
   records in `few_inputs/` are of the step it replaced. The settings of a split
   share one beam search, which none of the options changes. "default" in the
   records is `exact_form=False`.
+- **Ties**: from commit b8007a1 on, a whole equation that ties with the
+  search's equation, the same law written another way, gives way to it; before,
+  rounding chose, and could choose differently on another machine. Every split
+  that had used a whole equation was fitted again, and every split of `junk`,
+  whose rows do not say. 77 splits of `laws`, 48 of `junk` and 31 of
+  `new_laws/`'s laws had such a tie, none of `real`, `null` or `tables`, and
+  their rows were replaced. Three verdicts changed, all in `new_laws/` at 1%
+  noise.
 - **Rerun**: `../srbench_2021_gt/fetch_data.py` downloads the laws; set
   `PMLB_CACHE` to a folder of PMLB `<name>.tsv.gz` files for `real`: those named
   in `real.csv.gz` and no others, since `real` fits every table there with at

@@ -236,7 +236,10 @@ data are loaded.
   the earlier re-scored records moved. The fits were repeated on commit 841bd6f,
   whose forward step no longer loses a term to its units: penguins 1 changed in
   all three settings and mpg 4 in `exact_tested`, and those four records are of
-  that commit. Up to
+  that commit. From commit b8007a1 on, a tie between the whole equation and the
+  search's keeps the search's, where rounding used to choose. All 2,860 fits of
+  the default and `exact_tested` were repeated on it: 70 print the same law in
+  its other form, and those records were replaced. No table changed. Up to
   seven jobs ran at once. It was timed in a ninth pass, alternating with 0.10.0
   by the same protocol, on a core of its own while `../speed_by_dataset/`
   ran on five others. Its knockoff selector has no ridge in the fixed-X

@@ -8,15 +8,15 @@ before any fit ([`PLAN.md`](PLAN.md)); every table is in [`TABLES.md`](TABLES.md
 
 | condition, at the default search on 1,000 rows | result |
 | :-- | :-- |
-| exact formulas up by at least 5 points, 95% interval above 0 | +7.6 (5.2 to 10.4) |
-| at most 1% of splits lose an exact formula | 3 of 3,690 (0.08%) |
+| exact formulas up by at least 5 points, 95% interval above 0 | +7.5 (5.1 to 10.3) |
+| at most 1% of splits lose an exact formula | 4 of 3,690 (0.11%) |
 | at each noise level, no more laws lose than gain 0.005 of test R² | 38 up and 2 down, 31 and 2, 30 and 4 |
 | tables with more than seven inputs: no more lose than gain, none by over 0.01 | 78 tables, 42 up, at least 41 of them simulated data, and none down |
 | median fit time at most 1.5 times | 1.38 |
 
 | exact formula, `exact_form=False` / `exact_form` | noise 0 | noise 0.01 | noise 0.1 |
 | :-- | --: | --: | --: |
-| 1,000 rows | 8.8 / 18.1% | 3.2 / 10.5% | 0.3 / 6.4% |
+| 1,000 rows | 8.8 / 18.1% | 3.2 / 10.3% | 0.3 / 6.4% |
 | 200 rows | 8.4 / 17.6% | 2.8 / 7.5% | 0.1 / 3.9% |
 | 1,000 rows, `max_depth=3` and fitted frequencies | 10.0 / 18.7% | 5.7 / 10.8% | 0.5 / 6.8% |
 
