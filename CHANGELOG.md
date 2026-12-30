@@ -68,9 +68,10 @@ more are more accurate for it.
   equations are longer, 25.7 terms instead of 17.2. With two classes the names
   had decided ties between candidates; accuracy is unchanged
   (`benchmarks/class_names/`).
-- `input_test="equation"` gives the same results about three times faster on
-  thousands of rows (42 to 12 seconds on California housing, with
-  `exact_form=False`).
+- `input_test="equation"` gives the same results faster on thousands of rows,
+  with `exact_form=False`: 43 to 15 seconds on California housing, and 1.4 to
+  1.5 times faster on Friedman #1 with 3,000 and 10,000 rows
+  (`benchmarks/speed_by_dataset/`).
 - `equation()` and `latex()` write a term whose coefficient is exactly 1
   without it, and leave out an intercept of 0.
 

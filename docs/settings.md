@@ -51,7 +51,7 @@ These options work with the default search or with size costs.
 
 | you want | write | the printed equation | the cost |
 | :-- | :-- | :-- | :-- |
-| the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
+| the best prediction | `BeamFeatRegressor()` | the formulas that predict best, or a compact law [printed exactly](#exact-formulas-exact_form) where it finds one; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
 | every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject, unless that would leave none | a median of 5 times the fit time, and some accuracy on real data |
 | every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 1.9 times the fit time, 6 to 8 times on tables of thousands of rows, and a little accuracy on some real data |
@@ -111,7 +111,9 @@ product.
 ## The default: the best prediction
 
 `BeamFeatRegressor()` adds certified formulas to the equation while each adds
-at least 0.001 to R² (`parsimony_tol`). That is the right rule for
+at least 0.001 to R² (`parsimony_tol`), and prints a whole equation from its
+fixed lists instead when that one is better
+([Exact formulas](#exact-formulas-exact_form)). That is the right rule for
 prediction, and on a target with little noise the equation is short anyway.
 On a noisy target, though, the next formula can clear 0.001 by fitting noise,
 so the equation grows extra terms: on `y = x0/x1` among ten unrelated
@@ -208,13 +210,25 @@ y = - 1.404*(x1 * (x0)^1.316) - 0.9379*((x1 / x0) + x0) + 3.689   [2 of 50 certi
 y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
 ```
 
-- **Where it applies.** The lists cover squares and products of up to seven
-  inputs, fractions of up to four, and cubes, sines and cosines of up to
-  three, or four when `angle_columns` names the angles, not counting inputs in
-  a power that multiplies the whole law. Only relevant inputs count. Among more
-  than 12 columns, the 12 that follow the target most closely one at a time are
-  taken first; a quick smooth fit then picks those the target depends on
-  given the others, and of more than three or
+The forms it tries, in equations of at most seven terms:
+
+| form | relevant inputs, at most | example |
+| :-- | --: | :-- |
+| inputs, squares and products of two | 7 | `3*x - x**2 - 2*x*y` |
+| cubes and products of three as well | 3 | `x**3 - 2*x*y**2 + y` |
+| fractions over one sum or difference | 4 | `(x + y)/(1 + x*y)` |
+| the root of a sum of squares, or one over it | 4 | `sqrt(x**2 + y**2)` |
+| sines and cosines of an input, or of the sum or difference of two, alone or times inputs | 3, or 4 with `angle_columns` | `x*sin(a) + y` |
+| any of these times powers of other inputs | | `m*v**2*(1 - cos(a))` |
+
+- **Not in the lists:** exponentials, logarithms, and a sine or cosine of a
+  multiple, such as `sin(2*x)`. Only the search builds those, with
+  [`fitted_ops`](guide/search.md#constants-inside-expressions) and
+  [fitted frequencies](guide/search.md#fitted-frequencies).
+- **Which inputs count.** Only the relevant ones, so a wide table can still
+  hold a small law. Among more than 12 columns, the 12 that follow the target
+  most closely one at a time are taken first; a quick smooth fit then picks
+  those the target depends on given the others, and of more than three or
   four the most useful are also tried on their own. An input that matters only
   together with others can be missed at the first step. With fewer than 50
   selection rows the search's formulas are kept and only their constants are
@@ -254,7 +268,8 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
   on 19, against `exact_form=False`.
 - `whole_equation_used_` says whether the whole equation was the one kept:
   every one of its terms must have its null rejected, and it must be the
-  better equation by BIC.
+  better equation by BIC. `constants_rounded_` says whether a constant was
+  given a simpler value.
 - `"auto"` leaves both steps out where another setting has no place for them:
   a selector other than the permutation test, `selection_holdout=None`,
   `parsimony=None`, `parsimony_holdout` or `input_test=True`. It also does so

@@ -7,7 +7,16 @@ description: "How beamfeat chooses the printed equation from the certified set: 
 The screen certifies a set of formulas, and the equation is chosen from that
 set. By default a forward step adds the certified formula that improves the
 fit most, one at a time, and stops when the next would add less than
-`parsimony_tol` (0.001) to R². The options on this page change that choice.
+`parsimony_tol` (0.001) to R².
+
+For regression, two more steps follow by default. A whole equation, fitted from
+short fixed lists of terms, is printed instead when every one of its terms has
+its null rejected and it is the better equation for its size. Then each constant
+takes the simplest value the data do not rule out, so a coefficient of 1.998
+can print as 2. [Exact formulas](../settings.md#exact-formulas-exact_form) lists
+the forms tried and what they gain; `exact_form=False` leaves both steps out.
+
+The options on this page change how the equation is chosen.
 `beam_penalty` adjusts candidate ranking during search, and `node_penalty`
 penalizes equation size during forward selection without reserving extra
 rows. [Choosing a setting](../settings.md)

@@ -159,6 +159,10 @@ versions, and how to run the tests or reproduce the benchmarks.
   or the larger certified set the equation was drawn from.
 - **Units.** Give the columns units, as strings such as `"kg"` or as pint
   quantities, and dimensionally invalid expressions are never built.
+- **Exact laws.** For regression the default also tries whole equations from
+  short lists of terms, and gives each constant the simplest value the data
+  allow, so a compact law such as `3*x - x**2 - 2*x*y` can print as itself
+  ([`exact_form`](https://ld-shell.github.io/beamfeat/settings/#exact-formulas-exact_form)).
 - **Fitted constants.** Expressions can carry one constant fitted inside them,
   such as `exp(a*x)` and `1/(x + a)`.
 - **LaTeX and SymPy.** `latex()` typesets the equation, and `to_sympy()` hands
@@ -185,6 +189,7 @@ extra terms.
 | A weak term missing beside a dominant one | [`residual_slots=10, parsimony_alpha=0.05`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-a-weak-term-residual_slots10) |
 | Angles, in radians | [`angle_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#a-law-with-an-angle-angle_columns) |
 | Numbers that are category codes | [`categorical_columns=[...]`](https://ld-shell.github.io/beamfeat/settings/#category-codes-categorical_columns) |
+| Constants you want as fitted, not rounded, or the finite-sample guarantee for every term | [`exact_form=False`](https://ld-shell.github.io/beamfeat/settings/#exact-formulas-exact_form) |
 | Doubt that every term is needed | [`model.fit_report(X_new, y_new)`](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/#check-the-equation-on-new-rows-fit_report) |
 | Doubt that the equation is the only good one | [`stability_report`](https://ld-shell.github.io/beamfeat/guide/reading-a-fit/#one-equation-or-one-of-many) |
 

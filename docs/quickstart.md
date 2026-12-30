@@ -55,8 +55,9 @@ y = x_{0} x_{1}
 $$
 
 The coefficient is 1 and the constant 0, so neither is written: where the data
-fix a constant closely enough, it takes the
-[simplest value they do not rule out](settings.md#exact-formulas-exact_form).
+fix a constant closely enough, it takes the simplest value they do not rule
+out. That is part of [`exact_form`](settings.md#exact-formulas-exact_form), on by
+default, which also looks for a compact law as a whole.
 
 Three things matter. `equation()` is the fitted model itself, with coefficients
 shown to four digits: evaluated on raw feature values it gives `predict()` up to
