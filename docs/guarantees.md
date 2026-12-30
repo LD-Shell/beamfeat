@@ -18,8 +18,8 @@ measured calibration and the knockoff selectors.
 | :-- | :-- | :-- | :-- |
 | The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | regression with `exact_form=False`; classification | the formula is independent of the target |
 | The screened set with a whole equation's terms | FDR ≤ `target_fdr`, approximately: [few or skewed rows can break it](#where-the-approximation-is-poor) | default for regression | for those terms, that the term adds nothing linear given the equation's others; for the rest, as above |
-| A knockoff selection | FDR ≤ `target_fdr`, fixed-X under a linear model with Gaussian noise | `selector="knockoff"` | the formula is independent of the target given the other candidates |
-| The printed equation | FDR ≤ `target_fdr`, by the test that chose it | `parsimony_holdout` (re-tested on rows held back), or `parsimony=None` (the screened set printed whole) | as the screen's |
+| A knockoff selection | FDR ≤ `target_fdr` with `offset=1`, the default; fixed-X under a linear model with Gaussian noise | `selector="knockoff"` | the formula is independent of the target given the other candidates |
+| The printed equation | FDR ≤ `target_fdr`, by the test that chose it, when `fdr_scope_` is `"printed equation"` | `parsimony=None` (the screened set printed whole), or `parsimony_holdout` (re-tested on rows held back; [when it rejects no null](#re-test-fallback), the screened set is printed) | as the screen's |
 | The terms given to a conditional re-test | FDR ≤ `target_fdr`, approximately | `parsimony_holdout` with `certify_test="conditional"` | the term adds nothing linear given the other terms re-tested |
 | The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test` | the column is independent of the target and of the term's other columns |
 | The default printed equation | none of its own: a subset of the screened set | default | |
@@ -271,9 +271,10 @@ equations gets twice the smaller of its two p-values, and the whole equation
 is used only when the null of every column it reads is rejected.
 
 **When it is not applied.** When either test would leave no certified term, the
-fit uses the certified terms as if `input_test` were off, so a column whose
-null was not rejected can then be printed. The fit warns, and `fit_report()`
-names those columns.
+fit uses the certified terms as if `input_test` were off. The equation can
+then read a column whose null was not rejected or, with
+`input_test="equation"`, one the test did not cover, because the equation it
+tested does not read it. The fit warns, and `fit_report()` names both kinds.
 
 This matters more than the screen's low error rate suggests. On 130 physical
 laws, each with three junk columns added, the share of equations of the
@@ -303,8 +304,8 @@ available together:
 | setting | short | guarantee covers the printed terms | costs rows |
 | :-- | :-- | :-- | :-- |
 | `parsimony="forward"` (default) | yes | no: it covers the screened set | no |
-| `parsimony=None` | no | yes | no |
-| `parsimony_holdout` | yes | yes | yes |
+| `parsimony=None` | no | yes, without `input_test` | no |
+| `parsimony_holdout` | yes | yes, when the re-test rejects a null | yes |
 
 [Choosing a setting](settings.md) compares them on the same data, beside
 `parsimony_alpha` and `input_test`.
@@ -325,16 +326,20 @@ discovery proportion: the count of false discoveries cannot rise, but the
 proportion can.
 
 **`parsimony=None`** prints the whole screened set, without a whole equation,
-so the guarantee covers what is printed and `fdp_inflation_` is 1.0. On wide data the equation runs to
-dozens of terms.
+so the guarantee covers what is printed and `fdp_inflation_` is 1.0. With
+`input_test`, the terms that test removes are left out, and the guarantee
+stays with the screened set. On wide data the equation runs to dozens of
+terms.
 
+<a id="re-test-fallback"></a>
 **`parsimony_holdout`** splits the selection rows again. Screening and the
 forward step use the first part; the terms they keep, now a fixed set, are
 re-tested on the part held back, and terms whose null the re-test fails to
 reject are dropped. The guarantee then covers the printed terms, and
 `equation()` prints no subset note. It suits a few hundred rows or more; below
 about a hundred, `parsimony=None` is the better choice. When no term's null is
-rejected, the whole screened set is returned rather than a pruned subset. The
+rejected, the whole screened set, less any term `input_test` removed, is
+returned rather than a pruned subset. The
 screen and the re-test each control the FDR of their own rejections; that the
 two together do, with this fallback, is measured rather than proved. Over
 48,000 fits (`benchmarks/parsimony_holdout/`) the printed equation's realised

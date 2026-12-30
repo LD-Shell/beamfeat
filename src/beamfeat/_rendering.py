@@ -539,19 +539,24 @@ class _EquationsMixin:
                 else "some screened terms could not be evaluated on the full training data"
             )
             return f"No line is the {returned}: {reason}."
+        screened, kept = int(self.selection_result_.n_selected), int(self.n_features_out_)
+        some = f"the {kept} of {screened} screened terms eligible for the equation"
         if getattr(self, "whole_equation_used_", False):
             how = "a whole equation, which replaced the forward step's"
         elif self.parsimony is None:
-            how = "parsimony=None keeps the whole screened set"
+            how = f"parsimony=None keeps {'the whole screened set' if kept == screened else some}"
         elif retested and self.certification_result_.n_selected:
             how = "the forward subset, as re-tested on held-back rows"
         elif retested:
-            how = "the re-test on held-back rows rejected no null, so the screened set is kept"
+            how = (
+                "the re-test on held-back rows rejected no null, so "
+                + ("the screened set is kept" if kept == screened else f"{some} {'is' if kept == 1 else 'are'} kept")
+            )
         elif self._penalized_forward():
             how = "the forward step charges a penalty per equation node"
         elif marked[0] == self._forward_stop_ == len(self.equations_):
             how = "the forward step keeps every screened term" + (
-                "" if len(self.equations_) == self.selection_result_.n_selected else " left to it"
+                "" if len(self.equations_) == screened else " left to it"
             )
         elif marked[0] == self._forward_stop_:
             how = (
@@ -564,7 +569,10 @@ class _EquationsMixin:
                     f"parsimony_alpha={self.parsimony_alpha:g}"
                 )
         else:
-            how = "parsimony_holdout could not split the selection rows, so the screened set is kept"
+            how = (
+                "parsimony_holdout could not split the selection rows, so "
+                + ("the screened set is kept" if kept == screened else f"{some} {'is' if kept == 1 else 'are'} kept")
+            )
         return f"* the {returned} ({how})."
 
     def _path_scope_note(self, screened: int) -> str:

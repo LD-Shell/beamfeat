@@ -383,7 +383,11 @@ Two more options trade length against the guarantee:
 - `parsimony=None` prints every certified formula, so the guarantee covers
   the printed equation itself; on wide data that is dozens of terms.
 - `parsimony_holdout` re-tests the printed terms on rows held back for it,
-  so the equation is short and the guarantee covers it; it costs those rows.
+  so the equation is short and the guarantee covers it; it costs those rows,
+  and the screened set is printed when the re-test rejects no null.
+
+With `input_test` as well, some certified terms can be left out of either:
+`fdr_scope_` says which set the guarantee covers.
 
 [The printed equation](guide/printed-equation.md) describes both.
 

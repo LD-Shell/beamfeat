@@ -173,7 +173,8 @@ has the measurements.
 
 `parsimony=None` skips the forward step and fits every certified formula.
 The guarantee then covers the printed equation itself (`fdr_scope_` is
-`"printed equation"`), and the equation is long: 25 terms in the
+`"printed equation"`), unless `input_test` left some of them out, and the
+equation is long: 25 terms in the
 [first example](reading-a-fit.md#why-the-equation-says-1-of-26) of Reading a
 fit, dozens on wide data. `equation(max_terms=...)` shortens what is
 displayed without changing the model.

@@ -123,6 +123,10 @@ more are more accurate for it.
 - A column of large offset and small spread, such as a time in seconds since
   1970, is no longer lost by the forward step, by `input_test="equation"` or by
   the test of a term given the others.
+- When `input_test` removes certified terms, the warnings and `equations()` no
+  longer say that the whole screened set was kept. `fit_report()` and the
+  warning tell an input whose null was not rejected from one that
+  `input_test="equation"` did not test (`inputs_not_tested`).
 - The forward step no longer loses an input because of its units. Least squares
   had dropped a column of numbers some 10¹³ times smaller than another's: of
   two inputs so scaled, one was lost and R² fell from 1.0 to 0.6. When a

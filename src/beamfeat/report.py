@@ -209,6 +209,10 @@ class FitReport:
         inputs_not_rejected: Inputs the equation reads whose null the input
             test did not reject. Not empty only when ``input_test`` was not
             applied.
+        inputs_not_tested: Inputs the equation reads that the input test did
+            not test, though it ran: ``input_test="equation"`` tests the
+            columns of the equation it chose, and a certified term may read
+            another. Not empty only when ``input_test`` was not applied.
         condition: The condition number of the standardised terms on the
             training rows: 1 when they are uncorrelated, infinite when one
             is a combination of the others.
@@ -235,6 +239,7 @@ class FitReport:
     retest: Retest | None = None
     input_test: str | None = None
     inputs_not_rejected: tuple[str, ...] = ()
+    inputs_not_tested: tuple[str, ...] = ()
     new_rows: NewRows | None = None
     modified_fdr: bool = False
 
@@ -307,6 +312,8 @@ class FitReport:
             lines.append(f"  input test: {self.input_test}")
         if self.inputs_not_rejected:
             lines.append(f"    so the equation reads {', '.join(self.inputs_not_rejected)}, whose null was not rejected")
+        if self.inputs_not_tested:
+            lines.append(f"    so the equation reads {', '.join(self.inputs_not_tested)}, which it did not test")
         if self.whole_equation is not None:
             lines.append(f"  whole equation: {self.whole_equation}")
         if self.condition is not None and len(self.terms) > 1:
@@ -670,6 +677,8 @@ def _fit_report(model: Any, X: Any, y: Any, independent: bool) -> FitReport:
     used = set().union(*(node.columns() for node in model.features_)) if model.features_ else set()
     missed = {row["column"] for row in (model.input_report_ or []) if not row["null_rejected"]
               and ("formula" not in row or row["formula"] in model.feature_formulas_)}
+    by_column = [row["column"] for row in (model.input_report_ or []) if "formula" not in row]
+    untested = used - set(by_column) if by_column else set()
     names = model._input_names(None, model.n_features_in_)
     return FitReport(
         equation=model.equation(note=False) if regression else model.equation().removesuffix(model._parsimony_note()),
@@ -681,5 +690,6 @@ def _fit_report(model: Any, X: Any, y: Any, independent: bool) -> FitReport:
         condition=getattr(model, "_condition_", None),
         restrictions=tuple(r.condition for r in model.domain_report().restrictions) if regression else None,
         retest=retest, input_test=getattr(model, "_input_status_", None), inputs_not_rejected=tuple(name for name in names if name in used & missed),
+        inputs_not_tested=tuple(name for name in names if name in untested),
         new_rows=new, modified_fdr=bool(getattr(model, "_modified_fdr_", False)),
     )

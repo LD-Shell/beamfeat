@@ -639,11 +639,20 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         )
         self._input_status_ = "applied"
         if not eligible:
-            self._input_status_ = "not applied, every certified term reads an input whose null it did not reject"
+            # A certified term may read a column the tested equation does not: that
+            # column has no test, which is not the same as a null not rejected.
+            read_by_terms = set().union(*(candidate_nodes[i].columns() for i in screened))
+            failed, untested = read_by_terms & set(tested_columns) - rejected, read_by_terms - set(tested_columns)
+            reasons = [reason for reason, some in (
+                (f"whose null the equation input test failed to reject at target FDR {screen.target_fdr:.3g}", failed),
+                ("the equation input test did not test, as the equation it tests does not read it", untested),
+            ) if some]
+            self._input_status_ = "not applied, every certified term reads an input " + " or ".join(
+                text for text, some in (("whose null it did not reject", failed), ("it did not test", untested)) if some
+            )
             warnings.warn(
-                "beamfeat: every certified term reads a column whose null the equation input "
-                f"test failed to reject at target FDR {screen.target_fdr:.3g}. The certified "
-                "terms are used as if input_test were False.",
+                f"beamfeat: every certified term reads a column {', or one '.join(reasons)}. "
+                "The certified terms are used as if input_test were False.",
                 NoDiscoveriesWarning,
                 stacklevel=4,
             )
@@ -717,7 +726,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             else "printed equation"
         )
 
-    def _certify_subset(self, X, y, rows, feature_names, units, nodes, keep_order):
+    def _certify_subset(self, X, y, rows, feature_names, units, nodes, keep_order, n_eligible):
         """Re-screen the terms kept after parsimony on rows not yet used for them.
 
         The set of terms is fixed once the screening rows have been used, so
@@ -725,7 +734,8 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         guarantee it returns is over those terms themselves rather than over
         the larger set they were drawn from. With ``parsimony=None`` the terms
         are the whole screened set, and the re-test then trades length for a
-        guarantee stated on rows of its own.
+        guarantee stated on rows of its own. ``n_eligible`` is the number of
+        screened terms the caller falls back to when no null is rejected.
         """
         data = {name: X[rows, index] for index, name in enumerate(feature_names)}
         evaluator = Evaluator(data, units=units)
@@ -746,17 +756,27 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         for diagnostic in result.warnings_raised:
             warnings.warn(f"beamfeat certification: {diagnostic}", UserWarning, stacklevel=5)
         if result.n_selected == 0:
-            carries = (
-                "it carries the screen's marginal guarantee, not a conditional one, and it "
-                "is not compact."
-                if self.certify_test == "conditional"
-                else "it does carry the guarantee, but it is not compact."
-            )
+            n_screened = int(self.selection_result_.n_selected)
+            if n_eligible < n_screened:
+                instead = (
+                    f"Of the {n_screened} screened terms, the {n_eligible} eligible for the equation "
+                    f"{'is' if n_eligible == 1 else 'are'} returned instead; the screen's guarantee "
+                    f"is over all {n_screened}."
+                )
+            elif self.certify_test == "conditional":
+                instead = (
+                    "The whole screened set is returned instead: it carries the screen's marginal "
+                    "guarantee, not a conditional one, and it is not compact."
+                )
+            else:
+                instead = (
+                    "The whole screened set is returned instead: it does carry the guarantee, "
+                    "but it is not compact."
+                )
             warnings.warn(
                 "beamfeat: the re-test of the parsimonious equation on the held-back rows "
                 f"rejected no term's null at target FDR {selector.target_fdr:.3g}, so no "
-                "compact certified equation is available on this sample. The whole screened "
-                f"set is returned instead: {carries}",
+                f"compact certified equation is available on this sample. {instead}",
                 NoDiscoveriesWarning,
                 stacklevel=5,
             )
@@ -983,8 +1003,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 warnings.warn(
                     "beamfeat: parsimony_holdout was requested but the selection rows "
                     f"({len(holdout_index)}) cannot be split so that both parts hold at "
-                    "least 10 rows. Returning the whole screened set instead, which does "
-                    "carry the guarantee but is not compact; pass "
+                    "least 10 rows. The re-test is skipped, and the screened set is returned "
+                    "instead, which carries the guarantee but is not compact"
+                    + (
+                        " (less any term input_test removes: fdr_scope_ says which set the "
+                        "guarantee covers)" if self.input_test else ""
+                    )
+                    + "; pass "
                     "parsimony_holdout=None to get the compact uncertified equation, "
                     "or add rows.",
                     UserWarning,
@@ -1438,7 +1463,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             certified = self._certify_subset(
                 X, y, rows.certify, feature_names, units,
                 [candidate_nodes[index] for index in keep_order],
-                keep_order,
+                keep_order, len(eligible),
             )
             retest = (len(certified), len(keep_order))
             # Nothing compact could be certified, but the screened

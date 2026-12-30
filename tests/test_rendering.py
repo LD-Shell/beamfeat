@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 
 import numpy as np
 import pytest
@@ -279,6 +280,26 @@ class TestEquationList:
         assert "parsimony=None keeps the whole screened set" in text
         assert self.SCOPE in text
         assert [r["model"] for r in model.equations_].count(True) == 1
+
+    @pytest.mark.parametrize("seed, noise, holdout, parsimony, kept", [
+        (0, 0.15, None, None, "parsimony=None keeps the 1 of 3 screened terms eligible"),
+        (0, 0.15, 0.1, None, "parsimony=None keeps the 1 of 3 screened terms eligible"),
+        (10, 0.4, 0.25, "forward", "so the 1 of 2 screened terms eligible for the equation is kept"),
+    ])
+    def test_terms_the_input_test_removed_are_not_said_to_be_kept(self, seed, noise, holdout, parsimony, kept):
+        rng = np.random.default_rng(seed)
+        X = rng.uniform(0.5, 1.5, (80, 3))
+        y = X[:, 0] + noise * rng.normal(size=80)
+        model = BeamFeatRegressor(max_depth=1, unary_ops=(), binary_ops=("mul",), input_test=True, random_state=0,
+                                  exact_form=False, parsimony=parsimony, parsimony_holdout=holdout)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            model.fit(X, y)
+        said = " ".join(str(w.message) for w in caught)
+        assert kept in model.equations() and model.fdr_scope_ == "screened set"
+        assert "whole screened set" not in model.equations() + said
+        if parsimony:
+            assert "Of the 2 screened terms, the 1 eligible for the equation is returned" in said
 
     def test_text_marks_the_model_and_states_the_scope(self, model):
         text = model.equations()

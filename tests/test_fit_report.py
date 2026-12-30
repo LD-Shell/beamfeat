@@ -341,6 +341,19 @@ def test_an_input_test_that_was_not_applied_is_reported():
     assert "so the equation reads x1, whose null was not rejected" in str(report)
 
 
+def test_an_input_the_equation_test_did_not_read_is_reported_as_untested():
+    """The tested equation reads x1 and the screen certifies x0, so x0 has no test: no null failed to be rejected."""
+    a, b, noise = np.random.default_rng(171).normal(size=(3, 72))
+    model = BeamFeatRegressor(max_depth=0, exact_form=False, input_test="equation", random_state=0)
+    with pytest.warns(UserWarning, match="did not test") as caught:
+        model.fit(np.column_stack([a, b]), 0.36 * (a + b) + noise)
+    assert not any("failed to reject" in str(w.message) for w in caught)
+    report = model.fit_report()
+    assert model.formulas() == ["x0"] and [row["column"] for row in model.input_report_] == ["x1"]
+    assert report.inputs_not_tested == ("x0",) and report.inputs_not_rejected == ()
+    assert "so the equation reads x0, which it did not test" in str(report)
+
+
 def test_an_equation_without_terms_has_a_report():
     rng = np.random.default_rng(4)
     X, y = rng.uniform(0, 1, (400, 3)), rng.standard_normal(400)
