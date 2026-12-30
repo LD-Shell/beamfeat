@@ -1,5 +1,5 @@
 context:
-  version: "0.10.0"
+  version: "0.11.0"
 
 package:
   name: beamfeat
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://files.pythonhosted.org/packages/source/b/beamfeat/beamfeat-${{ version }}.tar.gz
-  sha256: a042dfc1351dc102a3a6c9c290e9da3c002a0de881a4f0014b32a9305ebefe53
+  sha256: e3e64ac0d4dd5e6b45cf881651a685092c1aea1a7a3fe5fef5c7391f9e7df2a6
 
 build:
   noarch: python
