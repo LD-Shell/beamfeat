@@ -34,7 +34,7 @@ string, with every thread of the machine in use. Its records differ from
 without latitude and longitude named, and one draw of I.18.12 that neither
 release solved. No table changes (`../rerun_0.8.3/`).
 
-0.11.0 ran as 0.11.0.dev0, from commit e17c481, at its default and with
+0.11.0 ran as 0.11.0.dev0, from commit e1139b1, at its default and with
 `angle_columns`.
 
 `run.py` skips the fits whose records are already in `results/`; move that folder

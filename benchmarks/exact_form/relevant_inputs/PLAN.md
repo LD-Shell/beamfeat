@@ -1,6 +1,6 @@
 # The relevant inputs tried first: conditions, written before any fit of this study (2026-12-29)
 
-**Before** (commit b56ef3c): with 5 to 12 inputs and 200 search rows, the two to four most associated with the target get the lists
+**Before** (commit 68528a7): with 5 to 12 inputs and 200 search rows, the two to four most associated with the target get the lists
 of whole equations as well as all the inputs. **After:** with any number of inputs, those a smooth fit finds relevant given the
 others get the lists first, and all inputs only when something is left that an input left out is associated with. Sines are taken of
 the columns `angle_columns` names, if it names any. Constants as they are; nothing is tuned after this.

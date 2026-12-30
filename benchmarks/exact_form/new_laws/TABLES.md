@@ -26,9 +26,9 @@ Splits that gained the exact formula: 283; that lost it: 3 (0.08%).
 
 | Laws whose mean test R² moved by more than 0.005 | up | down | largest fall |
 | :-- | --: | --: | --: |
-| noise 0 | 39 | 2 | -0.088 (Livermore2-Vars3-23) |
-| noise 0.01 | 32 | 2 | -0.087 (Livermore2-Vars3-23) |
-| noise 0.1 | 31 | 4 | -0.094 (Keijzer-1) |
+| noise 0 | 38 | 2 | -0.088 (Livermore2-Vars3-23) |
+| noise 0.01 | 31 | 2 | -0.087 (Livermore2-Vars3-23) |
+| noise 0.1 | 30 | 4 | -0.094 (Keijzer-1) |
 
 Fit time: median 1.38 times, at most 4.7; median seconds 0.33 and 0.49.
 

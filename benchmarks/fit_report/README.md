@@ -42,4 +42,4 @@ terms are rejected however good the equation is. In the design that cancels, eve
 python run.py --fits 60 --workers 5      # about five minutes; level.csv and results.csv.gz
 ```
 
-The records are of 0.11.0 at commit ad90d49.
+The records are of 0.11.0 at commit 841bd6f.

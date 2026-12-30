@@ -25,11 +25,13 @@ The records keep each fit's accuracy, log loss and a digest of its formulas.
   names. The change was made all the same, since a fit that depends on names is wrong whatever its score.
 - **Equations are longer**, 25.7 terms where they were 17.2 on the new tables, because a class that lies between two others can now be told apart.
 - **Two classes.** The names decided only how exact ties between candidates were broken; no table's accuracy moved by more than 0.2 points.
-- **Fit time.** On 17 of the tables, fitted in turn by both versions, a fit took a median of 0.78 times as long as in 0.10.0.
+- **Fit time.** On the 37 new tables, each fitted three times in turn by both versions on the same core, a fit took a median of 0.92
+  times as long as in 0.10.0, from 0.55 to 1.78 times. It was slower on 11, most with many classes: 26 for `letter`, the slowest.
 
 ```bash
 export PMLB_CACHE=...                # PMLB's <name>.tsv.gz files, for the names in tables.txt
 python run.py --out before           # with beamfeat 0.10.0 installed
 python run.py --out after
 python report.py
+python timing.py 0.10.0=SRC 0.11.0=SRC   # results/times.csv; SRC holds a release's beamfeat package
 ```

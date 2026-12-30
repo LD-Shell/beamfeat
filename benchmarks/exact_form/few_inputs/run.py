@@ -7,7 +7,7 @@ Both fits of a split share one beam search. "without" replaces leading_inputs by
 SRBench's laws and PMLB's tables are read as in ../run.py ($SRBENCH_GT_DATA, $PMLB_CACHE); only data with
 5 to 12 columns are fitted, since nothing else can change.
 
-The step studied here was replaced after commit b56ef3c (../relevant_inputs/): fit with the package at commit 12796e5.
+The step studied here was replaced after commit 68528a7 (../relevant_inputs/): fit with the package at commit a961d32.
 """
 import argparse
 import importlib.util

@@ -32,10 +32,20 @@ Against 0.10.0, held-out R² rose by 0.005 or more on 6 of the 70, all simulated
 mean of five splits, from [`../release_comparison/`](../release_comparison/TABLES.md), for the main suite, the Feynman panel and
 five of the high-dimensional sets, and one split for the rest.
 
+**`input_test="equation"`** prints the same terms as in 0.10.0 when `exact_form=False`, sooner (`input_test.csv`, CPU seconds, the
+fastest of three fits in turn on the same core):
+
+| dataset | training rows | 0.10.0 | 0.11.0 |
+| :-- | --: | --: | --: |
+| California housing | 14,448 | 43.2 | 15.4 |
+| Friedman #1 | 10,000 | 5.6 | 3.8 |
+| Friedman #1 | 3,000 | 2.1 | 1.5 |
+
 ```bash
 mkdir -p /tmp/speed                                   # datasets.py reads seaborn's datasets from ../data, which run_benchmarks.py fills
 python datasets.py /tmp/speed /path/to/large/tables   # writes the training rows of each dataset
 python run.py /tmp/speed                              # needs ../release_comparison/venvs/<release>
 python run.py /tmp/speed --repeats 4 --releases 0.10.0,0.11.0 --out pair.csv.gz
 python report.py
+python input_test.py                                  # input_test.csv
 ```

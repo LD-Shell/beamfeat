@@ -18,7 +18,7 @@ from `REPORT.md` or `TABLES.md`.
 | 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI; the re-test settings, added later, used 0.8.3 from PyPI |
 | 0.9.0 | its branch as 0.9.0.dev0, with the code of the release, tag `v0.9.0` (later commits changed comments, documentation and benchmarks only), in `venvs/0.9.0-gaps`; its records have the settings `gaps`, its default, and `gaps_whole_conditional` and `gaps_alpha_conditional`, its re-test; the seventh timing pass used 0.8.3 from PyPI |
 | 0.10.0 | its branch as 0.10.0.dev0, from commit 1293707, which has the code of the release (later commits change documentation, benchmarks and the version string only), in `venvs/0.10.0`; its records have `default`, `size_light` (`node_penalty=0.0001, beam_penalty=0.002`) and `frequency` (`sin_scaled`, `cos_scaled` in `fitted_ops`); the eighth timing pass used 0.9.0 from `venvs/0.9.0-gaps` |
-| 0.11.0 | its branch, from commit e17c481, in `venvs/0.11.0`; its records have `default`, `no_exact_form` (`exact_form=False`) and `exact_tested` (`input_test="equation"`). The ninth timing pass ran on it beside 0.10.0 from PyPI |
+| 0.11.0 | its branch, from commit e1139b1, in `venvs/0.11.0`; its records have `default`, `no_exact_form` (`exact_form=False`) and `exact_tested` (`input_test="equation"`). The ninth timing pass ran on it beside 0.10.0 from PyPI |
 
 Each release has its own environment with the same stack: Python 3.12,
 numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, sympy 1.14.0.
@@ -228,12 +228,12 @@ data are loaded.
   (`venvs/0.11.0`), at its default, `no_exact_form` and
   `exact_tested`. `no_exact_form` gives 0.10.0's records on 1,424 of the 1,425
   regression items, and the default does on the 5 of breast_cancer. All 4,280
-  fits (the two settings for regression skip breast_cancer) were repeated on commit e17c481, after the relevant inputs were tried
+  fits (the two settings for regression skip breast_cancer) were repeated on commit e1139b1, after the relevant inputs were tried
   first (`../exact_form/relevant_inputs/`): these are the records kept.
   `no_exact_form` was the same on every item, the default changed on 23 and
   `exact_tested` on 78. `exact_tested` leaves one held-out row of communities 0
   without a prediction, a row already excluded by earlier settings, so none of
-  the earlier re-scored records moved. The fits were repeated on commit ad90d49,
+  the earlier re-scored records moved. The fits were repeated on commit 841bd6f,
   whose forward step no longer loses a term to its units: penguins 1 changed in
   all three settings and mpg 4 in `exact_tested`, and those four records are of
   that commit. Up to

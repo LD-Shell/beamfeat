@@ -10,7 +10,7 @@ before any fit ([`PLAN.md`](PLAN.md)); every table is in [`TABLES.md`](TABLES.md
 | :-- | :-- |
 | exact formulas up by at least 5 points, 95% interval above 0 | +7.6 (5.2 to 10.4) |
 | at most 1% of splits lose an exact formula | 3 of 3,690 (0.08%) |
-| at each noise level, no more laws lose than gain 0.005 of test R² | 39 up and 2 down, 32 and 2, 31 and 4 |
+| at each noise level, no more laws lose than gain 0.005 of test R² | 38 up and 2 down, 31 and 2, 30 and 4 |
 | tables with more than seven inputs: no more lose than gain, none by over 0.01 | 78 tables, 42 up, at least 41 of them simulated data, and none down |
 | median fit time at most 1.5 times | 1.38 |
 

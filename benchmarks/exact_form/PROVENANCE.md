@@ -29,22 +29,29 @@
 - **`suite.csv`, `feynman_panel.log`**: `../run_benchmarks.py --suite all
   --methods beamfeat` and `../feynman_panel.py` at 0.11.0's defaults, on an
   idle machine; `docs/benchmarks.md` quotes them, with the times of
-  `../speed_by_dataset/`. Repeated on commit e17c481, every formula and R² was
+  `../speed_by_dataset/`. Repeated on commit e1139b1, every formula and R² was
   the same but `threshold_step`'s, whose row is from that run; on commit
-  ad90d49 only `mpg`'s R² differed (0.8554, now 0.8534), and it was replaced.
+  841bd6f only `mpg`'s R² differed (0.8554, now 0.8534), and it was replaced.
 - **Verdicts**: `run.py` applies SRBench's symbolic rule, and skips its slow
   part only for an equation that does not follow the law on the test rows.
   `check.py` compares it with verdicts archived with `../srbench_2021_gt/`: it
   agrees on all 1,914 exact ones and on 400 of the others.
-- **Code**: `null` and, in `new_laws/`, `default` and `200` were fitted in full
-  on commit e17c481. `real` and `new_laws/`'s `tables` were fitted in full
-  again on commit 2f6245b, whose forward step no longer loses a column to its
-  units: 597 of 12,040 and 22 of 780 rows changed and were replaced. Their
-  `cpu` stays that of the first run, made on a quieter machine. For `laws`,
-  `junk` and `new_laws/`'s `srbench`, both steps, e17c481's and the one the
-  older rows were made with, were run on every split, and the 350, 550 and 395
-  splits where they pick different equations were fitted again; the other rows
-  are older fits of the same equations. In every split so repeated,
+- **Code**: `null` was fitted in full on commit e1139b1. `real` and
+  `new_laws/`'s `tables` were fitted in full again on commit b4733ce, whose
+  forward step no longer loses a column to its units: 597 of 12,040 and 22 of
+  780 rows changed and were replaced. `new_laws/`'s three sets of laws were
+  fitted in full again for the release: `default` and `200` on commit 92e476c,
+  where 28 rows of 14,760, on two laws, and none of 8,856 changed, and
+  `srbench` on commit bc99318, where 87 of 8,856 did: the same function in a
+  shorter form or with other last digits, but for a law with values near 10²²⁷
+  that no setting fits. (A first pass had one more rule on rounding; the rows
+  it changed were fitted again without it.) No verdict changed. The rows that changed were replaced,
+  but for their `cpu`, which stays that of the first run, made on a quieter
+  machine, as in `real` and `tables`.
+  For `laws` and `junk`, both steps, e1139b1's and the one the older rows were
+  made with, were run on every split, and the 350 and 550 splits where they
+  pick different equations were fitted again; the other rows are older fits of
+  the same equations. In every split of these two so repeated,
   `exact_form=False` gave the R² recorded before, to the digits kept. The
   records in `few_inputs/` are of the step it replaced. The settings of a split
   share one beam search, which none of the options changes. "default" in the
