@@ -81,7 +81,7 @@ tables (`results/srbench_report.txt`).
 **Ground truth.** SRBench 2021's 130 laws at its four noise levels and ten
 seeds, with the fixed setting of `../srbench_2021_gt/` (`max_depth=3` with
 the fitted sine and cosine). The default scorer's fits are that study's
-archive, and the ranks count SRBench's 14 published methods.
+archive, not new ones, and the ranks count SRBench's 14 published methods.
 
 | Noise | Exact, default | Exact, partial | Change, points (95% interval) | Rank of 15 |
 | --: | --: | --: | --: | --: |
@@ -139,7 +139,7 @@ python -I friedman.py && gzip -n results/friedman.jsonl
 python -I lost_law.py
 python -I report.py > results/report.txt
 (cd ../srbench_2021_gt && python -I fetch_data.py && python -I fetch_published.py)
-python -I srbench_fetch.py   # the black-box datasets; checks the 2025 panel's
+python -I srbench_fetch.py   # the black-box datasets, from a pinned PMLB revision; checks the 2025 panel's
 for p in gt bb 2025 timing; do python -I srbench.py $p && gzip -n results/srbench_$p.jsonl; done
 python -I srbench_report.py > results/srbench_report.txt
 ```

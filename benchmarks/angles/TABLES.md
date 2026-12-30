@@ -4,7 +4,7 @@ Solved (probe R² > 0.999) and exact form, of 5 fits; `—` where no exact form 
 
 | law | the law | columns named | 0.8.0 | 0.8.2 | 0.8.2 `sin`, `cos` in `unary_ops` | 0.8.2 `angle_columns` | 0.11.0 | 0.11.0 `angle_columns` |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| I.12.11 | q (Ef + B v sin θ) | x4 | solved 0, exact 0 | solved 0, exact 0 | solved 2, exact 0 | solved 2, exact 0 | solved 0, exact 0 | solved 2, exact 0 |
+| I.12.11 | q (Ef + B v sin θ) | x4 | solved 0, exact 0 | solved 0, exact 0 | solved 2, exact 0 | solved 2, exact 0 | solved 0, exact 0 | solved 2, exact 1 |
 | I.18.12 | r F sin θ | x2 | solved 0, exact 0 | solved 0, exact 0 | solved 5, exact 5 | solved 5, exact 5 | solved 5, exact 5 | solved 5, exact 5 |
 | I.18.14 | m r v sin θ | x3 | solved 0, exact 0 | solved 0, exact 0 | solved 5, exact 5 | solved 5, exact 5 | solved 5, exact 5 | solved 5, exact 5 |
 | I.26.2 | arcsin(n sin θ2) | x1 | solved 0, exact — | solved 0, exact — | solved 0, exact — | solved 0, exact — | solved 0, exact — | solved 0, exact — |
@@ -28,11 +28,11 @@ Solved (probe R² > 0.999) and exact form, of 5 fits; `—` where no exact form 
 
 | | 0.8.0 | 0.8.2 | 0.8.2 `sin`, `cos` in `unary_ops` | 0.8.2 `angle_columns` | 0.11.0 | 0.11.0 `angle_columns` |
 | :-- | --: | --: | --: | --: | --: | --: |
-| 12 laws with an exact sin/cos form: exact | 0 of 60 | 0 of 60 | 27 of 60 | 27 of 60 | 29 of 60 | 29 of 60 |
+| 12 laws with an exact sin/cos form: exact | 0 of 60 | 0 of 60 | 27 of 60 | 27 of 60 | 29 of 60 | 30 of 60 |
 | 12 laws with an exact sin/cos form: solved | 0 of 60 | 0 of 60 | 30 of 60 | 29 of 60 | 34 of 60 | 36 of 60 |
 | 7 boundary laws: solved | 5 of 35 | 5 of 35 | 5 of 35 | 5 of 35 | 5 of 35 | 5 of 35 |
-| fits printing sin or cos | 0 of 95 | 0 of 95 | 79 of 95 | 56 of 95 | 35 of 95 | 55 of 95 |
-| sin or cos of anything but a named column (occurrences) | 0 | 0 | 280 | 0 | 3 | 3 |
+| fits printing sin or cos | 0 of 95 | 0 of 95 | 79 of 95 | 56 of 95 | 36 of 95 | 55 of 95 |
+| sin or cos of anything but a named column (occurrences) | 0 | 0 | 280 | 0 | 6 | 0 |
 
 0.8.2's default against 0.8.0's: 100 of 100 records identical (formulas and score).
 

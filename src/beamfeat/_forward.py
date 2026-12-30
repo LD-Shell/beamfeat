@@ -15,7 +15,7 @@ import math
 
 import numpy as np
 
-from beamfeat.scoring import _as_codes, _class_indicators, is_constant
+from beamfeat.scoring import _as_codes, _class_indicators, _fitted, _resolvable, is_constant
 
 
 def _project_out(basis: np.ndarray, values: np.ndarray) -> np.ndarray:
@@ -199,6 +199,17 @@ def forward_order(
     return order
 
 
+def _resolvable_matrix(matrix: np.ndarray, screened: list[int]) -> np.ndarray:
+    """``matrix`` with its ``screened`` columns as :func:`~beamfeat.scoring._resolvable` returns them."""
+    used = matrix[:, screened]
+    ready = _resolvable(used)
+    if ready is used:
+        return matrix
+    matrix = matrix.copy()
+    matrix[:, screened] = ready
+    return matrix
+
+
 def _numeric_target(target: np.ndarray, classification: bool) -> np.ndarray:
     """The target as floats: 0/1 for two classes, a 0/1 column per class for more."""
     # Labels are encoded before any numeric cast: the transformer passes
@@ -253,6 +264,7 @@ def alpha_stop(
     if is_constant(numeric):  # pragma: no cover - defensive
         return stop
     numeric, _ = _normalise_extreme_target(numeric)
+    matrix = _resolvable_matrix(matrix, order)
     rng = _chance_stream(random_state)
     for kept in range(1, stop):
         if _chance_p_value(matrix, numeric, order[:kept], order[kept:], rng) > parsimony_alpha:
@@ -285,19 +297,18 @@ def forward_path(
     if is_constant(numeric):  # pragma: no cover - defensive
         return list(screened), [float("nan")] * len(screened), len(screened)
     numeric, total_variance = _normalise_extreme_target(numeric)
+    matrix = _resolvable_matrix(matrix, screened)
 
     rng = None if parsimony_alpha is None else _chance_stream(random_state)
     chosen: list[int] = []
     scores_kept: list[float] = []
     remaining = list(screened)
     best_r2 = 0.0
-    intercept = np.ones((matrix.shape[0], 1))
     while remaining:
         scores = []
         for index in remaining:
-            design = np.column_stack([intercept] + [matrix[:, j].reshape(-1, 1) for j in chosen + [index]])
-            coefficients, *_ = np.linalg.lstsq(design, numeric, rcond=None)
-            residual = numeric - design @ coefficients
+            fitted, _ = _fitted(np.column_stack([matrix[:, j] for j in chosen + [index]]), numeric)
+            residual = numeric - fitted
             scores.append(1.0 - _variance(residual) / total_variance)
         ranked = scores if penalties is None else np.asarray(scores) - penalties[remaining]
         best_position = int(np.argmax(ranked))

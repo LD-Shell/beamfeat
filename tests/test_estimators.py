@@ -18,6 +18,7 @@ from beamfeat import (
     BeamFeatTransformer,
     DegenerateFitWarning,
     ExtrapolationWarning,
+    KnockoffSelector,
     NoDiscoveriesWarning,
     PermutationSelector,
 )
@@ -1024,10 +1025,15 @@ class TestVerbose:
         X, y = regression_data
         model = _fast(BeamFeatRegressor, selector="permutation", verbose=1).fit(X, y)
         out = capsys.readouterr().out
-        if model.fdr_controlled_:
-            assert f"[FDR controlled over the {model.fdr_scope_}]" in out
-        else:
-            assert "[NOT FDR controlled]" in out
+        assert model.fdr_controlled_
+        assert f"[FDR approximately controlled over the {model.fdr_scope_}]" in out  # a whole equation was tested
+        _fast(BeamFeatRegressor, selector="permutation", verbose=1, exact_form=False).fit(X, y)
+        assert f"[FDR controlled over the {model.fdr_scope_}]" in capsys.readouterr().out
+        _fast(BeamFeatRegressor, selector="permutation", verbose=1, selection_holdout=None).fit(X, y)
+        assert "[NOT FDR controlled]" in capsys.readouterr().out
+        plain = KnockoffSelector(construction="fixed", offset=0, warn_on_violation=False)
+        model = _fast(BeamFeatRegressor, selector=plain, verbose=1, exact_form=False).fit(X, y)
+        assert f"[modified FDR controlled over the {model.fdr_scope_}]" in capsys.readouterr().out
 
     def test_a_forward_step_that_keeps_everything_is_not_called_a_subset(self, capsys):
         rng = np.random.default_rng(0)
@@ -1285,3 +1291,75 @@ def test_small_target_units_preserve_selection_and_predictions(rng, input_test):
     assert base.formulas() and base.formulas() == small.formulas()
     assert small.score(X, 1e-13 * y) > 0.99
     np.testing.assert_allclose(small.predict(X) / 1e-13, base.predict(X), rtol=1e-6, atol=1e-8)
+
+
+class TestInputsOutOfTheOrdinary:
+    @pytest.mark.parametrize("kind", [BeamFeatRegressor, BeamFeatClassifier, BeamFeatTransformer])
+    def test_two_columns_of_one_name_are_refused(self, kind):
+        pd = pytest.importorskip("pandas")
+        X = pd.DataFrame(np.random.default_rng(0).normal(size=(40, 3)), columns=["a", "b", "a"])
+        with pytest.raises(ValueError, match="more than one column named 'a'"):
+            kind().fit(X, np.arange(40) % 2)
+
+    def test_the_mean_of_a_target_whose_sum_overflows(self):
+        X = np.arange(500.0)[:, None]
+        with pytest.warns(UserWarning):
+            model = BeamFeatRegressor(random_state=0, max_depth=0).fit(X, np.full(500, 1e306))
+        assert model.predict(X[:1])[0] == pytest.approx(1e306)
+
+    @pytest.mark.parametrize("scale", [1e160, 1e-170])
+    def test_the_penalty_does_not_depend_on_the_target_unit(self, scale):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(200, 3))
+        y = X[:, 0] + rng.normal(size=200)
+        plain, extreme = (BeamFeatRegressor(random_state=0, max_depth=0).fit(X, y * s) for s in (1.0, scale))
+        assert extreme.alpha_ == plain.alpha_
+        np.testing.assert_allclose(extreme.predict(X) / scale, plain.predict(X), rtol=1e-6)
+
+    @pytest.mark.parametrize("origin", [0.0, 1.7e9])
+    def test_a_time_origin_does_not_change_the_fit(self, origin):
+        rng = np.random.default_rng(0)
+        t, x = rng.uniform(0, 100, 600), rng.uniform(0, 100, 600)
+        y = t + x + 0.1 * rng.normal(size=600)
+        model = BeamFeatRegressor(random_state=0, max_depth=0).fit(np.column_stack([t + origin, x]), y)
+        assert set(model.formulas()) == {"x0", "x1"} and model.score(np.column_stack([t + origin, x]), y) > 0.999
+
+    @pytest.mark.parametrize("power", [0, 24, 40])
+    def test_the_units_of_the_inputs_do_not_hide_one(self, power):
+        X = np.random.default_rng(0).normal(size=(1000, 2))
+        y, scaled = X @ [1.2, 1.0], X * [2.0**power, 2.0**-power]
+        model = BeamFeatRegressor(max_depth=0, exact_form=False, random_state=0).fit(scaled[:500], y[:500])
+        assert set(model.formulas()) == {"x0", "x1"} and model.score(scaled[500:], y[500:]) > 0.999
+        labels = BeamFeatClassifier(max_depth=0, random_state=0).fit(scaled[:500], y[:500] > 0)
+        assert set(labels.formulas()) == {"x0", "x1"} and labels.score(scaled[500:], y[500:] > 0) > 0.98
+
+    @pytest.mark.parametrize("share", [0.1, 0.001])
+    def test_the_units_of_linked_inputs_do_not_hide_one(self, share):
+        a, b, c = np.random.default_rng(0).normal(size=(3, 1000))
+        X, y = np.column_stack([a, b, a + b + share * c]) * [2.0**24, 2.0**-24, 1.0], a + 0.4 * b + c
+        model = BeamFeatRegressor(max_depth=0, exact_form=False, alpha=0, random_state=0).fit(X[:500], y[:500])
+        assert len(model.formulas()) == 3 and model.score(X[500:], y[500:]) > 0.999
+
+    def test_whether_constants_were_rounded_is_recorded(self):
+        rng = np.random.default_rng(0)
+        X = rng.uniform(1, 3, (400, 2))
+        y = 3 * X[:, 0] * X[:, 1] + 0.01 * rng.normal(size=400)
+        assert BeamFeatRegressor(random_state=0).fit(X, y).constants_rounded_
+        assert not BeamFeatRegressor(random_state=0, exact_form=False).fit(X, y).constants_rounded_
+
+
+def test_the_screen_beside_a_whole_equation_can_reach_its_strictest_threshold():
+    """The search's candidates and the whole equation's terms share one correction, so both need its permutations."""
+    from beamfeat.selection import PermutationSelector
+
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 3, (600, 2))
+    y = 3 * X[:, 0] - X[:, 0] ** 2 - 2 * X[:, 0] * X[:, 1] + 0.1 * rng.normal(size=600)
+    selector = PermutationSelector(n_permutations=20, correction="by", random_state=0)
+    model = BeamFeatRegressor(random_state=0, selector=selector, max_features=2).fit(X, y)
+    tested = len(model.selection_report_)
+    assert {row["test"] for row in model.selection_report_} == {"marginal", "conditional"}
+    strictest = 0.1 / (tested * sum(1 / k for k in range(1, tested + 1)))
+    for test in ("marginal", "conditional"):
+        assert min(row["p_value"] for row in model.selection_report_ if row["test"] == test) <= strictest
+    assert selector.n_permutations == 20

@@ -8,7 +8,8 @@ A symbolic regression tool such as PySR, Operon, gplearn or PySINDy reports an
 equation with no statement about whether its terms are real.
 [`screen_equation`](../api.md#beamfeat.screen) tests each term on rows the
 tool never saw, with the permutation test beamfeat's own fits use, and keeps
-the terms whose null is rejected under false discovery rate control. It needs
+the terms whose null is rejected, controlling the false discovery rate. An
+equation given as text is run as Python, so screen only text you trust. It needs
 sympy (`pip install 'beamfeat[display]'`, or `conda install -c conda-forge sympy`).
 The [Screening another tool's equation](../notebooks/06_screening_an_equation.ipynb)
 tutorial runs the whole workflow in a notebook, from a stand-in tool's
@@ -45,16 +46,19 @@ screen_equation: 3 of 4 terms kept (marginal BY at q = 0.1, 300 rows)
 ```
 
 Each top-level term of the sum is one candidate, and the constant is not a
-term. A term's null is that it is independent of `y` on these rows. The
+term. A term's null is that it is independent of `y`. The
 Benjamini-Yekutieli step-up, the default, controls the false discovery rate
-among the kept terms under any dependence between them; `correction="bh"`
+among the rejected terms under any dependence between them; `correction="bh"`
 uses Benjamini-Hochberg, which needs positive dependence. The level is `q`
 (default 0.1).
 
 With PySR, pass the model's equation directly: `screen_equation(model.sympy(),
 X_held, y_held)`. A model fitted on an array names its columns `x0, x1, ...`;
 for a DataFrame, the equation uses its column names and `screen_equation`
-reads them from the DataFrame you pass, or from `feature_names`.
+reads them from the DataFrame you pass, or from `feature_names`. In text, a
+column named like a function, such as `log`, raises an error: rename it, or
+pass a sympy expression. Two names that Python reads as one, such as `µ` typed
+as two different characters, raise one in either form: rename one of them.
 
 ## Every column tested: the input test
 
@@ -69,6 +73,7 @@ print(found.summary())
 
 ```text
 screen_equation: 2 of 4 terms kept (marginal BY at q = 0.1, input test, 300 rows)
+  q is the level of the terms' tests and of the inputs' tests, each on its own, not of the kept list
   [kept] 1.5*x0: p = 0.0004998, null rejected
   [kept] 0.8*x1**2: p = 0.0004998, null rejected
   [removed] 0.02*x2: p = 0.1654, null not rejected
@@ -76,7 +81,10 @@ screen_equation: 2 of 4 terms kept (marginal BY at q = 0.1, input test, 300 rows
 ```
 
 A variable's null is that it is independent of `y` and of the term's other
-variables together, and the step-up runs over the (term, variable) pairs. The
+variables together, and the step-up runs over the (term, variable) pairs. So
+`q` bounds the false discoveries among `found.marginal`, and separately among
+the pairs, not among the terms left after both: dropping true terms raises the
+share of false ones. The
 test costs power where a tool's terms mix true and false variables, since it
 removes such a term whole. A variable correlated with a true input is not null
 in this sense, so the null of a stand-in for a true input can be rejected: no
@@ -101,7 +109,9 @@ where the default's are exact, and they depend on which terms the equation
 has. Use it when terms of the equation can offset one another, as the powers
 of one input with opposite signs do. Every term must be defined on every row:
 leaving one out would change what the others are tested given, so then no term
-is tested, and `found.undefined` names the ones to look at.
+is tested, and `found.undefined` names the ones to look at. The
+[guarantees page](../guarantees.md#where-the-approximation-is-poor) shows data on
+which the approximation is poor.
 
 ## What to do with the result
 

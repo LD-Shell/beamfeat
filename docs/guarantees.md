@@ -16,16 +16,20 @@ measured calibration and the knockoff selectors.
 
 | What | Guarantee | When | Null for each candidate |
 | :-- | :-- | :-- | :-- |
-| The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | default | the formula is independent of the target |
-| The same with a whole equation's terms, in one correction | FDR ≤ `target_fdr`; approximate for those terms, whose test is exact only as rows grow | default for regression; `exact_form=False` leaves them out | for those terms, that the term adds nothing linear given the equation's others |
+| The screened set: the certified formulas | FDR ≤ `target_fdr` in finite samples | regression with `exact_form=False`; classification | the formula is independent of the target |
+| The screened set with a whole equation's terms | FDR ≤ `target_fdr`, approximately: [few or skewed rows can break it](#where-the-approximation-is-poor) | default for regression | for those terms, that the term adds nothing linear given the equation's others; for the rest, as above |
 | A knockoff selection | FDR ≤ `target_fdr`, fixed-X under a linear model with Gaussian noise | `selector="knockoff"` | the formula is independent of the target given the other candidates |
-| The printed equation | FDR ≤ `target_fdr` | `parsimony_holdout` (re-tested on rows held back), or `parsimony=None` (the screened set printed whole) | as the screen's; with `certify_test="conditional"`, the term adds nothing given the other printed terms (approximate) |
+| The printed equation | FDR ≤ `target_fdr`, by the test that chose it | `parsimony_holdout` (re-tested on rows held back), or `parsimony=None` (the screened set printed whole) | as the screen's |
+| The terms given to a conditional re-test | FDR ≤ `target_fdr`, approximately | `parsimony_holdout` with `certify_test="conditional"` | the term adds nothing linear given the other terms re-tested |
 | The columns inside each term | FDR ≤ `target_fdr` across (term, column) pairs | `input_test` | the column is independent of the target and of the term's other columns |
 | The default printed equation | none of its own: a subset of the screened set | default | |
 | Coefficients and their intervals | none | | |
 
 `fdr_controlled_` says whether a fit carries a guarantee, and `fdr_scope_`
-says over which set: `"screened set"` or `"printed equation"`.
+says over which set: `"screened set"`, `"printed equation"`, or `"re-tested
+terms"` when a conditional re-test dropped some of the terms it tested. The
+rows of `selection_report_` name each formula's test under `"test"`; a
+`"conditional"` one makes the screen's guarantee approximate.
 
 Every guarantee assumes independent rows from one distribution. Rows recorded
 in time order usually depend on their neighbours, so the guarantee does not
@@ -36,15 +40,19 @@ covered.
 
 ## What "FDR control at level q" means
 
-Each candidate `j` carries its own null hypothesis H₀ⱼ. For the default
-screen, H₀ⱼ is that candidate `j` is independent of the target. The screen
+Each candidate `j` carries its own null hypothesis H₀ⱼ. For a formula of the
+search, H₀ⱼ is that candidate `j` is independent of the target; for a term of
+a whole equation, that it adds nothing linear given the equation's others. A
+formula can be a true discovery under one null and a false one under the
+other, so read each rejection with its own null. The screen
 rejects some of these nulls, and the candidates whose nulls it rejects are its
 discoveries: the screened, or certified, set. Rejecting a true null is a false
 discovery. With R rejections of which V are false, the false discovery
 proportion is FDP = V / max(R, 1), and the false discovery rate is its
 **expectation** over repetitions of the experiment, FDR = E[FDP]. A single
-run with FDP above q is consistent with control; a mean over trials above q
-is not.
+run with FDP above q is consistent with control; a mean over trials is
+evidence against it only when it exceeds q by more than its standard error
+allows.
 
 Under the global null, where every H₀ⱼ is true, V = R, so the FDR is the
 probability of rejecting any null at all: at most a fraction q of pure-noise
@@ -61,8 +69,9 @@ the test unless the tuning were repeated inside every permutation.
 **P-values.** The add-one estimator `(1 + #exceedances)/(B + 1)` (Phipson &
 Smyth, 2010) gives a finite-sample p-value that is never zero. The selector
 counts a permutation as an exceedance when its statistic is at least the
-observed value, allowing a relative tolerance of `1e-12` for numerical
-ties. If all B permutations tie, the p-value is 1. Its floor `1/(B+1)` must
+observed value, allowing for the rounding error of a sum over the rows, so
+that permutations tied in exact arithmetic count as ties. If all B
+permutations tie, the p-value is 1. Its floor `1/(B+1)` must
 reach the correction's first threshold, `q/m` for Benjamini–Hochberg and
 `q/(m c(m))` for Benjamini–Yekutieli, so B is raised to twice that bound,
 capped at `max_permutations`. When even the cap cannot meet it, the selector
@@ -92,9 +101,10 @@ and 0.160. Each is within one standard error of its ceiling, and the three
 come from the same 100 designs, so they rise and fall together. The script
 stops with an error if a ceiling falls below a realised rate's 95% interval.
 
-**What the marginal null cannot see.** A term can matter jointly yet be nearly
-independent of the target on its own: a centred quadratic `(c − 0.5)²` adds
-almost no correlation until its partner is fitted. The screen has little
+**What the statistic cannot see.** The null is independence, but the
+statistic is a linear correlation. A term can depend on the target and yet
+have almost no correlation with it, as `c` does when the target contains the
+centred quadratic `(c − 0.5)²`. The screen has little
 power to reject the null for such a term. On Friedman #1 it never rejected
 the null for `c`. A least-squares fit on the terms the screen admitted
 reached R² 0.874, against 0.960 on the full depth-2 basis
@@ -107,32 +117,35 @@ the design.
 **Fixed-X** (Barber & Candès, 2015), used when `n > 2p`, makes no assumption
 on the features, so constructed columns are fine. Its guarantee needs a
 linear model with Gaussian noise of constant variance. The tests check the
-knockoffs' defining identities to numerical precision. Constant and linearly
+knockoffs' defining identities to numerical precision; no ridge is added to
+the fixed-X construction, since one would break them. Constant and linearly
 dependent columns are left out of the construction, get `W = 0` and are named
-in a warning.
+in a warning, and `n > 2p` counts the columns that remain.
 
 **`s_method`.** The default, `"equicorrelated"`, gives every knockoff the
 same distance from its original, so one tight group of near copies, common
 among constructed candidates, makes every knockoff nearly equal its original.
 `"ci"` (Liu & Rigollet, 2019) sets each distance from the share of the column
 the others leave unexplained; the guarantee is the same. On 76 constructed
-columns knockoff+ power rose from 0.000 to 0.217
+columns knockoff+ power rose from 0.000 to 0.205
 (`benchmarks/knockoff_s_method.py`).
 
 **Statistic.** The lasso-path signed maximum, computed from the inner
 products `[X X̃]'[X X̃]` and `[X X̃]'y` alone, as the fixed-X guarantee
-requires. At q = 0.2 it realised 0.135 to 0.180 on three Gaussian designs.
-On the design with correlated columns its power was 0.48, against 0.82 for a
-cross-validated statistic the guarantee does not cover.
+requires. On five designs at q = 0.1, 50 trials each, knockoff+ realised at
+most 0.084. The guarantee costs power where columns are correlated: 0.43 with
+pairs correlated 0.9, against 0.84 for 0.4.2's statistic, which it did not
+cover (`benchmarks/release_comparison/`).
 
 **Model-X Gaussian** (Candès et al., 2018), used only when `n ≤ 2p`, assumes
 jointly Gaussian features, which constructed features are not; a warning is
 recorded, and the permutation selector is the better choice there.
+`construction="gaussian"` asks for it at any number of rows.
 
-**Offsets.** `offset=1` (knockoff+) carries the finite-sample guarantee and
-realised 0.170 at nominal 0.20; it cannot select anything with fewer than
-`1/q` candidates, and warns on such designs. `offset=0` controls only a
-modified FDR and realised 0.260. When knockoff+ selects nothing but
+**Offsets.** `offset=1` (knockoff+) carries the finite-sample guarantee; it
+cannot select anything with fewer than `1/q` candidates, and warns on such
+designs. `offset=0` controls only a modified FDR: on the same designs it
+realised up to 0.125 at q = 0.1, and 0.152 with `s_method="ci"`. When knockoff+ selects nothing but
 `offset=0` would have, the warning says so.
 
 ## Selective inference: why the estimators split their data
@@ -189,8 +202,9 @@ step-up correction with the search's candidates, so `target_fdr` covers both.
 
 **What this changes.** The null for such a term is that, given the
 equation's other terms, it adds nothing linear, and its p-value is
-approximate: the test becomes exact as rows grow. A fit that screened a whole
-equation therefore controls the FDR approximately, where the search's
+approximate: the test becomes exact as rows grow. A fit that tested a whole
+equation therefore controls the FDR approximately, whether or not that
+equation is the one printed, where the search's
 candidates alone are controlled in finite samples. The rows of
 `selection_report_` tested this way list the other terms under `given`.
 `exact_form=False` leaves the whole equation out and keeps the finite-sample
@@ -202,7 +216,21 @@ discovery rate was at most 2.3% with whole equations and 2.8% without them,
 both on pure noise, against the nominal 10% (`benchmarks/exact_form/`). The
 rounding of constants comes after the selection and changes coefficients only.
 
-**Where the approximation is poor.** The hard cases are terms that few rows
+<a id="where-the-approximation-is-poor"></a>
+**Where the approximation is poor.** The first hard case is an outcome driven
+by rare, large values that the selection rows may not contain. Take a binary
+input `x` and `y = x·(0.01 − b)` plus tiny noise, where `b` is 1 on 1% of rows.
+The mean of `y` is zero whatever `x` is, so a linear term in `x` is a false
+discovery of the conditional test. But most samples of 100 selection rows
+hold no row with `x = b = 1`, and there `y` looks like `0.01·x`. Over 400 fits
+on 200 rows the false discoveries of the default averaged 31% of its
+rejections, against the nominal 10%; the printed equation was the marginal
+screen's `x`, a true discovery under its own null. No test can learn of
+events its rows do not contain, so for such data use `exact_form=False`, whose
+guarantee does not rest on the approximation
+(`benchmarks/conditional_test/rare_outcome.py`).
+
+The second is terms that few rows
 determine. For a term with a true coefficient of zero that is nonzero on a
 tenth of the rows, under skewed noise that is larger there, the share of
 p-values at most 0.05 was 15% on 50 selection rows, 8% on 200 and 5% on 1,000.
@@ -215,6 +243,9 @@ is smaller, but read their p-values as approximate.
 `fit_report` and `screen_equation(test="conditional")` run the same test with a
 floor: no p-value is below Student's on the rows that determine the term. That
 gives 5 to 6% for the long tail and 10%, 7% and 5% for the rare, skewed term.
+The report's `(few rows)` mark looks at the term only, not at the errors: with
+skewed errors twenty times larger on 5% of the rows, it did not appear, and a
+test at 10% rejected a true null in 19% of samples of 200 rows.
 
 ## Columns inside a term (`input_test`)
 
@@ -239,21 +270,24 @@ fitted, its columns are tested in the same way, a column in both
 equations gets twice the smaller of its two p-values, and the whole equation
 is used only when the null of every column it reads is rejected.
 
-When either test would leave no certified term, it is not applied: the fit
-uses the certified terms as if `input_test` were off, warns, and `fit_report()`
-names the columns whose null was not rejected.
+**When it is not applied.** When either test would leave no certified term, the
+fit uses the certified terms as if `input_test` were off, so a column whose
+null was not rejected can then be printed. The fit warns, and `fit_report()`
+names those columns.
 
 This matters more than the screen's low error rate suggests. On 130 physical
 laws, each with three junk columns added, the share of equations of the
 search's terms (`exact_form=False`) that read a junk column was 22.1%, 33.8% and 95.4% at 1%, 10% and
 100% noise, since a term such as `x0*junk` is associated with the target
 through `x0`. With whole equations and `input_test="equation"`
-it was 0.8%, 0.8% and 13.6% (`benchmarks/exact_form/`).
+it was 0.5%, 0.8% and 11.8% (`benchmarks/exact_form/`).
 
-Measured on 20 seeds of `y = x0*x1` among 10 junk columns, `input_test=True`
-cut the printed equations with a junk column from 14 to 1, with held-out R²
-unchanged. On 12 real datasets held-out score fell on 7, by 0.04 at most, and
-fits took 3.7 times as long (`benchmarks/three_settings/`).
+On 20 seeds of `y = x0*x1` among 10 junk columns, 11 of the default's
+equations read a junk column and 1 of those with `input_test="equation"`, at
+the same held-out R² (`benchmarks/release_comparison/`). In ten fits of
+`x0/x1` with noise as large as the signal, 78 of the default's 92 terms read
+an unrelated column, and 3 of the 21 with `input_test=True`. On 12 real datasets held-out score fell on 7, by up to 0.044,
+and fits took 3.7 times as long (`benchmarks/three_settings/`).
 
 A junk column correlated with a real one is not null in this sense, so its
 null can be rejected and the term kept; testing it given the other columns
@@ -300,7 +334,9 @@ re-tested on the part held back, and terms whose null the re-test fails to
 reject are dropped. The guarantee then covers the printed terms, and
 `equation()` prints no subset note. It suits a few hundred rows or more; below
 about a hundred, `parsimony=None` is the better choice. When no term's null is
-rejected, the whole screened set is returned rather than a pruned subset. Over
+rejected, the whole screened set is returned rather than a pruned subset. The
+screen and the re-test each control the FDR of their own rejections; that the
+two together do, with this fallback, is measured rather than proved. Over
 48,000 fits (`benchmarks/parsimony_holdout/`) the printed equation's realised
 FDR stayed far below q: 0.009 to 0.018 at q = 0.1 on pure noise, and no term
 built only from distractors in 3,200 fits per level, planted and proxy designs
@@ -313,7 +349,11 @@ with a Freedman–Lane permutation test (Freedman & Lane, 1983): the target and
 the term are residualised on the other terms, the target's residuals are
 permuted, and the statistic is the term's coefficient over its HC3 standard
 error (MacKinnon & White, 1985). The null is that the term adds nothing
-linear given the other printed terms. The p-values are approximate: the
+linear given the other terms re-tested with it. When the re-test drops some of
+them, a printed term's p-value still refers to all of them, its coefficient
+in the shorter equation can mean something else, and `fdr_scope_` is
+`"re-tested terms"`; to test the shorter equation itself, use
+`fit_report(X_new, y_new)`. The p-values are approximate: the
 permuted residuals are estimated, so nearly but not exactly exchangeable
 (Anderson & Robinson, 2001; Winkler et al., 2014), and studentising keeps the
 test valid as rows grow when the error variance depends on a term (DiCiccio &
@@ -342,8 +382,9 @@ on 9 of 12 datasets, tips from 0.470 to 0.405 (`benchmarks/three_settings/`).
 Use it to look for a short law, and leave it off for prediction.
 
 **The equation list.** `equations()` and `equations_` record the forward path
-through the whole screened set, one equation per number of terms. The
-guarantee covers only the last, which is the screened set, and, under
+through the terms the fit could choose from, one equation per number of terms.
+The guarantee covers the screened set, which is the last equation when no
+option or whole equation removed a term from it, and, under
 `parsimony_holdout`, the re-tested equation. An equation picked from the list
 after reading it is not covered; the list says so in its last line.
 

@@ -96,10 +96,10 @@ Seven of the eight methods reproduced to four decimals across the four
 executions of this study: `beamfeat`, `beamfeat_ridge`, `ridge_raw`,
 `rf_raw`, `lgbm_raw`, `openfe` and `featuretools` returned the same means,
 worst cases and paired-test statistics on every execution. `autofeat` did
-not, and the reason is structural: it exposes no `random_state`, and its
-noise-injection screen draws decoy features from the global NumPy generator
-before any internal seeding applies, so each process starts from different
-entropy. Six runs of one
+not, and the reason is structural: it exposes no `random_state`, and although
+it seeds NumPy at the start of each selection run, it goes through sets of
+feature names, whose order in Python changes from process to process unless
+`PYTHONHASHSEED` is set. Six runs of one
 identical split of Friedman #1 returned R² from +0.952 to −109.8 with 17 to 26
 selected features (`autofeat_repeatability.json`); pinning `OMP_NUM_THREADS`,
 `NUMBA_NUM_THREADS` and `MKL_NUM_THREADS` to 1 changed nothing.
@@ -119,7 +119,11 @@ default setting, not that it exists.
 
 ## Limits
 
-Nine datasets leaves the Friedman test underpowered. Five splits. Default or
+Nine datasets leaves the Friedman test underpowered. The five splits of a
+dataset share most of their rows, so the 45 pairs of the Wilcoxon tests are not
+independent and their p-values are too small: read them as descriptions of these
+splits. Red wine repeats many rows, and 462 of its 2,000 test rows equal a
+training row in every column, which favours methods that can memorise. Default or
 paper-recommended settings only, with no hyperparameter search. Real datasets
 come from mirrors. PySR and tsfresh are excluded. `OpenFE` is run into a
 linear model rather than the gradient-boosted setting it is designed for,

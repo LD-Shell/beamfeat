@@ -53,16 +53,17 @@ different set of them.
 ## With 0.11.0's default
 
 0.11.0's default also fits whole equations from fixed lists of terms, and on
-up to three inputs the lists include the sine and cosine of each
+up to three relevant inputs the lists include the sine and cosine of each, or
+of the named angles only, then on four inputs as well
 (`exact_form`, `../exact_form/`). Its default prints the exact law in 29 of
-the 60 fits, and the same 29 with the angles named: the five laws above in
-every draw and `p cos θ / (4π ε r²)` in 4 of 5. It solves 34 fits, 36 with
-the angles named, the two more being draws of `q (Ef + B v sin θ)`, whose five
-inputs are beyond the lists. `I1 + I2 + 2 sqrt(I1 I2) cos δ` is now solved in
+the 60 fits: the five laws above in every draw and `p cos θ / (4π ε r²)` in
+4 of 5. With the angles named it prints 30, one draw of `q (Ef + B v sin θ)`
+more, whose five inputs are beyond the lists. It solves 34 fits, 36 with the
+angles named, the two more being draws of that law. `I1 + I2 + 2 sqrt(I1 I2) cos δ` is now solved in
 4 of 5 draws, by seven terms that are not the law's. In two of its draws the
 whole equation takes the cosine of an amplitude, which is not an angle: the
 lists try every input, where `angle_columns` tells the search which to use.
-With `exact_form=False` the fits are those above.
+With `exact_form=False` it solves and prints exactly as many laws as above.
 
 ## Real data
 

@@ -24,7 +24,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA_BB = Path(os.environ.get("SRBENCH_BB_DATA", HERE / "data_bb"))
 DATA_2025 = Path(os.environ.get("SRBENCH_2025_DATA", HERE / "data_2025"))
-URL = "https://github.com/EpistasisLab/pmlb/raw/master/datasets/{0}/{0}.tsv.gz"
+# The PMLB revision whose files match srbench_bb_sha256.json; later ones moved or changed some.
+URL = ("https://github.com/EpistasisLab/pmlb/raw/c0fdb42d6965282dcc2b5ecd999464360731ca70"
+       "/datasets/{0}/{0}.tsv.gz")
 
 
 def sha256(path):

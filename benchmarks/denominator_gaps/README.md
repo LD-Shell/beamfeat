@@ -53,7 +53,7 @@ default before the change, whose records exist for every part):
 
 ## Results (run 2026-12-13, 14:10 to 14:40)
 
-beamfeat at ddf5435 (this rule) in `../release_comparison/venvs/0.9.0-gaps`;
+the code of `v0.9.0` (this rule) in `../release_comparison/venvs/0.9.0-gaps`;
 0.8.3's rule from 0.9.0's default before the change (4ab637b), and 0.8.2
 from tag v0.8.2 on the same stack; part 2 was rerun with 0.8.2 and 0.8.3 as
 released, which give the same fits. 1,430 + 125 + 1,488 fits with this rule,

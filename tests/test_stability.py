@@ -506,3 +506,14 @@ def test_given_splits_are_checked():
         stability_report(BeamFeatRegressor(max_depth=0), X, y, cv=[(drawn, rows[150:])] * 2)
     with pytest.raises(ValueError, match="n_splits"):
         stability_report(BeamFeatRegressor(max_depth=0), X, y, n_splits=1)
+
+
+def test_a_column_named_like_a_formula_is_not_that_formula():
+    pd = pytest.importorskip("pandas")
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.uniform(1, 3, (400, 3)), columns=["a", "b", "(a * b)"])
+    y = X["a"] * X["b"] + X["(a * b)"] + 0.05 * rng.standard_normal(400)
+    model = BeamFeatRegressor(random_state=0, max_depth=1, unary_ops=(), binary_ops=("mul",), fitted_ops=())
+    report = stability_report(model, X, y, n_splits=3, random_state=0)
+    named = [feature for feature in report.features if feature.formula == "(a * b)"]
+    assert len(named) == 2 and all(feature.count == 3 for feature in named)

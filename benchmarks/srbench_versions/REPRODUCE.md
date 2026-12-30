@@ -42,7 +42,10 @@ feeds into selection.
 The reference environment uses Linux, Python 3.14.7, NumPy 2.5.5, SciPy
 1.18.1, pandas 3.1.2, scikit-learn 1.10.0 and SymPy 1.14.0. Install both
 versions' runtime requirements, plus pandas, SymPy and pytest. Use Linux
-for fork-based multiprocessing and peak resident memory in KiB.
+for fork-based multiprocessing and peak resident memory in KiB. OpenBLAS picks
+a kernel for the processor, and on splits of a few rows the last bits it returns
+can change a validation fold from a constant to an equation: set
+`OPENBLAS_CORETYPE` (for example `Haswell`) and record it to compare two runs.
 
 Use the same [panel and wrapper](../fitted_frequency/validation.md#reproduce).
 Set `PANEL` to the directory with the 25

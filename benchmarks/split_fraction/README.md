@@ -15,7 +15,7 @@ trade at 30/70, 40/60, 60/40, 70/30 and 80/20 against 50/50.
 0.9.0.dev0 (commit af22bd8, the code of 0.8.4, a release planned and then
 folded into 0.9.0) ran with `selection_holdout` at
 0.7, 0.6, 0.5, 0.4, 0.3 and 0.2, each at the default and with
-`parsimony_alpha=0.05`. That is 17,160 fits on the 1,430 items of the
+`parsimony_alpha=0.05`. That is 17,160 fits, six splits and two settings on each of the 1,430 items of the
 release comparison's harness, every item but the knockoff designs
 (`../release_comparison/PROVENANCE.md`). Each split has its own search, on
 its own search rows, and its two settings share that search through the
@@ -100,7 +100,9 @@ that print the generating term.
 
 - The search on half the rows already found the generating term: power at a
   ratio of 3 was 0.993 to 1.000 at every split. The marginal FDR, the
-  guarantee's, rose beyond two standard errors in no cell at any split.
+  guarantee's, rose beyond two standard errors in no cell at any split. Its
+  two nonzero entries come from two fits that printed a term of the proxy, a
+  column associated with the target.
 - At the default, the more rows the search had, the more terms the forward
   step printed, most of them riders: at a ratio of 3, from 2.9 at 30/70 to
   10.5 at 80/20. Against 50/50, 80/20 printed 6.5 more terms, 5.2 of them

@@ -94,9 +94,11 @@ def is_constant(values: np.ndarray) -> bool:
     absolute floor on the spread, since an absolute floor makes the verdict
     depend on the column's units: a product of small-unit columns sits at
     the product of their magnitudes and lands under any fixed floor while
-    carrying real signal. A spread twelve orders below the magnitude is far
-    inside accumulated float64 rounding noise, so nothing informative is
-    discarded.
+    carrying real signal. A spread twelve orders below the magnitude is
+    usually the rounding noise of the arithmetic that built the column. It is
+    a rule of thumb, and it does discard real variation that small: times in
+    seconds since 1970 that differ by a millisecond or less. Subtract a
+    reference value from such a column first.
 
     Exposed so that a caller screening a wide table can apply the same test
     the estimator applies, and so that the diagnostic reported at fit time
@@ -108,6 +110,54 @@ def is_constant(values: np.ndarray) -> bool:
     if np.isfinite(magnitude) and magnitude > 0.0:
         return scale <= 1e-12 * magnitude
     return scale == 0.0
+
+
+def _resolvable(columns: np.ndarray) -> np.ndarray:
+    """The columns, with any that a large offset would hide from least squares centred and scaled.
+
+    ``lstsq`` drops directions below rounding error of the largest one. A
+    column whose offset is many times its spread, such as a time in seconds
+    since 1970, is nearly a multiple of the intercept, so its variation can be
+    dropped. Centring and scaling it spans the same space with the intercept.
+    Every other column is returned as it is, to the last bit.
+    """
+    with np.errstate(all="ignore"):
+        offsets, spreads = np.abs(columns.mean(axis=0)), columns.std(axis=0)
+        # What is left of the column beside an intercept, as a share of the column.
+        share = spreads / offsets / np.maximum(offsets, 1.0)
+        hidden = (spreads < 0.1 * offsets) & (share < 1e3 * np.finfo(np.float64).eps * max(columns.shape))
+    if not hidden.any():
+        return columns
+    columns = columns.copy()
+    shifted = columns[:, hidden] - columns[0, hidden]
+    centred = shifted - shifted.mean(axis=0)
+    columns[:, hidden] = centred / np.array([_scaled_std(column) or 1.0 for column in centred.T])
+    return columns
+
+
+def _fitted(columns: np.ndarray, target: np.ndarray) -> tuple[np.ndarray, int]:
+    """The least-squares fit of ``target`` on an intercept and ``columns``, and its rank.
+
+    ``lstsq`` drops directions below rounding error of the largest one, so a
+    column of very small numbers beside one of very large ones is lost
+    whatever it says about the target. When a direction was dropped, the fit
+    is solved on the standardised columns as well, and that solution is used
+    if it tells more directions apart: the units hid them. Any other fit is
+    the plain one, to the last bit.
+    """
+    design = np.column_stack([np.ones(len(columns)), columns])
+    coefficients, _, rank, _ = np.linalg.lstsq(design, target, rcond=None)
+    if rank < min(design.shape):
+        with np.errstate(all="ignore"):
+            shifted = columns - columns[0]
+            centred = shifted - shifted.mean(axis=0)
+            scaled = centred / np.array([_scaled_std(column) or 1.0 for column in centred.T])
+        if np.all(np.isfinite(scaled)):
+            again = np.column_stack([design[:, 0], scaled])
+            solved, _, found, _ = np.linalg.lstsq(again, target, rcond=None)
+            if found > rank:
+                return again @ solved, int(found)
+    return design @ coefficients, int(rank)
 
 
 def _standardise(values: np.ndarray) -> np.ndarray:
@@ -385,10 +435,12 @@ class Scorer(ABC):
         if incumbent is None or incumbent.shape[1] == 0:
             return numeric_target
 
-        design = np.column_stack([np.ones(len(numeric_target)), incumbent])
         with quiet():
-            coefficients, *_ = np.linalg.lstsq(design, numeric_target, rcond=None)
-        residual = numeric_target - design @ coefficients
+            fitted, rank = _fitted(_resolvable(incumbent), numeric_target)
+        if rank == len(numeric_target):
+            # As many independent columns as rows reproduce any target.
+            return np.zeros_like(numeric_target)
+        residual = numeric_target - fitted
         if not np.all(np.isfinite(residual)):  # pragma: no cover - defensive
             return numeric_target
         spread = _scaled_std(numeric_target - numeric_target.mean(axis=0))

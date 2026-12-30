@@ -259,6 +259,7 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--part", default="new")
     parser.add_argument("--settings", default="", help="comma separated, instead of the study's; the first is timed with the search")
+    parser.add_argument("--replayed", action="store_true", help="only the splits whose rows in laws.csv.gz are not fits")
     args = parser.parse_args()
     if args.settings:
         STUDIES[args.study] = tuple(args.settings.split(","))
@@ -268,6 +269,9 @@ if __name__ == "__main__":
     else:
         tasks = [(args.study, d, s) for d in (real_tables() if args.study == "real" else NULLS) for s in seeds]
     tasks = [t for t in tasks if t[1].startswith(tuple(args.only.split(",")))]
+    if args.replayed:
+        stored = pd.read_csv(HERE / "results" / "laws.csv.gz").query("source == 'replayed'")
+        tasks = sorted({("laws", *row) for row in stored[["law", "seed", "noise"]].itertuples(index=False)} & set(tasks))
     with get_context("fork").Pool(args.workers, maxtasksperchild=20) as pool:
         rows = [row for part in pool.imap_unordered(run, tasks) for row in part]
     table = pd.DataFrame(rows)

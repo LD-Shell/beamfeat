@@ -1,5 +1,9 @@
 # exact_form: a search on a few of the inputs
 
+> Replaced by [`../relevant_inputs/`](../relevant_inputs/README.md), which was measured against this step. The code measured here is
+> that of commit 12796e5. The next one, b56ef3c, cancels an input that divides itself out of a formula and prints 293 of the 774
+> formulas below exactly instead of 284.
+
 **With three junk columns added to SRBench's laws, trying the leading two to four of five to twelve inputs on their own raised
 exact formulas from 31.8% to 36.7%, and no split lost one. All conditions set beforehand held, so `exact_form` does it.** The
 conditions were written before any fit ([`PLAN.md`](PLAN.md)); every table is in [`TABLES.md`](TABLES.md).

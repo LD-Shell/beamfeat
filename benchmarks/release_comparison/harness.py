@@ -130,8 +130,8 @@ CONFIGS = {
         "default_check": {},
         "equation": {"input_test": "equation"},
         "alpha_equation": {"parsimony_alpha": 0.05, "input_test": "equation"},
-        # From feature/0.9.0 at ddf5435 (venvs/0.9.0-gaps), whose code is the
-        # 0.9.0 release's: an input column as a denominator keeps two mean gaps
+        # From the 0.9.0 branch (venvs/0.9.0-gaps), whose code is the
+        # release's, tag v0.9.0: an input column as a denominator keeps two mean gaps
         # from 0 (benchmarks/denominator_gaps/). report.py shows these settings
         # as 0.9.0's default and re-test settings.
         "gaps": {},
@@ -582,7 +582,8 @@ def knockoff_study(version, out):
 
     from beamfeat.selection import KnockoffSelector
 
-    methods = ["equicorrelated"] + (["ci"] if version == "0.6.1" else [])
+    choice = version not in ("0.4.2", "0.5.0", "0.6.0")  # s_method is new in 0.6.1
+    methods = ["equicorrelated"] + (["ci"] if choice else [])
     designs = {"block rho=0.5": lambda r: ks.block(r, 0.5), "block rho=0.7": lambda r: ks.block(r, 0.7),
                "block rho=0.9": lambda r: ks.block(r, 0.9), "factor": ks.factor, "constructed": ks.constructed}
     rows = []
@@ -594,7 +595,7 @@ def knockoff_study(version, out):
                     X, y, truth = make(rng)
                     kwargs = dict(target_fdr=0.1, construction="fixed", offset=offset, random_state=trial,
                                   warn_on_violation=False)
-                    if version == "0.6.1":
+                    if choice:
                         kwargs["s_method"] = method
                     started = time.perf_counter()
                     selected = KnockoffSelector(**kwargs).select(X, y).selected

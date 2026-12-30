@@ -2,7 +2,12 @@
 
     python run.py            # writes results.jsonl
     python run.py --release  # beamfeat alone on the documented split: results_<version>.jsonl
+    python run.py --grouped  # every method with each spectrum on one side: results_grouped.jsonl
     python report.py > REPORT.md
+
+The 240 rows hold 216 distinct spectra, so a random split puts some samples on
+both sides. ``--grouped`` keeps the rows of a spectrum together, in the split
+and in the folds of the grid searches; ridge alone tunes itself by leave-one-out.
 
 ``--release`` fits the installed beamfeat at its defaults on the documented
 split, five seeds, on the raw channels and on second-derivative spectra, for
@@ -37,6 +42,7 @@ beyond the range, in widths of the range, over terms and rows.
 import json
 import sys
 import warnings
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -49,7 +55,7 @@ from sklearn.gaussian_process.kernels import RBF, ConstantKernel, WhiteKernel
 from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import mean_squared_error, r2_score
-from sklearn.model_selection import GridSearchCV, KFold, train_test_split
+from sklearn.model_selection import GridSearchCV, GroupKFold, GroupShuffleSplit, KFold, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVR
@@ -170,10 +176,30 @@ def documented(X, y, out, release=False):
               flush=True)
 
 
-def main(release=False):
+def load():
     table = pd.read_csv(DATA)
     channels = [c for c in table.columns if c.startswith("_") or c.startswith("absorbance")]
-    X, y = table[channels].to_numpy(float), table["fat"].to_numpy(float)
+    return table[channels].to_numpy(float), table["fat"].to_numpy(float)
+
+
+def grouped(task):
+    name, split = task
+    X, y = load()
+    spectrum = np.unique(X, axis=0, return_inverse=True)[1].ravel()
+    train, test = next(GroupShuffleSplit(1, test_size=0.25, random_state=split).split(X, y, spectrum))
+    model, extra = METHODS[name](), {}
+    if isinstance(model, GridSearchCV):
+        model.cv, extra = GroupKFold(5, shuffle=True, random_state=0), {"groups": spectrum[train]}
+    model.fit(X[train], y[train], **extra)
+    prediction = np.ravel(model.predict(X[test]))
+    n, formulas = size(model)
+    return {"protocol": "grouped", "method": name, "split": split, "r2": float(r2_score(y[test], prediction)),
+            "rmse": float(mean_squared_error(y[test], prediction) ** 0.5), "size": n, "formulas": formulas,
+            "beamfeat": beamfeat.__version__, "rows": [len(train), len(test)]}
+
+
+def main(release=False):
+    X, y = load()
     if release:
         with (HERE / f"results_{beamfeat.__version__}.jsonl").open("w") as out:
             documented(X, y, out, release=True)
@@ -197,4 +223,9 @@ def main(release=False):
 
 
 if __name__ == "__main__":
-    main(release=sys.argv[1:] == ["--release"])
+    if sys.argv[1:] == ["--grouped"]:
+        with Pool(5) as pool:
+            records = pool.map(grouped, [(name, split) for name in METHODS for split in range(5)], chunksize=1)
+        (HERE / "results_grouped.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    else:
+        main(release=sys.argv[1:] == ["--release"])

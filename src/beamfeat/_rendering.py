@@ -58,6 +58,24 @@ def _format_coefficient(value: float, precision: int, style: str) -> str:
 
 # A constant below this share of the numbers it is the difference of is their rounding error.
 _CANCELLED = 8 * float(np.finfo(float).eps)
+_SMALLEST_NORMAL = float(np.finfo(float).tiny)
+
+
+def _slopes(values: Any, scale: float, factor: float = 1.0) -> list[Any]:
+    """Each value times ``factor`` over ``scale``: floats, or Decimals for all when one is too large or small for float64."""
+    values = [float(value) for value in values]
+    with np.errstate(all="ignore"):
+        found = [float(np.float64(value) * (np.float64(factor) / np.float64(scale))) for value in values]
+    held = all(
+        (math.isfinite(slope) or not math.isfinite(value)) and (abs(slope) >= _SMALLEST_NORMAL or value == 0.0)
+        for slope, value in zip(found, values)
+    )
+    if held:
+        return found
+    with localcontext() as ctx:
+        ctx.prec, ctx.Emax, ctx.Emin = 60, 999999, -999999
+        unit = Decimal.from_float(float(factor)) / Decimal.from_float(float(scale))
+        return [+(Decimal.from_float(value) * unit) for value in values]
 
 
 def _linear_terms(
@@ -96,7 +114,10 @@ def _linear_terms(
         # What cancels to rounding error is zero, as is a rounded-off intercept.
         if math.isfinite(offset) and abs(offset) <= _CANCELLED * (abs(intercept) + float(np.sum(np.abs(shares)))):
             offset = 0.0
-    if np.all(np.isfinite(raw_coefficients[order])) and math.isfinite(offset):
+    kept = raw_coefficients[order]
+    # A slope too small for float64 would print as no term at all.
+    held = np.isfinite(kept) & ((np.abs(kept) >= _SMALLEST_NORMAL) | (standardised[order] == 0.0))
+    if held.all() and math.isfinite(offset):
         terms = [
             (int(index), float(raw_coefficients[index]))
             for index in order
@@ -115,7 +136,7 @@ def _exact_linear_terms(
     *,
     include_zeros: bool,
 ) -> tuple[list[tuple[int, Any]], Any]:
-    """De-standardise in extended Decimal precision when float64 overflows or cancels."""
+    """De-standardise in extended Decimal precision when float64 overflows, underflows or cancels."""
     with localcontext() as ctx:
         ctx.prec = 60
         ctx.Emax = 999999
@@ -127,7 +148,7 @@ def _exact_linear_terms(
             raw_d = Decimal.from_float(float(standardised[idx])) / Decimal.from_float(float(scale[idx]))
             offset_d -= raw_d * Decimal.from_float(float(mean[idx]))
             raw_f = float(raw_d)
-            value: Any = raw_f if math.isfinite(raw_f) else raw_d
+            value: Any = raw_f if math.isfinite(raw_f) and (abs(raw_f) >= _SMALLEST_NORMAL or not raw_d) else raw_d
             if include_zeros or value != 0.0:
                 terms.append((idx, value))
         offset_f = float(offset_d)
@@ -375,7 +396,7 @@ class _EquationsMixin:
         # parsimony=None leaves the whole equation out, and exact_form=True refuses it.
         exact = getattr(self, "whole_equation_used_", False) or getattr(self, "exact_form", False) is True
         # Without a whole equation's terms the correction is over fewer nulls, so how many it rejects is not known here.
-        beside = any(record["test"] == "conditional" for record in self.selection_report_ or [])
+        beside = any(record.get("test") == "conditional" for record in self.selection_report_ or [])
         every = "every term it certifies" if beside else f"all {screened - dropped}"
         remedy = "" if self.parsimony is None or exact else f"; parsimony=None prints {every}"
         if self._penalized_forward():
@@ -557,13 +578,17 @@ class _EquationsMixin:
         if len(getattr(self, "equations_", None) or range(screened)) == screened:
             last += f" (line {screened})"
         if (
-            self.fdr_scope_ == "printed equation"
+            self.fdr_scope_ in ("printed equation", "re-tested terms")
             and self.certification_result_ is not None
             and self.certification_result_.n_selected
         ):
+            given = (
+                f", each tested given the other {self.certification_result_.n_candidates - 1} re-tested"
+                if self.fdr_scope_ == "re-tested terms" else ""
+            )
             return (
                 f"The FDR guarantee covers {last} and, after its re-test, the "
-                f"{'fitted model' if hasattr(self, 'equation') else 'returned features'}; "
-                "it does not cover another equation chosen from this list."
+                f"{'terms of the fitted model' if given and hasattr(self, 'equation') else 'fitted model' if hasattr(self, 'equation') else 'returned features'}"
+                f"{given}; it does not cover another equation chosen from this list."
             )
         return f"The FDR guarantee covers {last}, not an equation chosen from this list."

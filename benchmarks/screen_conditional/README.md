@@ -20,6 +20,7 @@ The last row is not an error of the marginal test: `x0**3` is associated with th
 so its marginal null is false. The conditional null, that it adds nothing linear given `x0` and `x1`, is
 true.
 
-On pure noise some term's null was rejected in 4.3 to 6.0% of runs with the marginal test and 3.0 to
-5.0% with the conditional one, against the nominal 10%. The marginal test's p-values are exact; the
-conditional test's become exact as rows grow.
+On pure noise of unit variance, with the terms of the first equation, some term's null was rejected in 4.3 to
+6.0% of runs with the marginal test and 3.0 to 5.0% with the conditional one, against the nominal 10%. The
+marginal test's p-values are exact when rows are independent. The conditional test's become exact as rows
+grow, for a correctly specified equation with errors of finite fourth moment and no row of dominant leverage.

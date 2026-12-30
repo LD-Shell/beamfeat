@@ -58,7 +58,8 @@ def test_new_rows_test_every_term_and_give_intervals(cancelling):
     X, y, model = cancelling
     report = model.fit_report(X[600:], y[600:])
     new = report.new_rows
-    assert (new.n_rows, new.n_undefined, new.n_tested, new.training_rows) == (300, 0, 300, False)
+    assert (new.n_rows, new.n_undefined, new.n_scored, new.n_tested) == (300, 0, 300, 300)
+    assert (new.n_repeated, new.overlap, new.not_tested) == (0, "none", None)
     assert new.scores["r2"] == pytest.approx(model.score(X[600:], y[600:]))
     assert all(term.new_rejected for term in report.terms)
     for term in report.terms:
@@ -83,21 +84,30 @@ def test_riders_are_not_rejected_again(riders):
 def test_the_rows_of_the_fit_are_recognised(cancelling):
     X, y, model = cancelling
     report = model.fit_report(X[:600], y[:600])
-    assert report.new_rows.training_rows
     assert report.new_rows.n_tested == 0
     assert all(term.new_p_value is None for term in report.terms)
     assert "in-sample" in str(report)
-    for some in (np.arange(600)[::-1], np.arange(0, 600, 7), np.repeat(np.arange(40), 3)):
+    for some, overlap in ((np.arange(600)[::-1], "same rows"), (np.arange(0, 600, 7), "all"),
+                          (np.repeat(np.arange(40), 3), "all")):
         again = model.fit_report(X[some], y[some]).new_rows
-        assert again.training_rows and again.n_tested == 0 and again.overlap == "reused"
+        assert again.overlap == overlap and again.n_tested == 0 and again.n_repeated == len(some)
+    # The very rows of the fit are not new, whatever the caller says.
+    assert model.fit_report(X[:600], y[:600], independent=True).new_rows.n_tested == 0
 
 
-def test_rows_of_the_fit_among_new_ones_are_left_out(cancelling):
+def test_rows_of_the_fit_among_new_ones_stop_the_tests_and_none_is_dropped(cancelling):
     X, y, model = cancelling
-    mixed, alone = model.fit_report(X[500:], y[500:]), model.fit_report(X[600:], y[600:])
-    assert (mixed.new_rows.n_repeated, mixed.new_rows.n_tested, mixed.new_rows.training_rows) == (100, 300, False)
-    assert mixed.new_rows.scores == alone.new_rows.scores and mixed.terms == alone.terms
-    assert "On 300 new rows; 100 more are rows of the fit, left out of the scores and tests" in str(mixed)
+    report = model.fit_report(X[500:], y[500:])
+    new = report.new_rows
+    assert (new.n_repeated, new.n_scored, new.n_tested, new.overlap) == (100, 400, 0, "some")
+    assert new.scores["r2"] == model.score(X[500:], y[500:])
+    text = str(report)
+    assert "On 400 rows, 100 of them equal to a row of the fit in every input and the target" in text
+    assert "if all 400 are new observations, independent=True tests the terms on them" in text
+    stated = model.fit_report(X[500:], y[500:], independent=True)
+    assert stated.new_rows.n_tested == 400 and "as independent=True states" in str(stated)
+    with pytest.raises(TypeError, match="independent must be True or False"):
+        model.fit_report(X[500:], y[500:], independent="yes")
 
 
 def test_other_rows_are_not_taken_for_those_of_the_fit():
@@ -107,7 +117,7 @@ def test_other_rows_are_not_taken_for_those_of_the_fit():
     model = BeamFeatRegressor(random_state=0, exact_form=False, max_depth=0).fit(x[:, None], 2 * x + rng.normal(size=400))
     other = np.sign(x) * (np.abs(x) - 0.5 + (np.abs(x) > 100))
     report = model.fit_report(other[:, None], 2 * other + rng.normal(size=400))
-    assert report.new_rows.overlap == "none found" and report.new_rows.n_tested == 400
+    assert report.new_rows.overlap == "none" and report.new_rows.n_tested == 400
     assert "which this report cannot check" in str(report)
     # The inputs of the fit with new targets are a repeat of the experiment, not its rows.
     assert model.fit_report(x[:, None], 2 * x + rng.normal(size=400)).new_rows.n_repeated == 0
@@ -118,9 +128,27 @@ def test_rows_of_few_values_repeat_by_chance():
     X = rng.integers(0, 2, (1200, 4)).astype(float)
     y = ((X[:, 0] + X[:, 1] + rng.integers(0, 2, 1200)) >= 2).astype(int)
     model = BeamFeatClassifier(random_state=0).fit(X[:600], y[:600])
-    new = model.fit_report(X[600:], y[600:]).new_rows
-    assert new.overlap == "possible" and new.n_repeated > 500 and new.n_tested == 600
-    assert model.fit_report(X[:600][::-1], y[:600][::-1]).new_rows.training_rows
+    fresh = model.fit_report(X[600:], y[600:])
+    assert fresh.new_rows.n_repeated > 500 and fresh.new_rows.n_tested == 0
+    stated = model.fit_report(X[600:], y[600:], independent=True)
+    assert stated.new_rows.n_tested == 600 and all(term.new_p_value is not None for term in stated.terms)
+    # A part of the fit's rows, repeats included, looks the same, so it is not tested unasked.
+    assert model.fit_report(X[:300], y[:300]).new_rows.n_tested == 0
+    assert model.fit_report(X[:600][::-1], y[:600][::-1]).new_rows.overlap == "same rows"
+
+
+@pytest.mark.parametrize("independent", [False, True])
+def test_no_row_is_dropped_for_its_outcome(independent):
+    """Fresh rows that match a training row are the ones predicted right: dropping them would bias the score."""
+    rng = np.random.default_rng(5)
+    X = rng.normal(size=(200, 1))
+    y = (X[:, 0] > 0).astype(int)
+    model = BeamFeatClassifier(random_state=0).fit(X, y)
+    again = rng.integers(0, 200, 300)
+    labels = np.where(rng.random(300) < 0.1, 1 - y[again], y[again])  # new outcomes at old inputs
+    new = model.fit_report(X[again], labels, independent=independent).new_rows
+    assert new.n_repeated < 300 and new.n_scored == 300
+    assert new.scores["accuracy"] == model.score(X[again], labels) > 0.8
 
 
 def test_row_keys():
@@ -189,7 +217,19 @@ def test_too_few_new_rows_are_scored_but_not_tested(cancelling, n_new):
     report = model.fit_report(X[600:600 + n_new], y[600:600 + n_new])
     assert report.new_rows.n_tested == 0
     assert "r2" in report.new_rows.scores
-    assert "too few rows to test the terms" in str(report)
+    assert f"no term is tested: that needs {len(report.terms) + 10} rows with a prediction, and there are {n_new}" in str(report)
+
+
+def test_the_reason_no_term_is_tested(cancelling):
+    X, y, model = cancelling
+    assert model.fit_report(X[600:], np.ones(300)).new_rows.not_tested == "the target has one value on these rows"
+    classifier = BeamFeatClassifier(random_state=0).fit(X[:600], y[:600] > np.median(y))
+    assert classifier.fit_report(X[600:], np.ones(300, dtype=bool)).new_rows.not_tested == "these rows hold one class"
+    held = X[600:].copy()
+    held[:, 0] = 2.0  # x0 and x0**2 are constant here, so only x0*x1 can be tested
+    report = model.fit_report(held, y[600:])
+    assert [term.new_rejected is None for term in report.terms] == ["x1" not in term.formula for term in report.terms]
+    assert "cannot be tested" in str(report)
 
 
 def test_new_rows_without_targets_are_only_checked(cancelling):
@@ -381,3 +421,88 @@ def test_a_dependent_column_has_no_interval():
     X = rng.uniform(1, 2, (60, 2))
     found = _intervals(np.column_stack([X, X[:, 0] + X[:, 1]]), rng.standard_normal(60))
     assert all(low == -np.inf and high == np.inf for _, (low, high), _ in found)
+
+
+def test_terms_are_matched_by_structure_and_not_by_how_they_print():
+    """A column named like the product of two others, beside that product."""
+    pd = pytest.importorskip("pandas")
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 3, (900, 3))
+    y = X[:, 0] * X[:, 1] + 0.3 * X[:, 2] + 0.05 * rng.standard_normal(900)
+    settings = {"random_state": 0, "max_depth": 1, "unary_ops": (), "binary_ops": ("mul",), "fitted_ops": (),
+                "parsimony_holdout": 0.4}
+    plain, awkward = (
+        BeamFeatRegressor(**settings).fit(pd.DataFrame(X, columns=names), y)
+        for names in (["a", "b", "c"], ["a", "b", "(a * b)"])
+    )
+    assert "(a * b)" in awkward.formulas()
+    left, right = plain.fit_report(), awkward.fit_report()
+    assert (left.retest.tested, left.retest.rejected) == (right.retest.tested, right.retest.rejected)
+    for one, other in zip(left.terms, right.terms, strict=True):
+        assert (one.p_value, one.q_value, one.retest_p_value) == (other.p_value, other.q_value, other.retest_p_value)
+
+
+def test_new_rows_are_corrected_as_the_screen_was(riders):
+    from beamfeat.selection import PermutationSelector
+
+    X, y, _ = riders
+    fits = [BeamFeatRegressor(random_state=0, exact_form=False, selection_correction=unused,
+                              selector=PermutationSelector(correction="bh")).fit(X[:500], y[:500]) for unused in ("by", "bh")]
+    reports = [model.fit_report(X[500:], y[500:]) for model in fits]
+    assert reports[0].terms == reports[1].terms and reports[0].correction == "bh"
+
+
+@pytest.mark.parametrize("offset", [0, 1])
+def test_a_knockoff_screen_has_a_report(offset, capsys):
+    from beamfeat.selection import KnockoffSelector
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(1200, 12))
+    y = X @ np.r_[np.ones(11), 0.0] + 0.5 * rng.normal(size=1200)
+    model = BeamFeatRegressor(random_state=0, max_depth=0, selector=KnockoffSelector(offset=offset), verbose=2,
+                              parsimony=None, parsimony_holdout=0.5).fit(X[:900], y[:900])
+    assert "W=" in capsys.readouterr().out
+    report = model.fit_report(X[900:], y[900:])
+    assert report.modified_fdr == (offset == 0) and report.retest.test == "knockoff"
+    assert ("modified false discovery rate" in str(report)) == (offset == 0)
+    assert all(term.p_value is None and term.new_p_value is not None for term in report.terms)
+
+
+def test_a_first_test_is_not_called_again(cancelling):
+    X, y, _ = cancelling
+    model = BeamFeatRegressor(random_state=0, selector=None, max_depth=0).fit(X[:600], y[:600])
+    text = str(model.fit_report(X[600:], y[600:]))
+    assert "nulls rejected, each term" in text and "rejected again" not in text
+
+
+def test_a_model_saved_before_these_records_has_a_report(cancelling):
+    import pickle
+
+    X, y, _ = cancelling
+    model = BeamFeatRegressor(random_state=0, exact_form=False, parsimony_holdout=0.3).fit(X[:600], y[:600])
+    for name in ("_stage_rows_", "_training_keys_", "_condition_", "_correction_", "_whole_status_", "_input_status_",
+                 "_retested_", "_term_places_", "_modified_fdr_", "whole_equation_used_", "constants_rounded_"):
+        vars(model).pop(name, None)
+    for record in model.selection_report_:
+        del record["test"], record["given"]
+    model = pickle.loads(pickle.dumps(model))
+    assert model.equation() and model.equations()
+    report = model.fit_report(X[600:], y[600:])
+    assert list(report.hypotheses) == ["not recorded"] and report.rows == {} and report.new_rows.overlap == "unknown"
+    assert report.new_rows.n_tested == 0 and "saved before 0.11.0" in str(report)
+    assert model.fit_report(X[600:], y[600:], independent=True).new_rows.n_tested == 300
+
+
+def test_a_slope_too_small_for_float64_is_not_reported_as_zero():
+    rng = np.random.default_rng(1)
+    X, y = rng.uniform(0.1, 1.9, (600, 1)), rng.uniform(0.2, 1.7, 600)
+    X, y = X * 1e150, (X[:, 0] + 0.2 * y) * 1e-175
+    model = BeamFeatRegressor(random_state=0, max_depth=0, alpha=0).fit(X[:400], y[:400])
+    report = model.fit_report(X[400:], y[400:])
+    term, (low, high) = report.terms[0], report.terms[0].new_interval
+    assert 0 < low < term.new_coefficient < high and low < term.coefficient < high
+    assert "e-325*x0" in model.equation()
+    assert isinstance(json.loads(json.dumps(report.to_dict(), allow_nan=False))["terms"][0]["coefficient"], str)
+    pytest.importorskip("sympy")
+    exported = model.sympy_equation()
+    assert exported.diff(*exported.free_symbols) != 0

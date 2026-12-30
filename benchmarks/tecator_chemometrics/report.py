@@ -8,7 +8,11 @@ import statistics as st
 from collections import Counter
 from pathlib import Path
 
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
 HERE = Path(__file__).resolve().parent
+DATA = HERE.parent / "additional_experiments" / "data" / "tecator.csv"
 ALL = [json.loads(line) for line in (HERE / "results.jsonl").open()]
 for path in sorted(HERE.glob("results_*.jsonl")):  # an earlier release, beamfeat alone on the documented split
     ALL += [json.loads(line) for line in path.open()]
@@ -54,6 +58,24 @@ for name, score in PAPER.items():
 print()
 print("\"derivative\" is a Savitzky-Golay derivative of the spectra (polynomial order 2), whose window, "
       "and for PLS whose order, was tuned; for beamfeat it is the second derivative with a window of 15.\n")
+
+print("## With each spectrum on one side of the split\n")
+table = pd.read_csv(DATA)
+sample = table.groupby([c for c in table.columns if c.startswith("_") or c.startswith("absorbance")]).ngroup().to_numpy()
+repeats = total = 0
+for split in range(5):
+    train, test = train_test_split(range(len(table)), test_size=0.25, random_state=split)
+    repeats, total = repeats + sum(sample[i] in set(sample[train]) for i in test), total + len(test)
+G = [r for r in ALL if r["protocol"] == "grouped"]
+print(f"The {len(table)} rows hold {len(set(sample))} distinct spectra, and {repeats} of the {total} test rows above repeat a "
+      "training row, spectrum and fat content alike. Here the rows of a spectrum stay together, in the split and in the "
+      f"folds of the grid searches (`run.py --grouped`, beamfeat {G[0]['beamfeat']}); ridge tunes itself by leave-one-out over single rows, as above.\n")
+print("| method | held-out R² | RMSE | size |")
+print("| :-- | --: | --: | :-- |")
+for name in sorted(METHODS, key=lambda m: -st.mean(r["r2"] for r in G if r["method"] == m)):
+    rows = [r for r in G if r["method"] == name]
+    print(f"| {name} | {fmt([r['r2'] for r in rows], 3)} | {fmt([r['rmse'] for r in rows], 2)} | {size(rows)} |")
+print()
 
 print("## The formulas beamfeat printed\n")
 for name in ("beamfeat", "beamfeat, derivative"):

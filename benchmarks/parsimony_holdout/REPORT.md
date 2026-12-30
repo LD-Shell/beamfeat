@@ -4,7 +4,9 @@
 settings, two levels. `calibration.py` produced them at commit `b264d46`.
 Later commits change docstrings, documentation and these records, and make
 the script record the path it imported beamfeat from relative to the
-repository; none changes what a fit computes. `PROVENANCE.md` says what was
+repository; none up to 0.8.3 changes what a fit computes. The conditional test
+has changed since: 0.9.0 divides by HC3 errors (`../conditional_hc3/`), and
+0.11.0 no longer re-tests terms on the rows that selected them. `PROVENANCE.md` says what was
 fixed in advance, what was added after a smoke run (the second noise level)
 and what a rerun reproduces. Every figure is a mean over replicates with its
 Monte Carlo standard error, and each design is pooled over its four cells
@@ -14,7 +16,9 @@ and no test-set R² was undefined.
 
 A printed term is false in the **marginal** sense when it is built only from
 columns outside `a*b/c`, and in the **conditional** sense when it uses any
-column outside it, as a rider such as `(a*b/c) * x7` does. **Power** is the
+column outside it, as a rider such as `(a*b/c) * x7` does. Both labels go by
+column: on the proxy designs, a term that uses only the proxy counts as false
+though it is associated with the target. **Power** is the
 share of fits printing a term equivalent to `a*b/c`; **fallback** the share
 in which the re-test certified nothing and the screened set was printed.
 `snr1` and `snr3` are noise with the signal's standard deviation and with a

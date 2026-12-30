@@ -25,17 +25,20 @@ measures `exact_form`, which is on by default for regression, against
 
 | data | noise | `exact_form=False` | default |
 | :-- | :-- | --: | --: |
-| [246 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.8% | 18.3% |
+| [246 published laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/exact_form/new_laws) that played no part in choosing its term lists, exact formulas | none | 8.8% | 18.1% |
 | | 1% | 3.2% | 10.5% |
 | | 10% | 0.3% | 6.4% |
-| SRBench 2021's 130 laws, with which they were chosen, exact formulas | none | 43.3% | 60.5% |
-| | 10% | 20.3% | 50.4% |
+| SRBench 2021's 130 laws, with which they were chosen, exact formulas: `max_depth=3` with fitted sines and cosines, ten seeds | none | 43.3% | 60.5% |
+| | 10% | 20.3% | 49.9% |
+| [the same laws](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/srbench_releases) at the default search, one seed | none | 26.9% | 60.0% |
+| | 10% | 14.6% | 43.1% |
 
 The study of the 246 laws fixed its conditions before any fit. Of its 3,690
-splits, 3 lost an exact formula and 285 gained one, and the median fit took
-1.42 times as long. Mean held-out R² rose by more than 0.005 on 8 of 43 PMLB
-tables with at most seven inputs and on 6 of 78 with more, and fell by as much
-on none; of those that rose, 3 and 6 are simulated data.
+splits, 3 lost an exact formula and 283 gained one, and the median fit took
+1.38 times as long. Mean held-out R² rose by more than 0.005 on 14 of 43 PMLB
+tables with at most seven inputs and on 42 of 78 with more, and fell by as much
+on none. Of the 56 that rose, 47 are one series of Friedman simulations and at
+least 50 are simulated data.
 
 ## When to change the defaults
 
@@ -46,13 +49,13 @@ See [Choosing a setting](settings.md) for examples and trade-offs.
 | :-- | :-- | :-- |
 | `sign_shift` in `fitted_ops` | a target that switches at a threshold | held-out R² 0.76–0.88 → 0.997–0.999 |
 | `sin_scaled`, `cos_scaled` in `fitted_ops` | a periodic term of unknown frequency | median held-out R² on 20 Friedman #1 splits 0.796 → 0.911, median terms 11 → 15 |
-| `angle_columns` | angles in radians, in laws of more than three inputs | took the search from 0 to 27 exact recoveries in 60 fits of 12 AI Feynman laws (`exact_form=False`); the default finds 29 with or without it |
-| `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables; higher on 7 of 20 PMLB sets, lower on 4 |
+| `angle_columns` | angles in radians, in laws of more than three inputs | took the search from 0 to 27 exact recoveries in 60 fits of 12 AI Feynman laws (`exact_form=False`); the default finds 29, and 30 with it |
+| `categorical_columns` | columns of category codes | R² 0.0 → 0.86 and 0.88 on two sleep-apnea tables, on new rows of the same subjects; more than 0.005 higher on 7 of 20 PMLB sets, lower on 4 |
 | `residual_slots=10` with `parsimony_alpha=0.05` | a weak logarithmic term beside a dominant product ratio | exact law in 0 → 33 of 60 fits |
 | `parsimony_alpha=0.05` | a short equation on noisy data | median terms 9.5 → 1 at equal noise and signal levels, real-data score 0.692 → 0.672 |
 | `node_penalty=0.0001, beam_penalty=0.002` | fewer equation nodes, without another data split | median nodes 69 → 46.5 on six laws, mean R² 0.00081 lower; held-out score more than 0.005 lower on 5 of 11 real datasets |
 | `input_test=True` | every column in the equation tested | equations with an irrelevant column fell from 14 to 1 in 20 fits, at 2.5 to 7 times the fit time |
-| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 27.2% → 0.8% at 10% noise; held-out R² more than 0.005 lower on 13 of 43 small PMLB tables, higher on 4 |
+| `input_test="equation"` | a compact law among columns that may be irrelevant | equations with a junk column 20.8% → 0.8% at 10% noise; held-out R² more than 0.005 lower on 10 of 43 small PMLB tables, higher on 6 |
 | `exact_form=False` | the finite-sample guarantee for every term, or least-squares constants | as the table above |
 | `max_search_rows=10_000` | tables of many thousands of rows | median fit on 200,000 rows 110 → 33 s; R² 0.002 lower |
 
@@ -96,7 +99,7 @@ thirty fits with different seeds on one partition (the design of
 `stability_report(..., resample="seeds")`) held R² at 0.989, with a standard
 deviation of 0.004, while selecting 79 distinct features, counting
 value-equivalent ones once, none of them in more than 8 of the 30 fits.
-Adjacent channels correlate at 0.99988, so many band pairs are
+Adjacent channels correlate at 0.99996 on average, so many band pairs are
 near-substitutes and each fit picks among them.
 [One equation or one of many](guide/reading-a-fit.md#one-equation-or-one-of-many)
 shows how to run the same check on other data.
@@ -120,6 +123,11 @@ training rows:
 | PLS, derivative spectra | 0.958 | 2.89 | 12 to 20 components |
 | ridge | 0.957 | 2.94 | all 100 channels |
 | PLS | 0.951 | 3.14 | 17 to 18 components |
+
+The 240 rows hold 216 distinct spectra, and 47 of the 300 test rows repeat a
+training row. With the rows of each spectrum kept on one side of the split, R²
+is 0.988 for beamfeat, 0.997 for beamfeat on derivative spectra, 0.963 to 0.971
+for PLS and 0.998 for the kernel methods.
 
 beamfeat's error is about half that of PLS, the field's standard (46 to 62%
 of it). The kernel methods' error is about half of beamfeat's (46 to 59%),
@@ -194,14 +202,14 @@ under which assumptions.
   one 70/30 split per dataset). Mean R² over the ten core-suite problems, and recovery of
   the generating columns over the ten synthetic problems that declare them;
   the two sets differ by one dataset each. beamfeat: mean R² 0.9994, fits of
-  about 0.2 s, 10/10 recovered. LightGBM 0.9798, ridge 0.8442; in the paper's
+  about 0.3 s, 10/10 recovered. LightGBM 0.9798, ridge 0.8442; in the paper's
   run, autofeat 0.9970, at about 12 s a fit, with 8/10 recovered. On the
   purely linear problem, where feature construction has nothing to add, ridge
   ties beamfeat.
 - **Feynman equations**
   ([`benchmarks/feynman_panel.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/feynman_panel.py),
   12 physics laws, 0.1% noise). All 12 are solved at the SRBench criterion
-  and printed in the law's form, at about 0.5 s per equation. Constants inside
+  and printed in the law's form, at about 0.6 s per equation. Constants inside
   expressions find the Gaussian as `exp(-0.5*(x0)^2)` and relativistic velocity
   addition as `(x0 + x1)/((x0*x1) + 1)`. Two laws are beyond the search's depth
   and come from the whole equations: a weighted mean, as two fractions over one
@@ -219,12 +227,18 @@ under which assumptions.
   ten seeds (the best reached 31.9% and 20.0%); and on 20.3% at noise 0.1,
   level with DSR (16.6%) and gplearn (15.8%) within the 95% intervals. On R²
   above 0.999, two to six published methods are ahead. With `exact_form` on,
-  the four rates are 60.5%, 57.8%, 55.0% and 50.4%; its term lists were chosen
+  the four rates are 60.5%, 57.8%, 54.8% and 49.9%; its term lists were chosen
   with these laws in view, so they are not a fair comparison with the published
   methods.
+  [`benchmarks/srbench_releases/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/srbench_releases)
+  sets 0.9.0, 0.10.0 and 0.11.0 side by side, on these laws and on the 122
+  black-box datasets, where 0.11.0's median R² is 0.761 against 0.537. The
+  median over ten splits rose by more than 0.005 on 54 datasets and fell by as
+  much on none; at least 51 of the 54 are simulated data.
 - **Heavy-tailed noise** (Student t(2), infinite variance). The exact formula
-  is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test is
-  distribution-free, so heavy tails do not affect its validity.
+  is recovered, at R² 0.956 against LightGBM's 0.866. The permutation test of
+  independence is distribution-free, so heavy tails do not affect its validity;
+  the test of a whole equation's terms has no such protection.
 
 ## Distractors and false features
 
@@ -297,12 +311,14 @@ a hundredth are within the spread between splits.
   ([guide](guide/search.md#laws-whose-parts-the-score-cannot-see)).
 - **Friedman #1**
   ([`benchmarks/friedman_decomposition.py`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/friedman_decomposition.py)).
-  Over six draws, a representation oracle reaches 0.960 ± 0.003, a
-  screening-admissible ceiling 0.874 ± 0.006, and the pipeline 0.798 ± 0.009.
+  Over six draws with `exact_form=False`, a representation oracle reaches
+  0.960 ± 0.003, a fit on the terms a marginal screen admits 0.874 ± 0.006, and
+  the pipeline 0.798 ± 0.009.
   About 0.086 is lost to what marginal screening cannot see: the centred
   quadratic term is nearly uncorrelated with the target on its own, so a
   marginal screen has almost no power to reject its null. The other 0.076 is
-  lost in the search. The
+  lost in the search. The default, whose whole equations are tested term
+  given term, reaches 0.854 ± 0.025. The
   [guarantees page](guarantees.md#permutation-selector-default) explains the
   marginal null.
 - **New rows beyond the training data**
@@ -321,18 +337,24 @@ holds the paper's 360-fit study (nine datasets, eight methods, five splits,
 average ranks and a Friedman test) with its harness, pinned environment,
 data, and a notebook that reproduces the analysis. Mean held-out R²: random
 forest 0.810, beamfeat 0.803, LightGBM 0.798, OpenFE 0.736, ridge 0.704,
-featuretools 0.461 and autofeat −1.561. The worst of each method's 45 fits:
-beamfeat 0.355, autofeat −103.2 and featuretools −12.9; no beamfeat fit fell
+featuretools −2.478 (0.461 with
+[its missing cells filled correctly](#two-bugs-fixed-in-050)) and autofeat
+−1.561. The worst of each method's 45 fits:
+beamfeat 0.355, autofeat −103.2 and featuretools −57.3 (−12.9 corrected); no
+beamfeat fit fell
 below zero. beamfeat ran at about 60 times autofeat's speed, and
-`fdr_controlled_` was true on 45 of 45 fits. On the same splits, 0.9.0's
-mean is 0.804 ([three settings](#three-settings)).
+`fdr_controlled_` was true on 45 of 45 fits. The five splits of a dataset
+overlap, so the comparison rests on nine datasets, not on 45 results. Red wine
+repeats many rows: 462 of its 2,000 test rows equal a training row. The current
+release's mean on the study is under [three settings](#three-settings).
 
 [`PROVENANCE.md`](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/independent/PROVENANCE.md)
 records what reproduces and what does not. beamfeat's selections reproduce
 bit-identically, though the fitted model's cross-validated penalty can flip
-on marginal problems. autofeat sets no `random_state` and draws its decoy
-features from the global NumPy generator: six runs on one identical split
-ranged from +0.952 to −109.8.
+on marginal problems. autofeat takes no `random_state`: six runs on one
+identical split, each in a fresh process, ranged from +0.952 to −109.8. It
+seeds NumPy itself, but the order in which it goes through feature names
+changes from process to process.
 
 ## Relationship to autofeat
 
@@ -385,13 +407,14 @@ The [report](https://github.com/LD-Shell/beamfeat/blob/main/benchmarks/release_c
 has the releases in between, and measures each option against its release's
 default.
 [`benchmarks/speed_by_dataset/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/speed_by_dataset)
-has the fit time of each release on every dataset. 0.11.0 is slower than
-0.10.0 on tables of up to four inputs, by 0.1 seconds on several hundred
-rows, and faster on wide ones.
+has the fit time of each release on every dataset. A default fit of
+0.11.0 takes 1.09 times 0.10.0's time over 70 benchmark configurations: 1.16
+times with up to four inputs, and 0.90 times with 81 or more. Over the 54 at the
+default depth and width it is 1.11 times.
 
 ## Test suite
 
-The 1,568 tests include scikit-learn's full estimator-conformance checks.
+The tests include scikit-learn's full estimator-conformance checks.
 CI enforces a 90% statement coverage floor.
 
 <a id="corrections-since-the-paper"></a>

@@ -5,14 +5,18 @@ as class 1, and naming the classes differently gave another model. 0.11.0 ranks 
 their squared correlations, and numbers the classes in the order they first appear, for the final logistic fit and for ties as well:
 no naming changed an accuracy, a formula or, beyond rounding, a probability.
 
-`run.py` fits each table on five stratified 70/30 splits, each under three namings of the classes, with 0.10.0 (`before`) and
-0.11.0 (`after`). `report.py` writes [`TABLES.md`](TABLES.md). Tables are cut to 4,000 rows and to classes of at least ten rows.
+`run.py` fits each of 90 tables (87 from PMLB, and scikit-learn's iris, wine and digits; 11 of the 87 are regression tables of a few
+values, used as classes) on five stratified 70/30 splits, each under three namings of the classes (with two classes, two of the
+three are the same, so that one counts twice in its averages), with 0.10.0 (`before`) and
+0.11.0 (`after`). `report.py` writes [`TABLES.md`](TABLES.md). Tables are cut to 4,000 rows and to classes of at least ten rows,
+which leaves `lymphography`, one of the 37 new tables, two classes; the 25 tables with two classes are a control group chosen beforehand.
+The records keep each fit's accuracy, log loss and a digest of its formulas.
 
 | tables | accuracy | log loss | splits whose formulas depend on the names |
 | :-- | --: | --: | --: |
 | 28 used to choose the method | 72.0 to 73.1% | 0.691 to 0.652 | 133 to 0 of 140 |
 | 37 not looked at before | 72.4 to 76.1% | 0.733 to 0.618 | 178 to 0 of 185 |
-| 25 with two classes | 81.5 to 81.5% | 0.383 to 0.383 | 22 to 0 of 125 |
+| 25 of two classes, as a control | 81.5 to 81.5% | 0.383 to 0.383 | 22 to 0 of 125 |
 
 - **On the 37 new tables** accuracy rose by more than a point on 27 and fell by more than a point on 2. The rises are largest with
   many classes: `mfeat_karhunen` 70.2 to 94.0%, `collins` 59.8 to 80.7%, `optdigits` 77.2 to 91.4%.

@@ -159,7 +159,9 @@ class TestCertifyTest:
         assert "x0" in marginal.formulas() and "(x0 * x7)" in marginal.formulas()
         assert conditional.formulas() == ["x0"]
         assert conditional.certification_result_.method == "conditional_permutation"
-        assert conditional.fdr_scope_ == "printed equation"
+        # x0 was tested given the seven terms dropped, not on its own.
+        assert conditional.fdr_scope_ == "re-tested terms"
+        assert marginal.fdr_scope_ == "printed equation"
 
     def test_conditional_keeps_true_terms(self):
         rng = np.random.default_rng(0)
@@ -267,7 +269,7 @@ class TestCertifyTest:
         self._products(certify_test="conditional", verbose=1).fit(X, y)
         out = capsys.readouterr().out
         assert "re-test on held-back rows rejected the null for 1 of 8 re-tested terms" in out
-        assert "each given the others" in out
+        assert "each given the other 7; the guarantee covers those terms, tested in the longer equation" in out
 
         rng = np.random.default_rng(0)
         X = rng.uniform(0.5, 3.0, (400, 2))

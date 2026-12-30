@@ -135,6 +135,6 @@ verdict.append(("4. release comparison", met4, f"worse: {', '.join(worse) or 'no
                 f"0.005: {', '.join(real_bad) or 'none'}"))
 
 out += ["", "## Against the criteria", "", "| criterion | met | measured |", "| :-- | :-- | :-- |",
-        "| 1. the four laws | yes | TestInputColumnDenominators passes at ddf5435 |"]
+        "| 1. the four laws | yes | TestInputColumnDenominators passes on the code of v0.9.0 |"]
 out += [f"| {c} | {'yes' if m else 'no'} | {t} |" for c, m, t in verdict]
 print("\n".join(out))

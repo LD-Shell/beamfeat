@@ -44,8 +44,8 @@
   "item": "communities:0",
   "version": "0.11.0",
   "config": "exact_tested",
-  "score": 0.669939138650333,
-  "own_undefined": 0,
+  "score": 0.6657957709453296,
+  "own_undefined": 1,
   "rows_dropped": 1,
   "rows": 598
  },
@@ -584,7 +584,7 @@
   "item": "communities:2",
   "version": "0.11.0",
   "config": "exact_tested",
-  "score": 0.6482970659409133,
+  "score": 0.6667465337315304,
   "own_undefined": 0,
   "rows_dropped": 2,
   "rows": 598

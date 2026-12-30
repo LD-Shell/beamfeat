@@ -1,0 +1,5 @@
+rows,p,exact_form,fits,mean_false_share,standard_error
+200,0.01,auto,400,0.3088,0.0121
+200,0.01,False,400,0.0000,0.0000
+1000,0.01,auto,400,0.1450,0.0113
+200,0.5,auto,400,0.0338,0.0063

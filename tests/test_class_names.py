@@ -137,3 +137,26 @@ def test_chance_check_with_one_residual_per_class(sample):
         expected = (1 + np.sum(gains.max(axis=0) >= observed)) / 201
         found = _chance_p_value(X, numeric, list(range(k)), list(range(k, 5)), np.random.default_rng(k))
         assert found == expected
+
+
+@pytest.mark.parametrize("names", [["a", "b"], ["b", "a"]])
+def test_a_tie_goes_to_the_class_seen_first(names):
+    X = np.tile([-1.0, 1.0], 200)[:, None]
+    y = np.where(X[:, 0] > 0, names[1], names[0])
+    model = BeamFeatClassifier(max_depth=0, random_state=0).fit(X, y)
+    assert model.decision_function([[0.0]])[0] == 0.0 and model.predict([[0.0]])[0] == names[0]
+
+
+def test_a_tie_of_three_classes_goes_to_the_first_seen():
+    from types import SimpleNamespace
+
+    from sklearn.preprocessing import StandardScaler
+
+    from beamfeat._prediction import _classifier_output
+
+    scores = np.array([[1.0, 3.0, 3.0], [2.0, 2.0, 2.0], [5.0, 1.0, 0.0]])
+    model = SimpleNamespace(classes_=np.array(["a", "b", "c"]), coef_=np.eye(3), intercept_=np.zeros(3),
+                            predict=lambda rows: np.array(["a", "b", "c"])[scores.argmax(axis=1)],
+                            decision_function=lambda rows: scores)
+    scaler = StandardScaler().fit(np.eye(3))
+    assert _classifier_output(np.eye(3), scaler, model, "predict", np.array([2, 0, 1])).tolist() == ["c", "c", "a"]

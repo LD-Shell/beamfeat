@@ -13,9 +13,13 @@ runs beamfeat on part of that panel.
 
 The 130 ground-truth datasets of SRBench 2021 (116 Feynman, 14 Strogatz) from
 PMLB, at target noise 0, 0.001, 0.01 and 0.1. Split, subsample and noise follow
-SRBench 2021 (tag `v2.0`, `experiment/evaluate_model.py`). One
-`RandomState(seed)` stream gives a 75/25 split. A dataset with more than 10,000
-training rows is cut to 10,000 drawn with replacement. Noise of
+SRBench 2021 (tag `v2.0`, `experiment/evaluate_model.py`). The seed gives a 75/25
+split. On a dataset of more than 10,000 rows, 10,000 training rows are then
+drawn with replacement, from a second stream of the same seed that also gives
+the noise. A drawn row can therefore appear in both the search and the selection
+rows of a fit, on 4,640 of the 5,200 splits: SRBench's test scores stand, but
+beamfeat's FDR statement, which needs independent rows, does not apply to them.
+Noise of
 `level × RMS(y_train)` goes on the training targets only, and the test targets
 stay noiseless. SRBench turns scaling off on these datasets. Noise scaled by
 `std(y_train)` instead would be smaller wherever the target has a mean: the
@@ -24,7 +28,10 @@ ratio has median 1.5 over the 130 datasets and exceeds 2 on 38
 
 A formula is exact under SRBench's symbolic test: the model, rounded to three
 decimals, differs from the true one by a constant or a constant factor. Here it
-is applied to the factored export (`sympy_equation(simplify=True)`). Accuracy
+is applied to the factored export (`sympy_equation(simplify=True)`) by this
+folder's own code, which also simplifies the ratio before the last rounding.
+SRBench's program and this one do not agree on every formula, and a check that
+runs out of time counts as not exact. Accuracy
 is R² above 0.999 on the test rows.
 
 SRBench gave each published method one setting for every ground-truth problem:

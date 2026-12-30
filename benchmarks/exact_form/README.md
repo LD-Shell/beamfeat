@@ -13,7 +13,9 @@ of the best one on the selection rows, each given the others. The second gives
 each coefficient the simplest value within its error. "Whole equation only"
 and "rounding only" below run one step without the other, which the package
 does not offer. Of 5,200 splits of the first study, none lost an exact formula
-that `exact_form=False` had.
+that `exact_form=False` had. Here and below a formula is exact by SRBench's
+rule, which rounds constants to three decimals: the form is the law's, the
+constants agree with it to about that much.
 
 ## Exact formulas
 
@@ -25,8 +27,8 @@ ten seeds, with the setting of [`srbench_2021_gt/`](../srbench_2021_gt/README.md
 | --: | --: | --: | --: |
 | 0 | 43.3% | 60.5% | 60.5% |
 | 0.001 | 42.6% | 57.2% | 57.8% |
-| 0.01 | 40.6% | 48.0% | 55.0% |
-| 0.1 | 20.3% | 22.5% | 50.4% |
+| 0.01 | 40.6% | 47.8% | 54.8% |
+| 0.1 | 20.3% | 22.4% | 49.9% |
 
 Without noise the gain is the whole equations'. Under noise it is mostly the
 rounding's: the search often had the right terms and missed the law by a
@@ -40,27 +42,28 @@ and 1,000 training rows, three seeds:
 | noise | setting | equations that read a junk column | every input of the law and no other | exact |
 | --: | :-- | --: | --: | --: |
 | 0.01 | `exact_form=False` | 22.1% | 74.6% | 32.6% |
-| 0.01 | `exact_form` | 19.5% | 78.7% | 44.6% |
+| 0.01 | `exact_form` | 11.5% | 85.9% | 53.6% |
 | 0.01 | rounding only, `input_test="equation"` | 2.1% | 91.5% | 41.8% |
-| 0.01 | `exact_form`, `input_test="equation"` | 0.8% | 93.8% | 45.1% |
-| 0.01 | the same with `parsimony_alpha=0.05` | 0.3% | 92.8% | 45.1% |
+| 0.01 | `exact_form`, `input_test="equation"` | 0.5% | 95.6% | 53.8% |
+| 0.01 | the same with `parsimony_alpha=0.05` | 0.0% | 94.9% | 53.8% |
 | 0.1 | `exact_form=False` | 33.8% | 64.1% | 10.8% |
-| 0.1 | `exact_form` | 27.2% | 70.5% | 40.8% |
+| 0.1 | `exact_form` | 20.8% | 75.9% | 45.6% |
 | 0.1 | rounding only, `input_test="equation"` | 2.3% | 89.2% | 33.1% |
-| 0.1 | `exact_form`, `input_test="equation"` | 0.8% | 90.0% | 41.3% |
-| 0.1 | the same with `parsimony_alpha=0.05` | 0.0% | 89.0% | 41.5% |
+| 0.1 | `exact_form`, `input_test="equation"` | 0.8% | 90.8% | 46.2% |
+| 0.1 | the same with `parsimony_alpha=0.05` | 0.0% | 90.5% | 46.4% |
 | 1 | `exact_form=False` | 95.4% | 3.1% | 0.0% |
-| 1 | `exact_form` | 95.4% | 3.1% | 0.0% |
+| 1 | `exact_form` | 95.1% | 3.1% | 0.0% |
 | 1 | rounding only, `input_test="equation"` | 22.1% | 56.7% | 0.3% |
-| 1 | `exact_form`, `input_test="equation"` | 13.6% | 60.8% | 0.3% |
-| 1 | the same with `parsimony_alpha=0.05` | 5.4% | 65.1% | 3.6% |
+| 1 | `exact_form`, `input_test="equation"` | 11.8% | 59.7% | 0.3% |
+| 1 | the same with `parsimony_alpha=0.05` | 4.1% | 64.1% | 3.8% |
 
-Of these 1,170 splits `exact_form` gained the exact formula in 166 and lost it
-in 2, where its whole equation took in a junk column.
+Of these 1,170 splits `exact_form` gained the exact formula in 218 and lost it
+in none.
 
-The certified terms are true discoveries by the screen's null, since
-a term such as `x0*junk` is associated with the target through `x0`; the input
-test asks about the column.
+A term such as `x0*junk` is associated with the target through `x0`, so
+rejecting the screen's null for it is right; whether the column belongs in it
+is the question of the input test. "Reads" goes by the printed formula: a
+column that cancels in it counts as well.
 
 ## PMLB tables
 
@@ -71,25 +74,30 @@ selection rows were set on splits 0-9; 10-19 were fitted afterwards.
 
 | setting | splits | better / worse | largest fall |
 | :-- | --: | --: | --: |
-| `exact_form` | 0-19 | 8 / 0 | -0.001 |
-| `exact_form` | 10-19 | 5 / 1 | -0.006 |
+| `exact_form` | 0-19 | 14 / 0 | -0.001 |
+| `exact_form` | 10-19 | 11 / 1 | -0.068 |
 | rounding only, `input_test="equation"` | 0-19 | 5 / 13 | -0.888 |
-| `exact_form`, `input_test="equation"` | 0-19 | 12 / 13 | -0.888 |
-| the same with `parsimony_alpha=0.05` | 0-19 | 12 / 19 | -0.887 |
+| `exact_form`, `input_test="equation"` | 0-19 | 20 / 8 | -0.185 |
+| the same with `parsimony_alpha=0.05` | 0-19 | 20 / 12 | -0.788 |
 
-The whole equation was used in about 13% of the fits. The rounding alone
+The whole equation was used in 21% of the fits. Of the 14 tables that rose, 9
+are Friedman simulations. The rounding alone
 moved no table by 0.005, since few of these fits fix every coefficient to
-within a tenth. The input test, with or without `exact_form`, costs accuracy on
-small tables, `519_vinnie` (380 rows, two inputs) the most: a column whose null
+within a tenth. Two of the 43 tables, those on sleep apnea, repeat 25 pairs of
+codes over 19 subjects, and rows of every subject are on both sides of a split. The input test can cost accuracy on small tables, most on
+`519_vinnie` (380 rows, two inputs) without the whole equation and on
+`230_machine_cpu` (209 rows) with it: a column whose null
 it fails to reject takes its terms with it. With three junk columns added,
-76.0% of the equations read one, 80.9% with `exact_form=False`, and 22.4% with
-the input test, which then loses more: 22 tables fell and 10 rose.
+64.9% of the equations read one, 80.9% with `exact_form=False`, and 17.1% with
+the input test, which then loses more: 18 tables fell and 18 rose.
 
 ## False discoveries
 
-In 600 replicates of each of four designs the false discovery rate of the
-certified set was at most 2.3% with `exact_form` and 2.8% without it, both on
-pure noise, at a nominal 10%.
+In 600 replicates of each of four designs, all with constant normal noise, the
+false discovery rate of the certified set was at most 2.3% with `exact_form`
+and 2.8% without it, both on pure noise, at a nominal 10%. A rare outcome or
+errors that are skewed where a term is large can break that:
+[`../conditional_test/`](../conditional_test/README.md) has a design with 31%.
 
 ## Limits
 
@@ -100,9 +108,9 @@ pure noise, at a nominal 10%.
 - Lists with ratios, logarithms, exponentials, more roots or fourth powers
   added nothing: the search already finds those.
 - The lists cover up to seven inputs, and fractions up to four, not counting
-  inputs in a power that multiplies the whole law. With five to twelve inputs
-  the leading two to four are also tried on their own
-  ([`few_inputs/`](few_inputs/README.md)). Beyond that only the constants
+  inputs in a power that multiplies the whole law. Only the relevant ones
+  count ([`relevant_inputs/`](relevant_inputs/README.md), which replaced
+  [`few_inputs/`](few_inputs/README.md)). Beyond that only the constants
   change.
 - At 5% noise a fraction whose values vary little can be matched as well by
   another formula, which is then the one printed.

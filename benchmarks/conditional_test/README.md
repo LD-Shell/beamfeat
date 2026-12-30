@@ -24,3 +24,21 @@ The fit keeps the permutations alone (`in_the_fit.py`). On 984 fits of the laws 
 floor changed no count of exact formulas and lowered test R² by more than 0.005 on 6, and in 900 simulated fits with a lognormal
 input that does nothing, a whole equation that read it was printed in 1 without the floor and 0 with it: every one of the
 equation's nulls must be rejected at the level of the whole screen, and it must also win by BIC.
+
+## Two designs where it fails
+
+**An outcome that hangs on a rare event** (`rare_outcome.py`, `rare_outcome.csv`). `x` is 0 or 1, `b` is 1 on 1% of rows and
+`y = x*(0.01 - b)` plus tiny noise, so the mean of `y` is zero whatever `x` is. Most samples of 100 selection rows hold no row with
+`x = b = 1`, and there `y` looks like `0.01*x`. The mean share of false discoveries among the default's rejections, over 400 fits
+at a nominal 10%:
+
+| rows | share of rows with the event | default | `exact_form=False` |
+| --: | --: | --: | --: |
+| 200 | 1% | 30.9 ± 1.2% | 0% |
+| 1,000 | 1% | 14.5 ± 1.1% | — |
+| 200 | 50% | 3.4 ± 0.6% | — |
+
+**Skewed errors on few rows** (`concentrated_errors.py`, `concentrated_errors.csv`). The tested column is uniform, and the errors are
+twenty times larger on the 5% of rows where it is above 0.9. With normal errors `fit_report`'s test at 10% rejected a true null in 9.7%
+of 2,000 samples of 200 rows and 8.9% of 500 rows; with lognormal errors, in 19.4% and 16.9%. The report marked the term as resting
+on few rows in none: that mark looks at the column, which here varies on every row, and not at the errors.

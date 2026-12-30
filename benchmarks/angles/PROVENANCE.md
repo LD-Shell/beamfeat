@@ -34,10 +34,14 @@ string, with every thread of the machine in use. Its records differ from
 without latitude and longitude named, and one draw of I.18.12 that neither
 release solved. No table changes (`../rerun_0.8.3/`).
 
-0.11.0 ran as 0.11.0.dev0, from commit 4464a7f, at its default and with
-`angle_columns`. Repeated on commit 62a203a, all 200 fits were the same.
+0.11.0 ran as 0.11.0.dev0, from commit e17c481, at its default and with
+`angle_columns`.
+
+`run.py` skips the fits whose records are already in `results/`; move that folder
+away first to run them again.
 
 `results/records_<version>.jsonl` holds one record per fit, with the printed
 formulas and the argument of every printed sin and cos. A law's form counts
 as exact when its printed terms match the law's terms one to one, each
-proportional to its counterpart (`feynman_panel.py`'s `_exact_form`).
+proportional to its counterpart, or when a single printed term is proportional
+to the whole law (`feynman_panel.py`'s `_exact_form`).

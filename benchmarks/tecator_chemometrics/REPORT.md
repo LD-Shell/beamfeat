@@ -18,6 +18,22 @@ beamfeat 0.9.0.dev0. The fat content of 240 meat samples from 100 near-infrared 
 
 "derivative" is a Savitzky-Golay derivative of the spectra (polynomial order 2), whose window, and for PLS whose order, was tuned; for beamfeat it is the second derivative with a window of 15.
 
+## With each spectrum on one side of the split
+
+The 240 rows hold 216 distinct spectra, and 47 of the 300 test rows above repeat a training row, spectrum and fat content alike. Here the rows of a spectrum stay together, in the split and in the folds of the grid searches (`run.py --grouped`, beamfeat 0.11.0); ridge tunes itself by leave-one-out over single rows, as above.
+
+| method | held-out R² | RMSE | size |
+| :-- | --: | --: | :-- |
+| kernel ridge, derivative | 0.998 ± 0.001 | 0.63 ± 0.07 | all 100 channels |
+| Gaussian process, derivative | 0.998 ± 0.001 | 0.65 ± 0.11 | all 100 channels |
+| SVR, derivative | 0.998 ± 0.001 | 0.67 ± 0.14 | all 100 channels |
+| beamfeat, derivative | 0.997 ± 0.001 | 0.80 ± 0.13 | 1 to 3 terms |
+| beamfeat | 0.988 ± 0.006 | 1.48 ± 0.41 | 2 to 3 terms |
+| PLS, derivative | 0.971 ± 0.007 | 2.32 ± 0.22 | 10 to 12 components |
+| PLS, SNV | 0.969 ± 0.015 | 2.39 ± 0.62 | 12 to 18 components |
+| PLS | 0.963 ± 0.013 | 2.64 ± 0.37 | 13 to 19 components |
+| ridge | 0.960 ± 0.015 | 2.73 ± 0.42 | all 100 channels |
+
 ## The formulas beamfeat printed
 
 `beamfeat`:

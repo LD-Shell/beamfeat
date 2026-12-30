@@ -42,6 +42,7 @@ from beamfeat._base import (
     NoDiscoveriesError,
     NoDiscoveriesWarning,
     _BeamFeatBase,
+    _in_range,
 )
 from beamfeat._compat import logistic_regression
 from beamfeat._complexity import term_cost
@@ -129,6 +130,16 @@ def _name_classes(model, classes: np.ndarray, order: np.ndarray) -> None:
     model.classes_ = classes
 
 
+def _mean(target: np.ndarray) -> float:
+    """The mean, also when the sum of the values is beyond float64's range."""
+    with np.errstate(over="ignore"):
+        mean = float(np.mean(target))
+    if math.isfinite(mean):
+        return mean
+    peak = float(np.max(np.abs(target)))
+    return peak * float(np.mean(target / peak))
+
+
 def _finite_strength(value: Any) -> bool:
     return isinstance(value, numbers.Real) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -143,6 +154,11 @@ def _validate_input(estimator, X, y=_UNSET, **kwargs):
     """
     from sklearn.utils.validation import validate_data
 
+    # Columns are told apart by name, and scikit-learn before 1.6 accepts two of one name.
+    columns = list(getattr(X, "columns", ()))
+    if len(set(columns)) < len(columns) and all(isinstance(name, str) for name in columns):
+        repeated = sorted({name for name in columns if columns.count(name) > 1})
+        raise ValueError(f"X has more than one column named {', '.join(map(repr, repeated[:5]))}; give each its own name")
     try:
         if y is _UNSET:
             return validate_data(estimator, X, **kwargs)
@@ -281,14 +297,16 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
             term is independent of the target, so it rejects the null of a
             term that only rides on a true one, ``x0*x7`` when the target
             depends on ``x0`` alone. ``"conditional"`` tests each term given
-            the other returned terms, with a Freedman-Lane permutation test:
+            the other terms re-tested, with a Freedman-Lane permutation test:
             the target and the term are residualised on the other terms and
             an intercept, the target's residuals are permuted, the statistic
             is the term's coefficient over its heteroscedasticity-consistent
             (HC3) standard error, and the screen's step-up correction is
             applied at the screen's level. Its null is that the term's
             coefficient is zero in a linear model of the target on all the
-            returned terms. A term standing in for a true one the others
+            terms re-tested, so when some are then left out, the evidence for
+            the others is about the longer equation, and a coefficient can
+            differ in the shorter one. A term standing in for a true one the others
             leave out is not null in that sense, so rejecting its null is not
             a false rejection. Its p-values are approximate: valid as the
             rows grow whether or not the variance of the errors is constant,
@@ -460,7 +478,10 @@ class BeamFeatTransformer(TransformerMixin, _BeamFeatBase):
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about --
             ``"printed equation"`` when the guarantee covers the returned
             features, ``"screened set"`` when it covers a larger set they were
-            drawn from, ``None`` when the flag is not ``True``.
+            drawn from, ``"re-tested terms"`` when it covers them but each was
+            tested given terms that are not returned
+            (``certify_test="conditional"`` dropped some), ``None`` when the
+            flag is not ``True``.
         equations_: The greedy forward path through the screened set, one
             record per size ``k`` from 1 to the size of the screened set,
             in order of ``k``. Each record is a dict with ``"n_terms"``
@@ -681,8 +702,10 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             ``sqrt(log(n))`` standard errors (0 for the intercept, else a
             whole number or a small fraction), only when every coefficient
             is known to within a tenth, and the residual sum of squares
-            rises by at most 2%. They are not rounded when ``alpha`` is a
+            rises by at most 2%, or to at most 1e-12 of the target's total,
+            which is rounding error. They are not rounded when ``alpha`` is a
             positive number, whose ridge fit is kept.
+            ``constants_rounded_`` says whether any was.
 
     Other arguments match :class:`BeamFeatTransformer`.
 
@@ -704,7 +727,11 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         equation_nodes_: Nodes in the full unsimplified arithmetic tree,
             counting the intercept, weighted terms and binary additions.
         alpha_: The ridge penalty used, chosen by cross-validation when
-            ``alpha="auto"``; ``None`` when no feature was kept.
+            ``alpha="auto"``; ``None`` when no feature was kept. When
+            :attr:`constants_rounded_`, the coefficients are no longer that
+            ridge fit's but a least-squares fit's with some constants fixed.
+        constants_rounded_: Whether ``exact_form`` replaced a constant of the
+            equation by a simpler value.
         fdr_scope_: Which set :attr:`fdr_controlled_` is a statement about;
             see :class:`BeamFeatTransformer`. ``"screened set"`` is what
             :meth:`equation` marks in its output.
@@ -845,6 +872,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         rounded = round_constants(matrix, target)
         if rounded is None:
             return
+        self.constants_rounded_ = True
         coefficients, intercept = rounded
         scale = np.where(self.scaler_.scale_ == 0, 1.0, self.scaler_.scale_)
         self.model_.coef_ = coefficients * scale
@@ -871,6 +899,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         self.exponent_maxima_ = _training_maxima(self.features_, X, names)
 
         self.equation_nodes_ = 1 + sum(term_cost(node) for node in self.features_)
+        self.constants_rounded_ = False
 
         if matrix.shape[1] == 0:
             # Empty outcome of on_no_discoveries="empty": the honest model is
@@ -879,7 +908,7 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             self.model_ = None
             self.alpha_ = None
             self.coef_ = np.empty(0)
-            self.intercept_ = float(np.mean(y))
+            self.intercept_ = _mean(target)
             return self
 
         self.scaler_ = StandardScaler().fit(matrix)
@@ -892,7 +921,12 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
             model = Ridge(alpha=self.alpha)
         design = self.scaler_.transform(matrix)
         self._condition_ = condition_number(design)
-        self.model_ = model.fit(design, y)
+        # Cross-validation squares the errors, which overflow or vanish for a target of extreme size.
+        fitted = _in_range(target)
+        self.model_ = model.fit(design, fitted)
+        if fitted is not target:
+            size = float(np.max(np.abs(target)))
+            self.model_.coef_, self.model_.intercept_ = self.model_.coef_ * size, float(self.model_.intercept_) * size
         self.alpha_ = float(getattr(self.model_, "alpha_", self.alpha))
         # A ridge penalty given by the caller is kept: rounding refits by least squares.
         if self._exact_form_ and (auto or self.alpha == 0):
@@ -903,36 +937,34 @@ class BeamFeatRegressor(RegressorMixin, _BeamFeatBase):
         report(
             self.verbose,
             1,
-            f"result: {self.equation()}"
-            + (
-                ""
-                if self.fdr_controlled_ is None
-                else f"  [FDR controlled over the {self.fdr_scope_}]"
-                if self.fdr_controlled_
-                else "  [NOT FDR controlled]"
-            ),
+            f"result: {self.equation()}{self._fdr_note()}",
         )
         return self
 
-    def fit_report(self, X_new=None, y_new=None) -> FitReport:
+    def fit_report(self, X_new=None, y_new=None, *, independent: bool = False) -> FitReport:
         """The equation, the evidence for it, and how it does on rows the fit never saw.
 
         Pass new rows with their targets to score the equation, test its
         terms again and get intervals for its coefficients: on rows that
         played no part in the fit or in choosing its settings, the terms are
         fixed beforehand, so these hold without a correction for the search.
-        The rows of the fit itself are recognised, and only scored.
+        No term is tested when a row equals one of the fit's in every input
+        and the target, unless ``independent=True`` says the rows are new
+        observations; every row is scored either way.
 
         Args:
             X_new (array-like): Rows with the columns of the fit, or ``None``.
             y_new (array-like): Their targets, or ``None`` to count undefined
                 and extrapolated rows only.
+            independent (bool): ``True`` states that every row is a new
+                observation, which only the caller can know: columns of few
+                values repeat, so a new row can equal an old one.
 
         Returns:
             A :class:`~beamfeat.report.FitReport`. Print it to read it;
             ``to_dict()`` exports it.
         """
-        return _fit_report(self, X_new, y_new)
+        return _fit_report(self, X_new, y_new, independent)
 
     def extrapolation_report(self, X) -> ExtrapolationReport:
         """Inspect raw predictions, range warnings and policy flags without taking action.
@@ -1333,14 +1365,7 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             1,
             f"result: {self.n_features_out_} constructed feature"
             f"{'' if self.n_features_out_ == 1 else 's'}, "
-            f"{len(self.classes_)} classes"
-            + (
-                ""
-                if self.fdr_controlled_ is None
-                else f"  [FDR controlled over the {self.fdr_scope_}]"
-                if self.fdr_controlled_
-                else "  [NOT FDR controlled]"
-            ),
+            f"{len(self.classes_)} classes{self._fdr_note()}",
         )
         return self
 
@@ -1510,25 +1535,30 @@ class BeamFeatClassifier(ClassifierMixin, _BeamFeatBase):
             return f"logit P(y = {_label(self.classes_[1])})"
         return "scores"
 
-    def fit_report(self, X_new=None, y_new=None) -> FitReport:
+    def fit_report(self, X_new=None, y_new=None, *, independent: bool = False) -> FitReport:
         """The equation, the evidence for it, and how it does on rows the fit never saw.
 
         Pass new rows with their targets to score the equation, test its
         terms again, each against the classes: on rows that played no part in
         the fit or in choosing its settings, the terms are fixed beforehand,
         so the tests hold without a correction for the search.
-        The rows of the fit itself are recognised, and only scored.
+        No term is tested when a row equals one of the fit's in every input
+        and the target, unless ``independent=True`` says the rows are new
+        observations; every row is scored either way.
 
         Args:
             X_new (array-like): Rows with the columns of the fit, or ``None``.
             y_new (array-like): Their targets, or ``None`` to count undefined
                 rows only.
+            independent (bool): ``True`` states that every row is a new
+                observation, which only the caller can know: columns of few
+                values repeat, so a new row can equal an old one.
 
         Returns:
             A :class:`~beamfeat.report.FitReport`. Print it to read it;
             ``to_dict()`` exports it.
         """
-        return _fit_report(self, X_new, y_new)
+        return _fit_report(self, X_new, y_new, independent)
 
     def predict_proba(self, X) -> np.ndarray:
         """Predict class probabilities.

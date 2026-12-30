@@ -17,7 +17,9 @@ Romano, 2017).
 ## What was measured
 
 `study.py` runs the re-test's selector, `_ConditionalPermutationSelector`,
-on fixed terms: 138 cells of 2,000 data sets each. The cells and seeds are
+on fixed terms: 138 cells of 2,000 data sets each. None has an outcome or an
+error that a few rows dominate, where this statistic can still reject too
+often ([`../conditional_test/`](../conditional_test/README.md)). The cells and seeds are
 those of an earlier study of the step-up corrections, run on 0.8.2, whose
 records are not in this repository; 0.8.3 reproduces all 138 of its cells
 exactly. A cell has m = 2 to 12 equicorrelated Gaussian terms (correlation

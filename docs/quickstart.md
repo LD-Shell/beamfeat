@@ -58,8 +58,9 @@ The coefficient is 1 and the constant 0, so neither is written: where the data
 fix a constant closely enough, it takes the
 [simplest value they do not rule out](settings.md#exact-formulas-exact_form).
 
-Three things matter. `equation()` is the fitted model itself — evaluate it on
-raw feature values and you reproduce `predict()`. `fdr_controlled_` states
+Three things matter. `equation()` is the fitted model itself, with coefficients
+shown to four digits: evaluated on raw feature values it gives `predict()` up to
+that rounding, so use `predict()` for numbers. `fdr_controlled_` states
 whether the features carry the false-discovery-rate guarantee; check it before
 treating them as statistically vetted. And the suffix says that those two do
 not describe the same set of terms;
@@ -80,8 +81,11 @@ True | screened set
 `fdr_controlled_` says whether there is a guarantee. `fdr_scope_` says what it
 is over: `"screened set"` when the printed terms were pruned from a larger
 certified set, `"printed equation"` when the guarantee covers the terms you
-are looking at, `None` when there is no guarantee to scope. Branch on
-`fdr_scope_`, not on the equation text.
+are looking at, `"re-tested terms"` when it covers the terms of a
+[conditional re-test](guide/printed-equation.md#re-testing-the-printed-terms-parsimony_holdout),
+`None` when there is no guarantee to scope. Branch on
+`fdr_scope_`, not on the equation text. What was tested, and when the guarantee
+is approximate, is on [Statistical guarantees](guarantees.md).
 
 ## Column names flow into formulas
 
@@ -120,7 +124,7 @@ logit P(y = 1) = - 0.1715*((x2 * x3) - (x0 * x1)) - 1.146*((x2 / x1) + (x3 / x0)
 The fitted equation has 20 terms; `max_terms=3` displays the three with the
 largest standardised coefficients and holds the rest at their training mean.
 With `parsimony_alpha=0.05` the model itself has two terms, and its accuracy
-on new rows is about the same, 0.977 against 0.975:
+on a million new rows is about the same, 0.976 against 0.974:
 
 ```python
 short = BeamFeatClassifier(max_depth=2, random_state=0, parsimony_alpha=0.05).fit(X, labels)

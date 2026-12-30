@@ -297,7 +297,7 @@ and at that sample size the split itself dominates.
 
 Tecator is the instructive case: no class recurs in more than 8 of 30 splits,
 yet R² is 0.989 with sd 0.004. Adjacent absorbance channels correlate at
-0.99988, so many band pairs are near-substitutes and the procedure selects
+0.99996 on average and 0.99976 at least, so many band pairs are near-substitutes and the procedure selects
 among equivalents. Low selection overlap under extreme collinearity is
 near-equivalence, not instability.
 

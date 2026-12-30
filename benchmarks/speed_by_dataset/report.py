@@ -1,4 +1,4 @@
-"""Write TABLES.md from results.csv.gz and ../release_comparison/results: python report.py"""
+"""Write TABLES.md from results.csv.gz, pair.csv.gz and ../release_comparison/results: python report.py"""
 import gzip
 import json
 from pathlib import Path
@@ -11,10 +11,15 @@ RELEASES = ["0.4.2", "0.5.0", "0.6.1", "0.7.0", "0.8.3", "0.9.0", "0.10.0", "0.1
 GROUPS = [("suite", "Main suite"), ("highdim", "High-dimensional"), ("large", "Large and high-dimensional"),
           ("comparison", "Comparison study"), ("feynman", "Feynman panel (depth 3)"), ("ladder", "Search depth"),
           ("adversarial", "Adversarial")]
-data = pd.read_csv(HERE / "results.csv.gz")
+data = pd.read_csv(HERE / "results.csv.gz")  # 0.4.2 to 0.10.0
+pair = pd.read_csv(HERE / "pair.csv.gz")  # 0.10.0 and 0.11.0, a later run
+data = pd.concat([data, pair[pair["release"] == "0.11.0"]], ignore_index=True)
 data["group"], data["name"] = zip(*data["dataset"].str.split("__", n=1), strict=True)
 shape = data.groupby(["group", "name"])[["rows", "inputs"]].first()
 fastest = data.pivot_table(index=["group", "name"], columns="release", values="seconds", aggfunc="min")[RELEASES]
+pair["group"], pair["name"] = zip(*pair["dataset"].str.split("__", n=1), strict=True)
+pair = pair.pivot_table(index=["group", "name"], columns="release", values="seconds", aggfunc="min")
+fastest["0.11.0"] = fastest["0.10.0"] * pair["0.11.0"] / pair["0.10.0"]  # the machine ran at another speed in the later run
 r2 = data.dropna(subset=["r2"]).pivot_table(index=["group", "name"], columns="release", values="r2", aggfunc="first")
 
 
@@ -55,7 +60,8 @@ def table(values, last, digits, best):
 
 
 out = ["# Fit time and held-out R² per dataset and release", "", "Written by `report.py`; `README.md` reads it. Bold marks the best release of a row; "
-       "the last column compares 0.11.0 with 0.10.0.", "", "## Seconds per fit, the fastest of the repeats", ""]
+       "the last column compares 0.11.0 with 0.10.0.", "", "## Seconds per fit, the fastest of the repeats", "",
+       "0.11.0 was timed in a later run, taking turns with 0.10.0; its seconds here are its time over 0.10.0's in that run, times 0.10.0's in the first.", ""]
 for group, title in GROUPS:
     part = fastest.loc[group]
     part = part.loc[shape.loc[group].sort_values(["rows", "inputs"]).index]
@@ -82,7 +88,7 @@ for group, title in GROUPS:
         ties.append(f"| {title} | " + "; ".join(f"{', '.join(values.index[values == v])} {v:.3f}" for v in sorted(values.unique(), reverse=True)) + " |")
 out += [*rows, "| *times best or tied for it* | | " + " | ".join(str(best[r]) for r in RELEASES) + " | |", "",
         f"On the other {tied.sum()} every release that was run gives the same score to three decimals:", "", "| group | datasets |", "| :-- | :-- |", *ties, ""]
-grid = fastest.loc["grid", ["0.10.0", "0.11.0"]].reset_index()
+grid = pair.loc["grid", ["0.10.0", "0.11.0"]].reset_index()
 grid[["kind", "rows", "inputs"]] = grid["name"].str.split("_", expand=True)
 grid["ratio"] = grid["0.11.0"] / grid["0.10.0"]
 grid = grid.astype({"rows": int, "inputs": int})

@@ -118,10 +118,10 @@ ProblemType = Literal["regression", "classification"]
 Offset = Literal[0, 1]
 
 # Smallest eigenvalue of the standardised design covariance at which knockoffs
-# are still built for every column. It equals the default covariance
-# shrinkage: below it the shrunken inverse no longer reproduces the
-# exchangeability identities, and in simulation the realised FDR of knockoff+
-# rose from below 0.05 to about 0.3 as the eigenvalue fell past it.
+# are still built for every column. Below it a knockoff nearly equals its
+# original and the lasso's tie-breaking decides the statistic: in simulation
+# the realised FDR of knockoff+ rose from below 0.05 to about 0.3 as the
+# eigenvalue fell past it.
 _SINGULAR_TOL = 1e-6
 
 
@@ -146,6 +146,9 @@ class SelectionResult:
         n_candidates: Number of features considered.
         method: Name of the selector used.
         warnings_raised: Assumption or configuration issues detected.
+        untestable: Indices of the features the conditional test could not
+            test given the others; their p-value is 1. Empty for the other
+            methods.
     """
 
     selected: np.ndarray = field(default_factory=lambda: np.empty(0, dtype=int))
@@ -157,6 +160,7 @@ class SelectionResult:
     n_candidates: int = 0
     method: str = ""
     warnings_raised: list[str] = field(default_factory=list)
+    untestable: tuple[int, ...] = ()
 
     @property
     def n_selected(self) -> int:
@@ -313,6 +317,34 @@ def _standardise(features: np.ndarray) -> np.ndarray:
     # Match scoring.is_constant independently in each column's units.
     live = scale > 1e-12 * np.mean(np.abs(features), axis=0, keepdims=True)
     return np.divide(centred, scale, out=np.zeros_like(centred), where=live)
+
+
+def _standardise_terms(features: np.ndarray) -> np.ndarray:
+    """:func:`_standardise`, keeping every column that varies at all.
+
+    A column whose spread is below 1e-12 of its size, such as a time in
+    seconds since 1970 over a few microseconds, is constant to the search and
+    to the marginal test. A test of one term given the others cannot leave it
+    out, which would change what the others are tested given, so its first
+    value is subtracted before it is scaled.
+    """
+    standardised = _standardise(features)
+    for j in np.flatnonzero(~standardised.any(axis=0)):
+        standardised[:, j] = _standardise(features[:, j : j + 1] - features[0, j])[:, 0]
+    return standardised
+
+
+def _tie_slack(n_samples: int) -> float:
+    """How far rounding can put two equal correlations apart.
+
+    A mean of ``n`` products of standardised values is exact to within ``n``
+    rounding errors. The observed statistic and the permuted ones are summed
+    in different orders, so a permutation that ties exactly, as most do when
+    a rare event is tested against a rare event, can come out smaller by that
+    much. One this close to the observed statistic counts as reaching it,
+    which can only raise a p-value.
+    """
+    return 4.0 * n_samples * float(np.finfo(np.float64).eps)
 
 
 # --------------------------------------------------------------------------- #
@@ -548,28 +580,26 @@ class PermutationSelector(Selector):
 
         standardised = _standardise(features)
 
-        # Matrix-vector and matrix-matrix products can round ties differently.
-        # A relative tolerance also preserves small nonzero statistics.
-        tie_factor = 1.0 - 1e-12
         if self.problem_type == "classification":
             classes, codes = np.unique(target, return_inverse=True)
             n_classes = len(classes)
             observed = self._classification_stat(standardised, codes, n_classes)
 
-            null_counts = _class_exceedances(
-                standardised, codes, observed * tie_factor, n_permutations, rng
-            )
+            # Eta-squared is the squared length of the class means, whose error the slack bounds.
+            reached = np.maximum(np.sqrt(observed) - _tie_slack(n_samples), 0.0) ** 2 * (1.0 - 1e-12)
+            null_counts = _class_exceedances(standardised, codes, reached, n_permutations, rng)
         else:
             # Observed and permuted statistics share the same target vector.
             unit = _standardise_target(target.astype(np.float64))
             observed = np.abs(standardised.T @ unit) / n_samples
+            reached = observed * (1.0 - 1e-12) - _tie_slack(n_samples)
             null_counts = np.zeros(n_features)
             if not np.any(unit):
                 null_counts[:] = n_permutations  # constant target: p-values 1
             else:
                 for permuted in _permutation_batches(unit, n_permutations, rng, extra=n_features):
                     null_stats = np.abs(standardised.T @ permuted.T) / n_samples
-                    null_counts += np.sum(null_stats >= observed[:, None] * tie_factor, axis=1)
+                    null_counts += np.sum(null_stats >= reached[:, None], axis=1)
 
         # Add-one estimator: valid in finite samples, and p-values can never be zero.
         p_values = (null_counts + 1.0) / (n_permutations + 1.0)
@@ -717,7 +747,7 @@ def _hc3_weights(basis: np.ndarray, direction: np.ndarray) -> np.ndarray:
 
 
 def _studentised(
-    rows: np.ndarray, basis: np.ndarray, direction: np.ndarray, weights: np.ndarray
+    rows: np.ndarray, basis: np.ndarray, direction: np.ndarray, weights: np.ndarray, slack: float = 0.0
 ) -> np.ndarray:
     """|t| of the tested feature in the regression of each row, with an HC3 standard error.
 
@@ -729,7 +759,9 @@ def _studentised(
     with the full regression's leverages, so the squared standard error is
     ``sum(weights * residual**2)`` divided by the same squared norm, which
     cancels in the ratio. A row the features fit exactly scores ``inf``, or
-    0 when nothing of it lies along the feature.
+    0 when nothing of it lies along the feature. ``slack`` is added to the
+    numerator of a permuted row, so that one which ties counts as reaching
+    the observed statistic.
     """
     rows = _residual(basis, rows)
     projection = rows @ direction
@@ -740,7 +772,7 @@ def _studentised(
     exact = np.linalg.norm(remainder, axis=-1) <= _EXACT_FIT * np.linalg.norm(rows, axis=-1)
     spread = np.where(exact, 0.0, spread)
     statistic = np.where(along > 0, np.inf, 0.0)
-    np.divide(along, spread, out=statistic, where=spread > 0)
+    np.divide(along + slack, spread, out=statistic, where=spread > 0)
     return statistic
 
 
@@ -755,8 +787,9 @@ def _null_exceedances(
     path, including its second orthogonalisation pass.
     """
     threshold = observed * (1.0 - 1e-12)
+    slack = _tie_slack(rows.shape[1]) * float(np.linalg.norm(rows[0]))
     if not np.isfinite(threshold) or threshold == 0.0 or np.max(weights) > 1e8:
-        return np.count_nonzero(_studentised(rows, full[:, :-1], full[:, -1], weights) >= threshold)
+        return np.count_nonzero(_studentised(rows, full[:, :-1], full[:, -1], weights, slack) >= threshold)
     coef = rows @ full
     fitted = coef @ full.T
     fitted -= rows
@@ -766,9 +799,9 @@ def _null_exceedances(
     with np.errstate(over="ignore", invalid="ignore"):
         cutoff = spread * threshold
         near = (spread == 0.0) | ~np.isfinite(cutoff) | (np.abs(along - cutoff) <= 1e-9 * (along + cutoff))
-    count = np.count_nonzero((along >= cutoff) & ~near)
+    count = np.count_nonzero((along + slack >= cutoff) & ~near)
     if np.any(near):
-        null = _studentised(rows[near], full[:, :-1], full[:, -1], weights)
+        null = _studentised(rows[near], full[:, :-1], full[:, -1], weights, slack)
         count += np.count_nonzero(null >= threshold)
     return count
 
@@ -789,7 +822,7 @@ def _paired_select(selector, features, test, extra, target):
     n, p = features.shape
     unit = _standardise_target(target.astype(np.float64))
     standardised = _standardise(features)
-    threshold = np.abs(standardised.T @ unit) / n * (1.0 - 1e-12)
+    threshold = np.abs(standardised.T @ unit) / n * (1.0 - 1e-12) - _tie_slack(n)
     counts = np.zeros(p)
     draws, messages = selector._permutation_budget(p)
     remaining = draws
@@ -911,13 +944,13 @@ class _ConditionalPermutationSelector(PermutationSelector):
         n_samples, n_features = features.shape
         n_permutations, messages = self._permutation_budget(n_features)
         numeric = _centred(target.astype(np.float64))
-        standardised = _standardise(features)
+        standardised = _standardise_terms(features)
         intercept = np.ones((n_samples, 1))
 
         if self.student:
             from scipy.stats import t as student_t
         p_values, floors = np.ones(n_features), np.zeros(n_features)
-        untestable = 0
+        untestable: list[int] = []
         tests = []
         for index in range(n_features):
             basis = _orthonormal_basis(
@@ -934,12 +967,12 @@ class _ConditionalPermutationSelector(PermutationSelector):
                 or target_norm <= 1e-10 * float(np.linalg.norm(numeric))
                 or basis.shape[1] + 1 >= n_samples
             ):
-                untestable += 1
+                untestable.append(index)
                 continue
             direction = residual_term / term_norm
             leverage = np.einsum("ij,ij->i", basis, basis) + direction**2
             if np.any((1.0 - leverage <= _LEVERAGE_FLOOR) & (np.abs(direction) > 1e-10)):
-                untestable += 1
+                untestable.append(index)
                 continue
             weights = _hc3_weights(basis, direction)
             observed = float(_studentised(residual_target[None, :], basis, direction, weights)[0])
@@ -955,7 +988,7 @@ class _ConditionalPermutationSelector(PermutationSelector):
 
         if untestable:
             messages.append(
-                f"{untestable} of {n_features} features could not be tested given the others "
+                f"{len(untestable)} of {n_features} features could not be tested given the others "
                 f"on these {n_samples} rows: each is a linear combination of the others, the "
                 "others leave nothing of the target, it rests on a single row, or the rows are too "
                 "few for the features. "
@@ -979,6 +1012,7 @@ class _ConditionalPermutationSelector(PermutationSelector):
             n_candidates=n_features,
             method=self.name,
             warnings_raised=messages,
+            untestable=tuple(untestable),
         )
 
 
@@ -1123,6 +1157,7 @@ class _InputPermutationTest(PermutationSelector):
                     stat = np.divide(inner, norms, out=np.zeros_like(inner), where=live & (norms > 0))
             return np.where(finite, np.nan_to_num(stat), np.inf)
 
+        margin = max(1e-12, 2.0 * _tie_slack(n_samples))
         observed = np.array([
             statistic(_evaluate_stacked(nodes[index], data).reshape(1, -1))[0] for index, _ in pairs
         ])
@@ -1136,7 +1171,7 @@ class _InputPermutationTest(PermutationSelector):
                 values = _evaluate_stacked(nodes[index], {**data, column: permuted[column]})
                 null = statistic(np.broadcast_to(values, (size, n_samples)))
                 # Ties within rounding count against the column.
-                running = exceedances[position] + np.cumsum(null >= observed[position] - 1e-12)
+                running = exceedances[position] + np.cumsum(null >= observed[position] - margin)
                 if running[-1] >= _STOP_EXCEEDANCES:
                     stopped_at[position] = start + int(np.argmax(running >= _STOP_EXCEEDANCES)) + 1
                 exceedances[position] = min(int(running[-1]), _STOP_EXCEEDANCES)
@@ -1147,7 +1182,8 @@ class _InputPermutationTest(PermutationSelector):
         largest = int(max(1, min(512, _BLOCK_ELEMENTS // n_samples)))
         start, size = 0, min(64, largest)
         n_workers = min(int(effective_n_jobs(self.n_jobs)), len(pairs))
-        with Parallel(n_jobs=n_workers, prefer="threads") if n_workers > 1 else nullcontext() as parallel:
+        # The workers write their counts into shared arrays, which a process backend set around the fit would copy.
+        with Parallel(n_jobs=n_workers, require="sharedmem") if n_workers > 1 else nullcontext() as parallel:
             while start < n_permutations and not np.all(stopped_at):
                 size = min(size, n_permutations - start)
                 order = rng.permuted(np.tile(np.arange(n_samples), (size, 1)), axis=1)
@@ -1240,9 +1276,18 @@ def _equation_input_test(
             fit_target = fit_target / peak
             target = target / peak
             target_var = float(np.var(target))
-    design = np.hstack([np.ones((len(fit_target), 1)), fit_matrix])
-    coefficients = np.linalg.pinv(design) @ fit_target
-    intercept, slopes = coefficients[0], coefficients[1:]
+    # Each term less its first value and its mean, over its spread: beside a column of ones, a
+    # term with a large offset, such as a time in seconds since 1970, would lose its slope.
+    origin = fit_matrix[0]
+    centre = (fit_matrix - origin).mean(axis=0)
+    centred = fit_matrix - origin - centre
+    spread = np.array([_scaled_std(column) or 1.0 for column in centred.T])
+    level = float(fit_target.mean())
+    slopes = np.linalg.pinv(centred / spread) @ (fit_target - level)
+
+    def part(t: int, values: np.ndarray) -> np.ndarray:
+        """What term ``t`` adds to the equation where it has these values."""
+        return slopes[t] * ((values - origin[t] - centre[t]) / spread[t])
 
     columns = sorted(set().union(*(node.columns() for node in nodes)))
     n_tests = len(columns) if n_tests is None else n_tests
@@ -1256,14 +1301,16 @@ def _equation_input_test(
         # observed loss is summed in the same order as the draws', so a draw
         # that leaves every row as it was ties with it exactly.
         others = [t for t in range(n_terms) if t not in users]
-        remainder = target - intercept - terms[:, others] @ slopes[others]
+        remainder = target - level
+        for t in others:
+            remainder = remainder - part(t, terms[:, t])
         residual = remainder.copy()
         for t in users:
-            residual -= slopes[t] * terms[:, t]
+            residual -= part(t, terms[:, t])
         observed = float(np.mean(residual**2))
         # Squared error has the units of the squared response. Keep the tie
         # margin in those same units, including for an exact fit.
-        tie_margin = 1e-12 * max(observed, target_var)
+        tie_margin = max(1e-12, _tie_slack(n_rows)) * max(observed, target_var)
         exceedances, drawn, stopped = 0, 0, False
         while drawn < budget and not stopped:
             block = min(_EQUATION_TEST_BLOCK, budget - drawn)
@@ -1273,7 +1320,7 @@ def _equation_input_test(
             residual = np.broadcast_to(remainder, (block, n_rows)).copy()
             with np.errstate(all="ignore"):
                 for t in users:
-                    residual -= slopes[t] * _evaluate_stacked(nodes[t], stacked)
+                    residual -= part(t, _evaluate_stacked(nodes[t], stacked))
                 losses = np.mean(residual**2, axis=1)
             finite = np.all(np.isfinite(residual), axis=1)
             as_good = ~finite | (losses <= observed + tie_margin)
@@ -1401,7 +1448,9 @@ class KnockoffSelector(Selector):
         offset: ``1`` for knockoff+ (default), ``0`` for the modified-FDR
             filter.
         shrinkage: Ridge term added to the covariance diagonal for numerical
-            stability.
+            stability in the model-X construction. The fixed-X one uses the
+            design's own Gram matrix, since a ridge, however small, breaks the
+            identities its guarantee rests on.
         construction: ``"auto"`` (default), ``"fixed"``, or ``"gaussian"``.
         s_method: ``"equicorrelated"`` (default) or ``"ci"``; see above.
         warn_on_violation: Whether to check assumptions and record findings.
@@ -1437,21 +1486,20 @@ class KnockoffSelector(Selector):
 
     # -- shared pieces ------------------------------------------------------ #
 
-    def _covariance(self, standardised: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
-        """Return (Sigma, min eigenvalue, Sigma^-1) with shrinkage applied."""
+    def _covariance(self, standardised: np.ndarray, shrinkage: float = 0.0) -> tuple[np.ndarray, float, np.ndarray]:
+        """The covariance, its smallest eigenvalue, and the inverse of the covariance plus ``shrinkage`` on its diagonal."""
         n_samples, n_features = standardised.shape
         raw_covariance = standardised.T @ standardised / n_samples
-        # The reported eigenvalue is the raw one: shrinkage exists to make the
-        # inverse computable, and folding it into the diagnostic would make
-        # the near-singularity check unsatisfiable (min eigenvalue could never
-        # drop below the shrinkage itself).
+        # The reported eigenvalue is the raw one: folding the shrinkage into the
+        # diagnostic would make the near-singularity check unsatisfiable (min
+        # eigenvalue could never drop below the shrinkage itself).
         smallest = max(float(np.min(np.linalg.eigvalsh(raw_covariance))), 0.0)
-        covariance = raw_covariance + self.shrinkage * np.eye(n_features)
+        covariance = raw_covariance + shrinkage * np.eye(n_features)
         try:
             precision = np.linalg.inv(covariance)
         except np.linalg.LinAlgError:  # pragma: no cover - defensive
             precision = np.linalg.pinv(covariance)
-        return covariance, smallest, precision
+        return raw_covariance, smallest, (precision + precision.T) / 2.0
 
     def _s_diagonal(
         self, covariance: np.ndarray, smallest: float, precision: np.ndarray, floor: float = 0.0
@@ -1459,9 +1507,9 @@ class KnockoffSelector(Selector):
         """Diagonal of ``S``: the largest multiple ``c <= 1`` of a base with ``S <= 2 Sigma``.
 
         The base ``d`` is all ones (equicorrelated) or ``1 / (Sigma^-1)_jj``
-        (CI), and the bound is ``c <= 2 lambda_min(D^-1/2 Sigma D^-1/2)``. The
-        eigenvalue is the raw covariance's, as ``smallest`` is, and ``floor``
-        bounds it from below.
+        (CI), and the bound is ``c <= 2 lambda_min(D^-1/2 Sigma D^-1/2)``.
+        ``covariance`` and its eigenvalue ``smallest`` are without shrinkage,
+        and ``floor`` bounds the eigenvalue from below.
         """
         n_features = covariance.shape[0]
         if self.s_method == "equicorrelated":
@@ -1469,8 +1517,7 @@ class KnockoffSelector(Selector):
             eigenvalue = smallest
         else:
             base = 1.0 / np.diag(precision)
-            raw = covariance - self.shrinkage * np.eye(n_features)
-            scaled = raw / np.sqrt(np.outer(base, base))
+            scaled = covariance / np.sqrt(np.outer(base, base))
             eigenvalue = max(float(np.min(np.linalg.eigvalsh(scaled))), 0.0)
         return min(2.0 * max(eigenvalue, floor), 1.0) * base
 
@@ -1542,6 +1589,7 @@ class KnockoffSelector(Selector):
         sees. That extra direction is why one more row than ``2p`` is needed.
         """
         n_samples, n_features = standardised.shape
+        # Without shrinkage, which the identities above do not survive.
         covariance, smallest, precision = self._covariance(standardised)
         s_matrix = np.diag(self._s_diagonal(covariance, smallest, precision))
 
@@ -1587,7 +1635,7 @@ class KnockoffSelector(Selector):
     def _model_x_knockoffs(self, standardised: np.ndarray) -> np.ndarray:
         """Gaussian model-X knockoffs by conditional sampling."""
         n_samples, n_features = standardised.shape
-        covariance, smallest, precision = self._covariance(standardised)
+        covariance, smallest, precision = self._covariance(standardised, self.shrinkage)
         s_diag = self._s_diagonal(covariance, smallest, precision, floor=1e-10)
 
         conditional_mean = standardised - standardised @ precision @ np.diag(s_diag)
@@ -1609,7 +1657,7 @@ class KnockoffSelector(Selector):
         n_samples, n_features = features.shape
         standardised = _standardise(features)
 
-        _, smallest, _ = self._covariance(standardised)
+        smallest = max(float(np.min(np.linalg.eigvalsh(standardised.T @ standardised / n_samples))), 0.0)
         keep = np.arange(n_features)
         if smallest < _SINGULAR_TOL:
             keep = self._independent_columns(standardised)

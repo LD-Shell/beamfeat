@@ -8,7 +8,7 @@ code fits as the release does. Two BLAS threads, on a 22-core machine running
 other work, so the recorded seconds are not timings.
 
 The data are drawn from `numpy.random.default_rng` seeded by the seed (the
-switch study adds 100), every setting other than those named is the default,
+switch study in `run.py` and the one in `alternatives.py` add 100), every setting other than those named is the default,
 and beamfeat is deterministic given `random_state`, so a rerun in the same
 environment reproduces every record. Rerun on 0.8.2 and 0.8.3 with the
 0.8.0 settings, every record was the same, and so were the alternatives
@@ -20,6 +20,9 @@ but for their times (`../rerun_0.8.3/`).
 ../release_comparison/venvs/0.8.0/bin/python -I run.py --report > TABLES.md
 ../release_comparison/venvs/0.8.0/bin/python -I alternatives.py > results/alternatives.jsonl
 ```
+
+`run.py --version` skips the fits whose records are already in `results/`; move that folder
+away first to run them again. The last command replaces its file.
 
 `results/records_<version>.jsonl` holds one record per fit, with the printed
 formulas. A term counts as printed when sympy finds it proportional to the

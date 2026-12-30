@@ -48,6 +48,13 @@ flowchart TD
   where they differ from the estimator's. `selection_report_` records each
   candidate's statistic, its p- and q-value when the selector computes them,
   and whether its null was rejected. The guarantee covers the screened set.
+  A regressor's whole equation (`exact_form`, `_screen_whole`) joins the
+  screen: its terms are tested on the same rows, each given the others
+  (`_ConditionalPermutationSelector`), in one correction with the search's
+  candidates. So the set holds two kinds of null. A candidate's is that it is
+  independent of the target, and its test is valid in finite samples; a whole
+  equation's term's is that its coefficient beside the others is zero, and its
+  test is approximate. The `"test"` entry of `selection_report_` says which.
 - **Choice of terms.** The screened set, less, with `input_test=True`, any
   term with a column whose null the input test fails to reject (if that would
   leave none, the screened set is kept, with a warning); with
@@ -62,7 +69,10 @@ flowchart TD
   re-test certifies on rows of their own. When the re-test certifies none,
   or the selection rows are too few to split for it (with a warning), the
   terms before the forward step are returned instead: the screened set, less
-  any the input test removed. At the default forward step, `alpha_stop`
+  any the input test removed. `fdr_scope_` names what the guarantee covers:
+  `"printed equation"` when the re-test kept every term it tested or tested
+  each on its own, `"re-tested terms"` when a conditional re-test dropped
+  some, since the others were tested in the longer equation. At the default forward step, `alpha_stop`
   replays the chance check of `parsimony_alpha=0.05` along the same path,
   from the same random stream, and the count it stops at goes in the note of
   `equation()` and the `a` line of `equations()`; the fit is unchanged.

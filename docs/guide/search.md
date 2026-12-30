@@ -41,6 +41,10 @@ print(model.formulas())
 The recovered form, kg·m/s, is exactly the target's dimension — and the
 dimensionally invalid spellings never consumed a beam slot.
 
+**Units are checked, not converted.** Metres and centimetres have the same
+dimension, so `x0 + x1` is allowed between them and adds the numbers as they
+are. Put columns of one dimension in one unit first.
+
 Give every column a unit. A column without one combines freely with the
 others, so the check stops binding on exactly the columns you left out. Give
 unitless columns `"dimensionless"`; the estimator warns when coverage is
@@ -321,8 +325,9 @@ noise levels, the slots printed the exact law in 33, the default in none
 (`benchmarks/weak_terms_and_switches/`). They are off by default because the
 path terms explain whatever the leading terms leave, noise included, and the
 forward step prints some of them as riders. In `benchmarks/release_comparison/`
-they printed a term built only from unrelated columns in 19 of 800
-calibration-design fits, where the default printed none, raised the share of
+they printed a term that used none of the generating columns in 19 of 800
+calibration-design fits (in 11 it used a column correlated with one of them, in
+8 only independent noise), where the default printed none, raised the share of
 riders at a signal-to-noise ratio of 1 from 0.722 to 0.729, and left the
 held-out score of 8 of the 11 real regression datasets within 0.005, raising
 one and lowering two. With `parsimony_alpha=0.05` beside them the riders go
@@ -424,10 +429,11 @@ shift. For a known angle in radians, use `angle_columns` below.
 
 The search builds no `sin` or `cos` by default. The
 [whole equations](../settings.md#exact-formulas-exact_form) try the sine and
-cosine of an input on tables of up to three inputs, and of the leading two or
-three on tables of five to twelve; otherwise, name the angles. `angle_columns`
-names the input columns that are angles, in radians, by position or by name;
-the search then tries `sin` and `cos` of those columns, and of nothing else:
+cosine of an input when up to three inputs are relevant; otherwise, name the
+angles. `angle_columns` names the input columns that are angles, in radians,
+by position or by name. The search and the whole equations then try `sin` and
+`cos` of those columns, and of nothing else, the whole equations with up to
+four relevant inputs:
 
 ```python
 import numpy as np
@@ -435,24 +441,25 @@ from beamfeat import BeamFeatRegressor
 
 rng = np.random.default_rng(0)
 X = rng.uniform(1, 5, (500, 14))
-y = X[:, 0] * np.cos(X[:, 1]) + rng.normal(0, 0.01, 500)
+y = X[:, 0] * np.cos(X[:, 1]) + X[:, 2]**2 + X[:, 3]**2 + rng.normal(0, 0.01, 500)
 for angles in (None, [1]):
     print(BeamFeatRegressor(random_state=0, angle_columns=angles).fit(X, y).equation())
 ```
 
 ```text
-y = 3.309*((x0 / x1) - log(x0)) - 24.04*(exp(-0.35*x1) * x1) - 8.443*1/(x1) - 6.681*(1/(x1))^3 + 1.051*((x0 / x1) - x0) - 1.559*((x0 / x1) + (x1 / x0)) + 2.187*((x1)^(-3) / (x0 + x8)) + 0.05959*((x10 / x1) + (x8 / x0)) + 0.08142*((x8 / x1) * (x1)^(-3)) + 30.86   [9 of 50 certified terms; parsimony=None prints all 50; parsimony_alpha=0.05 prints 8, selection-row R^2 0.946 against 0.947]
-y = (cos(x1) * x0)   [1 of 50 certified terms; parsimony=None prints all 50]
+y = - 14.85*x0 + 251.2*(1/((x1)^2 + 16) * x0) + 2.667*(x0 * x1) + (x2)^2 + (x3)^2 - 34.77*(1/((x1)^2 + 16) * (x0 * x1))   [6 of 56 certified terms]
+y = (x2)^2 + (x3)^2 + (cos(x1) * x0)   [3 of 53 certified terms]
 ```
 
 The second equation, typeset from `latex(note=False)`:
 
 $$
-y = x_{0} \cos{\left(x_{1} \right)}
+y = x_{2}^{2} + x_{3}^{2} + x_{0} \cos{\left(x_{1} \right)}
 $$
 
-Without the name, nine terms in `x0`, `x1` and two unrelated columns stand
-in for the cosine. A phase needs no
+Four inputs matter here, one more than the whole equations try sines and
+cosines of on their own. Without the name, four terms in `x0` and `x1` stand in
+for the cosine. A phase needs no
 constant of its own: `cos(x + c)` is `cos(c)*cos(x) - sin(c)*sin(x)`, so the
 linear model's coefficients on `cos(x)` and `sin(x)` carry it.
 
@@ -475,7 +482,7 @@ five draws each, naming each law's angles took the search
 (`exact_form=False`) from no exact law to 27 in 60 fits
 (`benchmarks/angles/`). `r F sin θ`, `m r v sin θ`, `−μ B cos θ`,
 `−p E cos θ` and `β (1 + α cos θ)` came out exactly in every draw. The default
-prints 29 with the angles named or not, since its
+prints 29, and 30 with the angles named, since its
 [whole equations](../settings.md#exact-formulas-exact_form) try the sine and
 cosine of up to three inputs. Name the angle for a law with more: on
 `q (E + B v sin θ)`, with five inputs, 2 of 5 fits pass R² 0.999 with it and
@@ -509,12 +516,17 @@ It does not make selection more powerful. The screen's multiple-testing
 correction runs over the features that reach selection, which the beam
 already caps at `beam_width` and `max_features` however many expressions were
 proposed; the limit changes which features those are and how long the search
-takes.
+takes. The [residual slots](#a-weak-term-beside-a-dominant-one) and the terms of a
+[whole equation](../settings.md#exact-formulas-exact_form) are tested beside
+those, so the screen can hold more than `max_features`.
 
 It is off by default (`None`), and it only ever narrows the search. An
 expression of depth d combines at most 2^d input columns, so at the default
-`max_depth=2` no feature uses more than four, and `max_inputs=4` or more
-changes nothing; at `max_depth=3` the limit matters up to 8. Set it at or
+`max_depth=2` the beam builds no feature of more than four, and
+`max_inputs=4` or more does not change it; at `max_depth=3` the limit matters
+up to 8. Whole equations also obey the limit, and theirs can hold a product of
+up to seven inputs, so `max_inputs=4` does rule out `x0*x1*x2*x3*x4` there.
+Set it at or
 above the number of inputs any law you look for needs. A law that needs more
 cannot be built, and the search returns the best expression within the limit
 instead:
@@ -554,7 +566,8 @@ processes for the gradient-boosting scorer, whose model fits do not. Apart
 from that scorer, a depth with fewer than 4096 candidates is scored in the
 calling thread, so the setting pays off on wide tables rather than on a
 handful of columns. It never changes the fit: features, p-values and
-predictions are identical for every value.
+predictions are identical for every value, also inside another library's
+parallel processes.
 
 ```python
 model = BeamFeatRegressor(random_state=0, n_jobs=-1).fit(X, y)

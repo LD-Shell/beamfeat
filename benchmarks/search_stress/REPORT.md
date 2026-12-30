@@ -369,10 +369,10 @@ column to the search. `categorical_null.py` fits five designs of 300 rows and
 | null, classifier, labels independent of X | 0.010 ± 0.007 | 0.025 ± 0.011 | 3 / 0 |
 | `x2*x3 + 1.5*[x0 = 4]`, others U(0.5, 3) | 0.000 | 0.000 | 0 / 0 |
 
-Every rate is far below the nominal 0.10, so the guarantee holds with the
-option. The option's rates are a little higher on all four null designs:
-13 pairs had a false feature with the option only and 5 at the default
-only, and the exact paired test fails to reject equal rates (p = 0.096). On
+Every rate is far below the nominal 0.10. The option's rates are a little
+higher on all four null designs: 13 pairs had a false feature with the option
+only and 5 at the default only, and the exact paired test fails to reject
+equal rates (p = 0.096), which does not show that they are equal. On
 the planted design neither setting screened a false feature.
 
 ## Scope

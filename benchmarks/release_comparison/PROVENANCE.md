@@ -16,9 +16,9 @@ from `REPORT.md` or `TABLES.md`.
 | 0.8.0 | its branch as 0.8.0.dev0, from commit e1a2839, which has the code of the release (later commits change documentation and benchmarks only); the first part of the run used 6c1ccad, whose only difference is that the residual slots were on by default (see below); the fifth timing pass used the PyPI release |
 | 0.8.2 | its branch as 0.8.2.dev0, from commit f7410e3, which has the code of the release (later commits change documentation, comments and benchmarks only) |
 | 0.8.3 | its branch as 0.8.3.dev0, from commit ac7caad, which has the code of the release (later commits change documentation and benchmarks only); the sixth timing pass used 0.8.2 from PyPI; the re-test settings, added later, used 0.8.3 from PyPI |
-| 0.9.0 | its branch as 0.9.0.dev0, from commit ddf5435, which has the code of the release (later commits change comments, documentation and benchmarks only), in `venvs/0.9.0-gaps`; its records have the settings `gaps`, its default, and `gaps_whole_conditional` and `gaps_alpha_conditional`, its re-test; the seventh timing pass used 0.8.3 from PyPI |
+| 0.9.0 | its branch as 0.9.0.dev0, with the code of the release, tag `v0.9.0` (later commits changed comments, documentation and benchmarks only), in `venvs/0.9.0-gaps`; its records have the settings `gaps`, its default, and `gaps_whole_conditional` and `gaps_alpha_conditional`, its re-test; the seventh timing pass used 0.8.3 from PyPI |
 | 0.10.0 | its branch as 0.10.0.dev0, from commit 1293707, which has the code of the release (later commits change documentation, benchmarks and the version string only), in `venvs/0.10.0`; its records have `default`, `size_light` (`node_penalty=0.0001, beam_penalty=0.002`) and `frequency` (`sin_scaled`, `cos_scaled` in `fitted_ops`); the eighth timing pass used 0.9.0 from `venvs/0.9.0-gaps` |
-| 0.11.0 | its branch as 0.11.0.dev0, from commit 4464a7f, in `venvs/0.11.0`; the release's code gives the same fits; its records have `default`, `no_exact_form` (`exact_form=False`) and `exact_tested` (`input_test="equation"`). The ninth timing pass ran on commit 07a8860, beside 0.10.0 from PyPI. After the last change to the code, to a classifier's logistic step and to reports, the main suite, the Feynman panel and the high-dimensional sets were repeated at the defaults and gave the same 210 records |
+| 0.11.0 | its branch, from commit e17c481, in `venvs/0.11.0`; its records have `default`, `no_exact_form` (`exact_form=False`) and `exact_tested` (`input_test="equation"`). The ninth timing pass ran on it beside 0.10.0 from PyPI |
 
 Each release has its own environment with the same stack: Python 3.12,
 numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0, sympy 1.14.0.
@@ -67,7 +67,7 @@ Machine: Linux, 22 cores, 15 GB of memory, one BLAS thread per process.
 | `suite` | the 25 datasets of `benchmarks/run_benchmarks.py` (18 synthetic, 7 real), 5 splits, 70/30 | held-out R² (accuracy for breast_cancer), terms, recovery and false-feature rate where the formula is known |
 | `highdim` | communities, superconduct (5,000 rows), tecator, eyedata, riboflavin, 5 splits, 70/30 | held-out R², terms |
 | `junk` | `y = x0*x1` + 25% noise among 10 junk columns, independent or one correlated 0.82 with `x1`, 20 seeds | equations with a junk column inside a term |
-| `knockoff` | the designs of `benchmarks/knockoff_s_method.py`, fixed-X, offsets 0 and 1, 50 trials | selector-level FDR and power |
+| `knockoff` | the designs of `benchmarks/knockoff_s_method.py`, fixed-X, offsets 0 and 1, 50 trials (0.4.2 to 0.6.1, and 0.11.0) | selector-level FDR and power |
 | perf | 8 items, one per study and three large ones, 3 repetitions | wall time, CPU time and peak memory of the fit alone |
 
 Settings: every release at its defaults; 0.6.0 with `fitted_ops=()`,
@@ -197,8 +197,8 @@ data are loaded.
   in `results/*_0.8.4_*` and `results/perf_084.jsonl`; the tables show
   0.9.0 instead, whose code has 0.8.4's changes. The 0.8.4 default gave
   0.8.3's records on all 1,430 items.
-- **0.9.0** was added the same way, on a frozen install of its branch at
-  commit ddf5435 (`venvs/0.9.0-gaps`), at its default and the two re-test
+- **0.9.0** was added the same way, on a frozen install of its branch
+  with the code of `v0.9.0` (`venvs/0.9.0-gaps`), at its default and the two re-test
   settings, run with `--configs` so that no earlier setting was refitted.
   Its default gives 0.8.3's records on 1,428 of 1,430 items; the two others
   are fits whose search met an input column as a denominator, which 0.9.0
@@ -224,17 +224,21 @@ data are loaded.
   `frequency`. Its seconds in REPORT.md are 0.9.0's there times its ratio to
   0.9.0 in that pass, and its memory is that pass's. The knockoff selector is
   unchanged, so 0.10.0 was not run on the knockoff designs.
-- **0.11.0** was added the same way, on a frozen install of its branch at
-  commit 4464a7f (`venvs/0.11.0`), at its default, `no_exact_form` and
+- **0.11.0** was added the same way, on a frozen install of its branch
+  (`venvs/0.11.0`), at its default, `no_exact_form` and
   `exact_tested`. `no_exact_form` gives 0.10.0's records on all 1,425
-  regression items, and the default does on the 5 of breast_cancer. Repeated on
-  commit 62a203a, all 4,290 fits printed the same formulas with the same
-  scores, as did the 1,430 of `exact_tested` on commit 07a8860, which made that
-  test faster. Its settings leave no held-out row of the three re-scored splits
-  without a prediction, so none of the earlier re-scored records moved. Up to
+  regression items, and the default does on the 5 of breast_cancer. All 4,280
+  fits (the two settings for regression skip breast_cancer) were repeated on commit e17c481, after the relevant inputs were tried
+  first (`../exact_form/relevant_inputs/`): these are the records kept.
+  `no_exact_form` was the same on every item, the default changed on 23 and
+  `exact_tested` on 78. `exact_tested` leaves one held-out row of communities 0
+  without a prediction, a row already excluded by earlier settings, so none of
+  the earlier re-scored records moved. The final code, after later fixes, gave
+  all these records again. Up to
   seven jobs ran at once. It was timed in a ninth pass, alternating with 0.10.0
-  by the same protocol. The knockoff selector is unchanged, so 0.11.0 was not
-  run on the knockoff designs.
+  by the same protocol, on a core of its own while `../speed_by_dataset/`
+  ran on five others. Its knockoff selector has no ridge in the fixed-X
+  construction any more, so the knockoff designs were run again.
 - **Other 0.9.0.dev0 records** (`results/*_0.9.0_*`, the settings not named
   `gaps`) are not the release's: they are the split study's, 0.8.4's code
   with the training rows split between the search and the screen at 30/70

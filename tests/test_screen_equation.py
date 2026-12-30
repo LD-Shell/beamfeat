@@ -202,3 +202,42 @@ def test_the_conditional_screen_leaves_a_constant_term_out():
     alone = screen_equation("x0 + x1", X, y, test="conditional")
     assert found.untestable == (2,) and found.undefined == ()
     np.testing.assert_array_equal(found.p_values[:2], alone.p_values)
+
+
+class TestNames:
+    def test_two_spellings_of_one_letter_are_refused(self):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(50, 2))
+        with pytest.raises(ValueError, match="distinct as Python reads them"):
+            screen_equation("\u03bc", X, X[:, 0], feature_names=["\u00b5", "\u03bc"])
+
+    @pytest.mark.parametrize("symbolic", [False, True])
+    def test_a_name_python_respells_finds_its_column(self, symbolic):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(200, 2))
+        name = "\u00b5"  # the micro sign, which Python reads as the letter mu
+        equation = sympy.Symbol(name) if symbolic else name
+        found = screen_equation(equation, X, X[:, 1] + 0.1 * X[:, 0], feature_names=["x", name])
+        assert found.kept == (0,)
+
+    def test_a_column_named_like_a_function(self):
+        rng = np.random.default_rng(0)
+        X = rng.uniform(1, 3, (200, 2))
+        y = np.log(X[:, 1])
+        assert screen_equation(sympy.log(sympy.Symbol("log")), X, y, feature_names=["x", "log"]).kept == (0,)
+        with pytest.raises(ValueError, match="also the name of a column"):
+            screen_equation("log(log)", X, y, feature_names=["x", "log"])
+
+    def test_a_keyword_is_not_a_name(self):
+        with pytest.raises(ValueError, match="Python identifiers"):
+            screen_equation("x", np.ones((5, 2)), np.ones(5), feature_names=["x", "lambda"])
+
+
+@pytest.mark.parametrize("scale", [1e154, 1e-170])
+def test_the_input_test_does_not_depend_on_units(scale):
+    rng = np.random.default_rng(0)
+    x, u = rng.standard_normal(300), rng.uniform(0.1, 2.0, 300)
+    y = x + 0.4 * rng.standard_normal(300)
+    plain, scaled = (screen_equation("x0*x1", np.column_stack([a * x, u]), a * y, input_test=True) for a in (1.0, scale))
+    np.testing.assert_array_equal(plain.input_p_values, scaled.input_p_values)
+    assert "not of the kept list" in plain.summary()

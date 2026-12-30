@@ -9,7 +9,9 @@ so the settings of a split are compared on the same rows.
     venvs/0.6.1/bin/python -I rescore.py combine
 
 A comma list after the version fits only those settings, as harness.py's
---configs does: 0.9.0's release settings are the gaps ones.
+--configs does: 0.9.0's release settings are the gaps ones. Each run refits and
+replaces what it saved before, so a changed build of a version never scores its
+predecessor's predictions.
 """
 import json
 import os
@@ -47,8 +49,6 @@ def fit(version, only=None):
             if only is not None and config not in only:
                 continue
             path = OUT / f"{version}__{config}__{study}__{item}.npy"
-            if path.exists():
-                continue
             if version == "0.6.0" and (item.split(":")[0], config) in h.HEAVY:
                 continue  # passes 7 GB without the 0.6.1 fix
             with warnings.catch_warnings():

@@ -396,6 +396,19 @@ def _one_sign(q: np.ndarray) -> bool:
     return bool((np.sign(q) == np.sign(q[0])).all() and np.abs(q).min() > 1e-6)
 
 
+def _gram_error(size: np.ndarray, scale: np.ndarray, factor: np.ndarray) -> np.ndarray:
+    """How far rounding can move the solution of the normal equations of projected columns, as a share of it.
+
+    ``size`` holds the columns' lengths and ``scale`` what the projection
+    leaves of them. The products of the full columns are exact to rounding
+    error, which is ``(size / scale)**2`` times as large beside what is left,
+    and solving with the Cholesky ``factor`` divides it by about its smallest
+    pivot squared.
+    """
+    pivot = np.diagonal(factor, axis1=-2, axis2=-1).min(axis=-1)
+    return 10.0 * np.finfo(np.float64).eps * ((size / scale).max(axis=-1) / np.maximum(pivot, 1e-150)) ** 2
+
+
 class _DenominatorScan:
     """Fits of ``factor * (P1 + P2/q)`` over denominators ``q``, for polynomials ``P1`` and ``P2``."""
 
@@ -462,6 +475,7 @@ class _DenominatorScan:
             if rss is not None:
                 return rss
             projected = x - self._basis @ cross
+            projected = projected - self._basis @ (self._basis.T @ projected)
             r = np.linalg.qr(np.column_stack((projected, self._residual)), mode="r")
             norm = np.abs(np.diag(r)[:-1])
             rss = float(r[-1, -1] ** 2)
@@ -491,7 +505,8 @@ class _DenominatorScan:
             factor = np.linalg.cholesky(gram / (scale[:, None] * scale))
         except np.linalg.LinAlgError:
             return None
-        if np.diagonal(factor).min() <= 1e-4:
+        # What rounding does to the coefficients; to the loss, that squared.
+        if _gram_error(np.sqrt(size), scale, factor) > 1e-5:
             return None
         residual, rss = self._residual, self._left
         for _ in range(3):
@@ -545,7 +560,8 @@ class _DenominatorScan:
             return found.tolist()
         part = np.linalg.solve(factor, ((w @ moments) / scale)[:, :, None])[:, :, 0]
         rss = self._left - np.sum(part * part, axis=1)
-        clear &= (np.diagonal(factor, axis1=1, axis2=2).min(axis=1) > 1e-4) & (rss > 1e-5 * self._left)
+        # Here rounding enters the loss itself.
+        clear &= (rss > 1e-5 * self._left) & (_gram_error(size, scale, factor) * self._left <= 1e-4 * rss)
         found[safe] = rss
         for k in np.flatnonzero(safe)[~clear]:
             found[k] = self.loss(q[k], pivot)

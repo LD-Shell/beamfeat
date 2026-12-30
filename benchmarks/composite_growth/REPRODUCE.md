@@ -19,7 +19,7 @@ b=benchmarks/composite_growth
 work=$(mktemp -d)
 mkdir -p "$work/before" "$work/after"
 git archive 830e39b src | tar -x -C "$work/before"
-git archive 08a9019 src | tar -x -C "$work/after"
+git archive 08a9019 src tests | tar -x -C "$work/after"
 export PYTHONPATH="$work/after/src:$PWD/$b"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 BLIS_NUM_THREADS=1
@@ -27,10 +27,12 @@ export RUNS="$work/runs"
 unset FULL_N
 python "$b/report_growth.py"
 python "$b/review_growth.py" --boxes-only
-python -m pytest -q "$b/test_growth.py" tests/test_regression_overflow.py
+python -m pytest -q "$b/test_growth.py"
+python -m pytest -q --rootdir "$work/after" "$work/after/tests/test_regression_overflow.py"
 ```
 
-The report reads [results.json.gz](results.json.gz), checks all 867 fit
+The overflow tests come from the same revision as the estimator, since later
+releases add to them. The report reads [results.json.gz](results.json.gz), checks all 867 fit
 identities, the paired inputs and the deletion decisions, and writes
 the six tables below. It needs no raw observations. The box examples
 refit five artificial equations. The tests check the saved supplementary
@@ -71,7 +73,7 @@ python "$b/run_growth.py" prior wide --workers 2
 python "$b/report_growth.py" --collect
 python "$b/review_growth.py"
 python "$b/attribute_growth.py" --workers 3
-python -m pytest -q "$b/test_growth.py" tests/test_regression_overflow.py
+python -m pytest -q "$b/test_growth.py"
 ```
 
 The first command can run on its own. Collection expects all six

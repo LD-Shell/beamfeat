@@ -55,8 +55,8 @@ True | screened set
 
 The equation is the law, without `temp` or `humidity`, and `model.predict`
 evaluates it on new rows. The second line says that the guarantee holds, and
-that it covers the 51 formulas that passed the test, from which the equation
-was chosen.
+that it covers the 51 formulas whose nulls were rejected, several of them the
+same law written another way, from which the equation was chosen.
 
 `latex()` typesets the equation and simplifies each formula. It needs SymPy
 (`pip install "beamfeat[display]"`, or `conda install -c conda-forge sympy`):
@@ -108,9 +108,13 @@ chemometrics, compared since the paper, the current release's error is 46 to
 kernel methods on second-derivative spectra (R² 0.996 to 0.998) is 46 to 59%
 of beamfeat's, from every channel and with no formula to read.
 
+The 240 rows hold 216 distinct spectra, so 47 of the 300 test rows repeat a
+training row. With the rows of each spectrum kept on one side, beamfeat's R² is
+0.988 and its error 56 to 63% of that of partial least squares.
+
 The accuracy is stable from split to split; which ratios are picked is not.
-Neighbouring channels correlate at 0.99988, so many ratios are nearly
-interchangeable, and each split settles on its own. `stability_report`
+Neighbouring channels correlate at 0.99996 on average, so many ratios are
+nearly interchangeable, and each split settles on its own. `stability_report`
 measures this on any data: it refits on many random splits and counts the
 distinct equations.
 
@@ -160,8 +164,8 @@ versions, and how to run the tests or reproduce the benchmarks.
 - **LaTeX and SymPy.** `latex()` typesets the equation, and `to_sympy()` hands
   the features to SymPy, and from there to NumPy, JAX or PyTorch.
 - **Another tool's equation, screened.** `screen_equation` tests each term on
-  held-out rows and keeps those whose null is rejected, with the same
-  guarantee.
+  held-out rows and keeps those whose null is rejected, at the same false
+  discovery rate.
 - **Care with new data.** `predict` warns when a row takes a feature far beyond
   its training range; `extrapolation` can instead raise, mask the row or clip
   to known limits. `domain_report` shows where the fitted terms are defined
@@ -193,17 +197,25 @@ measurements, and says
 
 The search runs on half of the training rows. On the other half, each formula
 it returns is tested against the null hypothesis that it is independent of
-the target, with a permutation test and the Benjamini–Yekutieli correction.
-The formulas whose nulls are rejected are the certified set, and on average
-at most 10% of them are false discoveries (`target_fdr`). That is an average
-over repeated fits, not a promise about any one fit, and it covers the
-certified set, of which the printed equation is by default a compact subset.
-A formula is a false discovery only when it is independent of the target, so
-`(x0*x1)/(x1 + x8)` is a true one when `y = x0*x1`, however unrelated `x8`
-is; `input_test=True` tests each column inside each formula.
-For regression the default also fits one whole equation from short lists of
-terms and tests each of its terms given the others, in the same correction;
-that test is exact only as rows grow, and `exact_form=False` leaves it out.
+the target, with a permutation test. For regression the default also fits one
+whole equation from short lists of terms, and tests whether each of its terms
+adds anything linear given the others. One Benjamini–Yekutieli correction
+covers both groups. The formulas whose nulls are rejected are the certified
+set, and the correction aims to keep false discoveries to at most 10% of them
+(`target_fdr`), as an average over repeated fits.
+
+- **The first test is exact and the second approximate.** With
+  `exact_form=False` only the first is used, and the 10% then holds at any
+  number of independent rows. The second is exact only as rows grow: on 200
+  rows whose outcome hung on an event in 1% of them, the default's false
+  discoveries averaged 31% of its rejections.
+- **The guarantee covers the certified set,** of which the printed equation is
+  by default a compact subset.
+- **The two nulls differ.** A formula tested on its own is a false discovery
+  only when it is independent of the target, so `(x0*x1)/(x1 + x8)` is a true
+  one when `y = x0*x1`, however unrelated `x8` is; `input_test=True` tests each
+  column inside each formula.
+
 If no null is rejected, the model uses no formulas and warns.
 [Statistical guarantees](https://ld-shell.github.io/beamfeat/guarantees/)
 gives each procedure's assumptions and what was measured.

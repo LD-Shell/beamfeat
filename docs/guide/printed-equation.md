@@ -33,7 +33,8 @@ rng = np.random.default_rng(11)
 X = rng.uniform(1, 6, (500, 12))
 signal = X[:, 0] * X[:, 1]
 y = signal + rng.normal(0, 0.25 * np.std(signal), 500)
-print(BeamFeatRegressor(random_state=0).fit(X, y).equation())
+model = BeamFeatRegressor(random_state=0).fit(X, y)
+print(model.equation())
 print(BeamFeatRegressor(random_state=0, parsimony_alpha=0.05).fit(X, y).equation())
 ```
 
@@ -111,8 +112,8 @@ print(sp.latex(short))
 print([sum(1 for _ in sp.preorder_traversal(e)) for e in (raw, short)])
 ```
 
-Both expressions use the fitted intercept and unrounded coefficients on
-the original scale. Each rewrite must reduce the number of nodes.
+Both expressions use the model's stored intercept and coefficients on
+the original scale, without the rounding to four digits of `equation()`. Each rewrite must reduce the number of nodes.
 The first pass collects shared symbolic factors. The second looks inside
 sums and products for further savings, including exactly equal coefficients
 and shared powers. For example, `a*x**3 + b*x**3 + c*x` can become
@@ -152,7 +153,8 @@ y = 1.013*(x0 * x1) - 0.1608   [1 of 50 certified terms; parsimony=None prints a
 ```
 
 `input_report_` lists every (term, column) pair with its p- and q-value, and
-`null_rejected` marks the pairs whose null the test rejected. A junk column
+`null_rejected` marks the pairs whose null the test rejected. If no term is
+left, the filter is not applied and the fit warns. A junk column
 correlated with a real one is not null in this sense, so its null can be
 rejected and the term kept; the
 [guarantees page](../guarantees.md#columns-inside-a-term-input_test) states
@@ -186,7 +188,7 @@ screen again (`certify_test="marginal"`), which tests each term's
 association with the target on its own. It rejects the null for a term that
 only rides on a true one, since such a term is associated with the target
 through the true one. `certify_test="conditional"` tests each term given the
-other printed terms instead:
+other terms re-tested instead:
 
 ```python
 import numpy as np
@@ -204,12 +206,20 @@ marginal = BeamFeatRegressor(**options).fit(X, y)
 conditional = BeamFeatRegressor(**options, certify_test="conditional").fit(X, y)
 print(marginal.formulas())
 print(conditional.equation())
+print(conditional.fdr_scope_)
 ```
 
 ```text
 ['x0', '(x0 * x7)', '(x0 * x6)', '(x0 * x3)', '(x0 * x2)', '(x0 * x1)', '(x0 * x5)', '(x0 * x4)']
 y = 2.009*x0 - 0.003251
+re-tested terms
 ```
+
+Each term was tested given the other seven, not given what was left after
+seven were dropped, so the guarantee is over the terms re-tested, as
+`fdr_scope_` says. To test the short equation itself, use
+[`fit_report`](reading-a-fit.md#check-the-equation-on-new-rows-fit_report) on
+new rows.
 
 The conditional re-test is a permutation test for regression only, and its
 p-values are approximate; the guarantees page states its null and what its

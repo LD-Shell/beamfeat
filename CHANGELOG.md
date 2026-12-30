@@ -9,7 +9,8 @@ measurement; the full study is in the `benchmarks/` folder it names.
 
 `BeamFeatRegressor` now aims to print a compact law exactly, by a new setting,
 `exact_form`, that is on by default. With `exact_form=False` the fits are
-0.10.0's, on all 1,430 items of `benchmarks/release_comparison/`. Classifiers
+0.10.0's on all 1,425 regression items of `benchmarks/release_comparison/`,
+and the default is on its five classification items. Classifiers
 no longer depend on what the classes are called, and those of three classes or
 more are more accurate for it.
 
@@ -22,33 +23,41 @@ more are more accurate for it.
   only together, such as `3*x - x**2 - 2*x*y`, and fractions such as
   `(x + y)/(1 + x*y)`. It then gives each coefficient, and the intercept, the
   simplest value within its error. On 246 published laws that played no part
-  in choosing the lists, exact formulas rose from 8.8% to 18.3% without noise
-  and from 0.3% to 6.4% at 10% noise, at a median of 1.42 times the fit time
+  in choosing the lists, exact formulas rose from 8.8% to 18.1% without noise
+  and from 0.3% to 6.4% at 10% noise, at a median of 1.38 times the fit time
   (`benchmarks/exact_form/new_laws/`). On 43 PMLB datasets with at most seven
-  inputs, mean held-out R² rose by more than 0.005 on 8 and fell by as much
-  on none; of 78 datasets with more inputs, it rose on 6 and fell on none. Of
-  the 14 that rose, 9 are simulated data.
-- **With five to twelve inputs the leading few are also tried on their own.**
-  The lists of whole equations shorten as inputs are added, so irrelevant
-  columns could hide a law of two or three. The two to four inputs most
-  associated with the target, on the search rows, now get the longer lists as
-  well. On SRBench's laws with three junk columns added, exact formulas rose
-  from 31.8% to 36.7% and none of 774 splits lost one; on 59 PMLB tables
-  held-out R² rose by more than 0.005 on 9, all simulated, and fell by as much
-  on none. A fit takes a median of 1.11 times as long, and 1.35 times on tables
-  above 5,000 rows (`benchmarks/exact_form/few_inputs/`).
+  inputs, mean held-out R² rose by more than 0.005 on 14 and fell by as much
+  on none; of 78 datasets with more inputs, it rose on 42 and fell on none. Of
+  the 56 that rose, at least 50 are simulated data.
+- **Whole equations are tried on the relevant inputs first.** Their lists
+  shorten as inputs are added, so unrelated columns could hide a law of two or
+  three. A quick smooth fit now picks the inputs the target depends on, among
+  any number of columns. With 20 extra columns, one of them correlated with a
+  true input, beside 45 published formulas, equations of the right form rose from 18.5% to 42.2%, and from
+  14.8% to 32.6% at 10% noise, and none was lost
+  (`benchmarks/exact_form/relevant_inputs/`).
+- **They respect `angle_columns`.** Where it names the angles, the lists take
+  sines and cosines of those columns only, and with four relevant inputs as
+  well as with fewer.
 - **The default's guarantee is approximate for a whole equation's terms.** The
   test of a term given the others is exact only as rows grow; the search's
   candidates keep the finite-sample test. In 600 replicates of each of four
-  designs the false discovery rate was at most 2.3% with the new steps and
-  2.8% without, at a nominal 10% (`benchmarks/exact_form/`). For a term that
-  is nonzero on few rows, under skewed noise, 50 selection rows are too few
-  (`benchmarks/conditional_test/`). `exact_form=False` leaves the whole
-  equations out.
-- **Fits of few inputs take longer, and of many inputs less time.** Over 70
-  datasets a default fit took 1.11 times 0.10.0's time: 1.34 times with up to
-  four inputs, about 0.1 seconds more on several hundred rows, and 0.87 times
-  with 81 or more (`benchmarks/speed_by_dataset/`).
+  designs with constant normal noise the false discovery rate was at most 2.3%
+  with the new steps and 2.8% without, at a nominal 10%
+  (`benchmarks/exact_form/`). It can fail where few rows carry the evidence:
+  on 200 rows of an outcome driven by an event in 1% of them, false
+  discoveries were on average 31% of the screen's rejections, all by that
+  test, and none with `exact_form=False`, which leaves the whole equations out
+  (`benchmarks/conditional_test/`).
+- **Most fits take slightly longer, and wide ones less time.** Over 70
+  benchmark configurations a default fit took 1.09 times 0.10.0's time: 1.16 times with up to
+  four inputs, 0.03 seconds more at the median, and 0.90 times with 81 or
+  more (`benchmarks/speed_by_dataset/`).
+- **`fdr_scope_` has a new value, `"re-tested terms"`**, after a re-test with
+  `certify_test="conditional"` that dropped a term: the terms kept were tested
+  in the longer equation, not in the one printed. It was `"printed equation"`.
+- The progress messages say that the FDR is approximately controlled when a
+  conditional test took part.
 - **The names of the classes play no part in a classifier.** With three
   classes or more the search and the forward step treated class numbers as
   quantities. They now use one 0/1 indicator column per class. On 37 PMLB
@@ -75,20 +84,22 @@ more are more accurate for it.
 - `input_test="equation"` with `exact_form` tests the columns of both
   equations, in one correction. On SRBench's ground-truth laws with three
   junk columns added and 10% noise, equations that read a junk column fell
-  from 33.8% to 0.8%, and exact formulas rose from 10.8% to 41.3%. On small
-  tables the input test costs accuracy: held-out R² fell by more than 0.005
-  on 13 of 43 and rose on 12.
+  from 33.8% to 0.8%, and exact formulas rose from 10.8% to 46.2%. On small
+  tables the input test can cost accuracy: held-out R² fell by more than 0.005
+  on 8 of 43 and rose on 20.
 - `fit_report(X_new, y_new)`, on the regressor and the classifier, gathers the
   evidence for a fit in one record that prints as text and exports with
   `to_dict()`. On rows the fit never saw it scores the equation, tests each
   term again, and for regression gives 95% intervals for the coefficients:
   in simulations they covered 94 to 99% of the time
-  (`benchmarks/fit_report/`). Rows of the fit among them are recognised, in any
-  order, and left out; a term that few rows determine is marked, since its test
-  rejects too often.
+  (`benchmarks/fit_report/`). When a row equals one of the fit's in every input
+  and the target, no term is tested, unless `independent=True` says that the
+  rows are new observations. A term that few rows determine is marked, since
+  its test rejects too often.
 - `stability_report(cv=..., groups=...)` takes any scikit-learn splitter, so an
   equation can be scored on groups it never saw or on later rows only.
-- `selection_report_` names each formula's test under `"test"`.
+- `selection_report_` names each formula's test under `"test"`, and
+  `constants_rounded_` says whether `exact_form` gave a constant a simpler value.
 - `screen_equation(test="conditional")` tests each term given the equation's
   other terms, for an equation whose terms cancel one another. On
   `3*x0 - x0**2 - 2*x0*x1` with noise it kept all three terms in 1,198 of 1,200
@@ -104,8 +115,25 @@ more are more accurate for it.
 - The test of a term given the others counts permutations that fit equally
   well as ties whatever the target's scale, rejects nothing on a constant
   target, and gives p = 1 to a term that rests on a single row.
+- Permutations that tie with the observed statistic count as ties in every
+  test, whatever the rounding of their sums, in classification too. A rare
+  0/1 column tested against a rare 0/1 outcome could get too small a p-value.
+- Fixed-X knockoffs use the design's own Gram matrix. A small ridge on it had
+  broken the identities their guarantee rests on.
+- A column of large offset and small spread, such as a time in seconds since
+  1970, is no longer lost by the forward step, by `input_test="equation"` or by
+  the test of a term given the others.
+- The forward step no longer loses an input because of its units. Least squares
+  had dropped a column of numbers some 10¹³ times smaller than another's: of
+  two inputs so scaled, one was lost and R² fell from 1.0 to 0.6. When a
+  direction is lost, the fit is now solved on standardised columns as well. A
+  fit that loses none is the same as before, to the last bit.
+- Two columns of one name are refused. `screen_equation`, `equation()` and the
+  exports keep columns apart whose names are also those of functions or of
+  other columns.
 - `score` gives R² for targets whose squares leave the range of float64, and
   `equation()` keeps a constant beyond it.
+- Models saved by 0.10.0 can still print, predict and report after loading.
 
 ### Benchmarks
 
@@ -113,17 +141,24 @@ more are more accurate for it.
   problems, the same laws with junk columns, PMLB regression datasets and
   simulated designs; `exact_form/new_laws/`: the study that decided the
   default, on published laws that played no part in choosing its lists;
-  `exact_form/few_inputs/`: the extra search on the leading inputs.
-- `speed_by_dataset/`: fit time and held-out R² of eight releases on the 70
-  datasets of the paper's and the package's studies, high-dimensional and
+  `exact_form/relevant_inputs/`: the choice of the inputs tried first.
+- `srbench_releases/`: 0.9.0, 0.10.0 and 0.11.0 on SRBench's ground-truth and
+  black-box panels. On the 122 black-box datasets the median R² rose from 0.537
+  to 0.761; at least 51 of the 54 that gained by more than 0.005 are simulated.
+- `speed_by_dataset/`: fit time and held-out R² of eight releases on 70
+  configurations, the datasets of the paper's and the package's studies, high-dimensional and
   adversarial ones included.
-- `class_names/`: classifiers on 90 PMLB tables under three namings of the
+- `class_names/`: classifiers on 87 PMLB tables and three of scikit-learn's under three namings of the
   classes. `conditional_test/`: the level of the test of a term given the
-  others, on 50 to 1,000 rows. `fit_report/`: the coverage of its intervals
+  others, on 50 to 1,000 rows, with two designs where it fails. `fit_report/`: the coverage of its intervals
   and the errors of its tests. `screen_conditional/`: `screen_equation`'s two
   tests on terms that cancel.
-- `angles/`: 0.11.0 on the 19 laws with an angle. Its default prints the exact
-  law in 29 of 60 fits, with or without `angle_columns`.
+- `three_settings/`: rerun on 0.11.0.
+- `tecator_chemometrics/`: a second protocol that keeps the 24 repeated spectra
+  on one side of each split. beamfeat's error stays at 56 to 63% of PLS's.
+- `angles/`: 0.11.0 on the 19 laws with an angle. On the 12 whose exact form
+  can be judged, five draws each, its default prints the law in 29 of 60 fits,
+  and in 30 with `angle_columns`.
 - `release_comparison/` has 0.11.0, at its default, with `exact_form=False` and
   with `input_test="equation"`.
 - `partial_scorer/`: a search scorer that residualises each candidate as

@@ -90,7 +90,7 @@ def laws():
         ("I.30.5", [(1.0, 2.0), (2.0, 5.0), U15], lambda X: np.arcsin(X[:, 0] / (X[:, 2] * X[:, 1])),
          None, "arcsin(λ / (n d))"),
         ("I.37.4", [U15] * 3, lambda X: X[:, 0] + X[:, 1] + 2 * np.sqrt(X[:, 0] * X[:, 1]) * np.cos(X[:, 2]),
-         [x[0], x[1], sq(x[0] * x[1]) * c(x[2])], "I1 + I2 + 2 sqrt(I1 I2) cos δ"),
+         [x[0], x[1], 2 * sq(x[0] * x[1]) * c(x[2])], "I1 + I2 + 2 sqrt(I1 I2) cos δ"),
         ("I.50.26", [U13] * 4,
          lambda X: X[:, 0] * (np.cos(X[:, 1] * X[:, 2]) + X[:, 3] * np.cos(X[:, 1] * X[:, 2]) ** 2),
          [x[0] * c(x[1] * x[2]), x[0] * x[3] * c(x[1] * x[2]) ** 2], "x1 (cos ωt + α cos² ωt)"),
@@ -115,7 +115,7 @@ def laws():
          * np.sin((X[:, 4] - X[:, 5]) * X[:, 2] / 2) ** 2 / ((X[:, 4] - X[:, 5]) * X[:, 2] / 2) ** 2,
          None, "transition probability, sin²(u)/u²"),
         ("III.15.12", [U15] * 3, lambda X: 2 * X[:, 0] * (1 - np.cos(X[:, 1] * X[:, 2])),
-         [x[0], x[0] * c(x[1] * x[2])], "2U (1 − cos k d)"),
+         [x[0], -x[0] * c(x[1] * x[2])], "2U (1 − cos k d)"),
         ("III.17.37", [U15] * 3, lambda X: X[:, 0] * (1 + X[:, 1] * np.cos(X[:, 2])),
          [x[0], x[0] * x[1] * c(x[2])], "β (1 + α cos θ)"),
     ]

@@ -1180,3 +1180,78 @@ def test_extreme_scales_preserve_signal_without_variance_underflow_or_overflow(s
     assert set(result.selected.tolist()) == {0, 1}
     model = BeamFeatRegressor(max_depth=1, random_state=0).fit(x, y)
     assert len(model.features_) > 0
+
+
+class TestExactTies:
+    """A permutation that ties with the observed statistic counts as reaching it, in any memory layout."""
+
+    @pytest.mark.parametrize("order", ["C", "F"])
+    @pytest.mark.parametrize("problem_type", ["regression", "classification"])
+    def test_rare_binary_columns(self, order, problem_type):
+        rng = np.random.default_rng(3)
+        n = 400
+        y = np.zeros(n)
+        y[:2] = 1.0  # two events: most permutations give exactly the observed correlation of a column that misses them
+        X = np.zeros((n, 3))
+        X[rng.choice(np.arange(2, n), 3, replace=False), 0] = 1.0
+        X[rng.choice(np.arange(2, n), 5, replace=False), 1] = 1.0
+        X[:, 2] = y
+        result = PermutationSelector(problem_type=problem_type, random_state=0).select(np.array(X, order=order), y)
+        assert result.p_values[0] == result.p_values[1] == 1.0
+        assert result.selected.tolist() == [2]
+
+    def test_layouts_agree(self):
+        rng = np.random.default_rng(4)
+        X = (rng.random((900, 40)) < 0.02).astype(float)
+        y = (rng.random(900) < 0.03).astype(float)
+        c, f = (PermutationSelector(random_state=0).select(np.array(X, order=o), y).p_values for o in "CF")
+        np.testing.assert_array_equal(c, f)
+
+
+def test_the_input_test_counts_in_every_joblib_backend():
+    """Workers write to shared arrays, which a process backend set around the fit would copy and lose."""
+    import joblib
+
+    rng = np.random.default_rng(0)
+    X = rng.uniform(1, 3, (120, 4))
+    y = X[:, 0] + 0.2 * rng.normal(size=120)
+    data = {f"x{j}": X[:, j] for j in range(4)}
+    nodes = [combine("mul", leaf("x0"), leaf(f"x{j}")) for j in (1, 2, 3)]
+    test = _InputPermutationTest(n_jobs=2, random_state=0)
+    alone = test.test_inputs(nodes, data, y)[1].p_values
+    with joblib.parallel_backend("loky"):
+        within = test.test_inputs(nodes, data, y)[1].p_values
+    np.testing.assert_array_equal(alone, within)
+    assert alone.max() > 0.05
+
+
+class TestLargeOffsets:
+    """A time in seconds since 1970 is a covariate like any other."""
+
+    def test_the_conditional_test_keeps_the_covariate(self):
+        rng = np.random.default_rng(0)
+        t = np.linspace(0, 1e-3, 400)
+        x = t * 1e3 + 0.3 * rng.normal(size=400)
+        y = t * 1e3 + 0.1 * rng.normal(size=400)
+        selector = _ConditionalPermutationSelector(random_state=0)
+        near, far = (selector.select(np.column_stack([x, t + origin]), y) for origin in (0.0, 1.7e9))
+        assert near.p_values[0] > 0.05 and far.p_values[0] > 0.05 and far.p_values[1] < 0.01
+
+    def test_untestable_terms_are_named(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=100)
+        selector = _ConditionalPermutationSelector(random_state=0)
+        result = selector.select(np.column_stack([x, 2 * x, np.ones(100), rng.normal(size=100)]), rng.normal(size=100))
+        assert result.untestable == (0, 1, 2)
+
+
+@pytest.mark.parametrize("s_method", ["equicorrelated", "ci"])
+def test_fixed_x_knockoffs_satisfy_their_identities_to_rounding(s_method):
+    rng = np.random.default_rng(0)
+    shared = rng.normal(size=(400, 1))
+    X = shared + 0.05 * rng.normal(size=(400, 6))  # correlated, where a ridge in the inverse shows most
+    X = (X - X.mean(axis=0)) / X.std(axis=0)
+    copies = KnockoffSelector(construction="fixed", s_method=s_method)._fixed_x_knockoffs(X)
+    gram, cross = X.T @ X / 400, X.T @ copies / 400
+    np.testing.assert_allclose(copies.T @ copies / 400, gram, atol=1e-12)
+    np.testing.assert_allclose((cross - gram)[~np.eye(6, dtype=bool)], 0.0, atol=1e-12)

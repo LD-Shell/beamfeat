@@ -141,14 +141,17 @@ def _maxima(features, weights, data):
         return {}
     total = {}
     valid = np.ones(len(next(iter(data.values()))), dtype=bool)
-    for term, weight in zip(features, weights, strict=True):
+    for term, (weight, scale) in zip(features, weights, strict=True):
+        ratio = weight / scale
+        # Divide the derivative and not the weight where the quotient would leave float64's normal range.
+        plain = weight == 0.0 or (math.isfinite(ratio) and abs(ratio) >= np.finfo(np.float64).tiny)
         values, grad = _gradient(term, data)
         valid &= np.isfinite(values)
         for k, slope in grad.items():
             if weight == 0.0:
                 total.setdefault(k, np.zeros_like(slope))
             else:
-                total[k] = total.get(k, 0.0) + weight * slope
+                total[k] = total.get(k, 0.0) + (ratio * slope if plain else weight * (slope / scale))
     result = {}
     for k, slope in total.items():
         active = slope[valid]
@@ -161,7 +164,7 @@ def _maxima(features, weights, data):
 
 
 def sensitivities(features, weights, data, reference, box, target_scale):
-    """Sum signed gradients before taking absolute values."""
+    """Sum signed gradients before taking absolute values; each weight is a pair, a coefficient and its scale."""
     columns = sorted(set().union(*(term.columns() for term in features)))
     if not columns:
         return ()

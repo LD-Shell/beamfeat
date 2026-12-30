@@ -60,6 +60,9 @@ for fam in ("planted_a1", "planted_a4", "proxy_a1", "proxy_a4", "three_a1", "thr
                              ms([fdp(r, "conditional_false") for r in rs]), ms([r["true_term"] for r in rs]),
                              ms([r["score"] for r in rs]), ms([r["log_loss"] for r in rs])])
 L += ["## Planted designs (a = 1 weak, a = 4 strong; k = 5 and 20 junk pooled; 30 seeds)", "",
+      "FDR marginal counts the terms built only from columns outside the law; the three terms behind its two nonzero "
+      "entries read the proxy, which is associated with the label. The labels' cut-off is a quantile of the training "
+      "and test signal together.", "",
       table(["design", "setting", "terms", "FDR marginal", "FDR conditional (riders)", "true term", "accuracy", "log-loss"], body), ""]
 body = []
 for c in CFG[1:]:

@@ -17,7 +17,8 @@ pytest -q
 ```
 
 The two scikit-learn conformance tests are marked `slow`, as is the script
-test that runs only with `BEAMFEAT_SCRIPT_BUILDER_RUN=1`;
+test that runs only with `BEAMFEAT_SCRIPT_BUILDER_RUN=1`, Node and
+`openpyxl`;
 `pytest -q -m "not slow"` skips them. Tests that need pint skip with a stated reason when it is not
 installed (`pytest -rs` lists them).
 
@@ -35,7 +36,7 @@ slack, fails the test.
 | valid p-values | 40 pure-noise datasets, 320 permutation p-values | at most 15% are ≤ 0.1 |
 | FDR, permutation screen (BH and BY) | 25 planted-signal datasets, q = 0.2 | mean FDP ≤ 0.3 |
 | FDR, knockoffs (`offset=1`, and `s_method="ci"` on correlated blocks) | 20 datasets each, q = 0.2 | mean FDP ≤ 0.3 |
-| FDR of a whole fit | 12 fits that search on one half and screen on the other, q = 0.2 | mean FDP ≤ 0.35, and the true product found in all but at most two fits |
+| terms of a whole fit | 12 fits that search on one half and screen on the other, q = 0.2 | the share of printed terms that read only unrelated columns averages ≤ 0.35, and both columns of the true product are in the equation in all but at most two fits |
 | pure noise | 25 noise targets against 30 noise columns, permutation screen, q = 0.1 | fewer than one column selected per run on average |
 | `screen_equation` under the null | 40 noise targets, q = 0.1 | at most 10 reject any term's null (about 4 expected) |
 | forward step's chance check | 200 designs where no further column matters, five of them correlated with the chosen one | rejects in 5–16% of designs at level 0.1 |
@@ -82,7 +83,8 @@ It runs:
   end to end;
 - the scripts the [Build your script](build-your-script.md) page writes, a
   set covering every pair of answers, run on synthetic data;
-- ruff on the package, the tests and the benchmarks.
+- ruff on the package, the tests and the benchmarks, except the scripts and
+  notebooks of the paper's comparison, kept as they were run.
 
 Deprecation warnings raised from beamfeat or its tests, and any
 `FutureWarning`, are turned into errors, so a deprecated call fails the suite

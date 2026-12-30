@@ -76,7 +76,7 @@ one of them, please cite its source as well:
 | `KnockoffSelector(s_method="ci")` | the conditional-independence knockoff | [Liu & Rigollet (2019)](#ref-liu2019) |
 | `parsimony_alpha` | the multiplier bootstrap for the best fit noise can reach | [Fan & Zhou (2016)](#ref-fan2016) |
 | `input_test=True` | sequential Monte Carlo p-values | [Besag & Clifford (1991)](#ref-besag1991) |
-| `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
+| any default regression fit that tests a whole equation (`exact_form`), `fit_report` on new rows, `screen_equation(test="conditional")`, or `parsimony_holdout` with `certify_test="conditional"` | the Freedman–Lane permutation test, with a statistic studentised by the HC3 standard error | [Freedman & Lane (1983)](#ref-freedman1983); [Anderson & Robinson (2001)](#ref-anderson2001); [Winkler et al. (2014)](#ref-winkler2014); [MacKinnon & White (1985)](#ref-mackinnon1985); [DiCiccio & Romano (2017)](#ref-diciccio2017) |
 | `screen_equation` | permutation p-values with the add-one estimator and the Benjamini–Yekutieli correction, or Benjamini–Hochberg; with `input_test=True`, sequential Monte Carlo p-values | [Phipson & Smyth (2010)](#ref-phipson2010); [Benjamini & Yekutieli (2001)](#ref-benjamini2001) or [Benjamini & Hochberg (1995)](#ref-benjamini1995); [Besag & Clifford (1991)](#ref-besag1991) |
 
 [Statistical guarantees](guarantees.md) explains what each procedure
@@ -192,6 +192,13 @@ guarantees in beamfeat, and under which assumptions.
       volume  = {80}, number = {3}, pages = {551--577}, year = {2018},
       doi     = {10.1111/rssb.12265}
     }
+    @article{diciccio2017robust,
+      title   = {Robust permutation tests for correlation and regression coefficients},
+      author  = {DiCiccio, Cyrus J. and Romano, Joseph P.},
+      journal = {Journal of the American Statistical Association},
+      volume  = {112}, number = {519}, pages = {1211--1220}, year = {2017},
+      doi     = {10.1080/01621459.2016.1202117}
+    }
     @article{fan2016guarding,
       title   = {Guarding against spurious discoveries in high dimensions},
       author  = {Fan, Jianqing and Zhou, Wen-Xin},
@@ -213,6 +220,13 @@ guarantees in beamfeat, and under which assumptions.
       publisher = {Curran Associates, Inc.},
       volume    = {32}, year = {2019},
       url       = {https://proceedings.neurips.cc/paper_files/paper/2019/hash/09ab23b6b607496f095feed7aaa1259b-Abstract.html}
+    }
+    @article{mackinnon1985heteroskedasticity,
+      title   = {Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties},
+      author  = {MacKinnon, James G. and White, Halbert},
+      journal = {Journal of Econometrics},
+      volume  = {29}, number = {3}, pages = {305--325}, year = {1985},
+      doi     = {10.1016/0304-4076(85)90158-7}
     }
     @article{phipson2010permutation,
       title   = {Permutation p-values should never be zero: calculating exact p-values when permutations are randomly drawn},

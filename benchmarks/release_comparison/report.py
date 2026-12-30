@@ -349,13 +349,15 @@ def knockoff():
     if not rows:
         return "", rows
     out = ["## 7. Knockoff selector alone (fixed-X, nominal FDR 0.1, 50 trials; `knockoff_s_method.py` designs)", "",
-           "| design | offset | 0.4.2 FDR / power | 0.5.0 FDR / power | 0.6.0 FDR / power | 0.6.1 equicorrelated | 0.6.1 `s_method=\"ci\"` |",
-           "| :-- | --: | --: | --: | --: | --: | --: |"]
+           "| design | offset | 0.4.2 FDR / power | 0.5.0 FDR / power | 0.6.0 FDR / power | 0.6.1 equicorrelated | 0.6.1 `s_method=\"ci\"` "
+           "| 0.11.0 equicorrelated | 0.11.0 `s_method=\"ci\"` |",
+           "| :-- | --: | --: | --: | --: | --: | --: | --: | --: |"]
     for offset in (1, 0):
         for design in ("block rho=0.5", "block rho=0.7", "block rho=0.9", "factor", "constructed"):
             vals = []
             for v, m in (("0.4.2", "equicorrelated"), ("0.5.0", "equicorrelated"), ("0.6.0", "equicorrelated"),
-                         ("0.6.1", "equicorrelated"), ("0.6.1", "ci")):
+                         ("0.6.1", "equicorrelated"), ("0.6.1", "ci"),
+                         ("0.11.0", "equicorrelated"), ("0.11.0", "ci")):
                 s = [r for r in rows if r["version"] == v and r["s_method"] == m and r["design"] == design and r["offset"] == offset]
                 vals.append(f"{np.mean([r['fdp'] for r in s]):.3f} / {np.mean([r['power'] for r in s]):.3f}" if s else "—")
             out.append(f"| {design} | {offset} | " + " | ".join(vals) + " |")

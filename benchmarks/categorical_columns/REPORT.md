@@ -2,6 +2,8 @@
 
 Default: category codes enter as numbers. `categorical_columns` names the columns PMLB's metadata types as categorical (at most 100 values on the training rows). As built, each also enters as one indicator `[x = c]` per value, beside the column (`categorical_keep`); a first version put the indicators in place of the column (`categorical`, commit 113f979, not shipped). Same splits, same seeds; beamfeat otherwise at its defaults. Better / worse: the median held-out score over the splits moves by more than 0.005.
 
+The two apnea tables repeat 25 pairs of codes over 19 subjects, and the random splits put rows of every subject on both sides: their scores are for new rows of known subjects.
+
 ## Summary
 
 | task | setting | datasets | better / same / worse | median Δ | worst Δ | best Δ | time, median ratio |

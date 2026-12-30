@@ -13,6 +13,7 @@ from beamfeat.scoring import (
     SpearmanScorer,
     _absolute_correlations,
     _average_ranks,
+    _fitted,
     _standardise,
     _standardise_block,
     column_stats,
@@ -660,3 +661,48 @@ class TestScoringInPieces:
             prepared = scorer.prepare(target, candidates[:, [0]])
             assert prepared is None
             np.testing.assert_array_equal(scorer.score_prepared(candidates, prepared), np.zeros(3))
+
+
+class TestExplainedTarget:
+    """A target the incumbent columns reproduce leaves nothing to score, whatever the columns' units."""
+
+    @pytest.mark.parametrize("scale, shift", [(1.0, 0.0), (1e-9, 0.0), (1.0, 1.7e9)])
+    def test_as_many_columns_as_rows(self, scale, shift):
+        rng = np.random.default_rng(0)
+        incumbent = rng.normal(size=(12, 14)) * np.where(np.arange(14) % 2, scale, 1.0) + shift
+        scorer = make_scorer("correlation")
+        assert not scorer.score_batch(rng.normal(size=(12, 5)), rng.normal(size=12), incumbent).any()
+
+    def test_a_large_offset_does_not_hide_a_column(self):
+        rng = np.random.default_rng(1)
+        x, z = rng.uniform(0, 1, (2, 300))
+        y = 3 * x + z
+        scorer = make_scorer("correlation")
+        near, far = (scorer.score_batch(np.column_stack([z, x]), y, (x + origin)[:, None]) for origin in (0.0, 1.7e9))
+        np.testing.assert_allclose(near, far, atol=1e-5)
+        assert far[0] > 0.999 and far[1] < 1e-5
+
+    @pytest.mark.parametrize("power", [0, 24, 40])
+    @pytest.mark.parametrize("third", ["none", "twin", "constant", "sum", "near sum"])
+    def test_units_do_not_hide_a_column(self, power, third):
+        rng = np.random.default_rng(0)
+        a, b, c = rng.normal(size=(3, 200))
+        extra = {"twin": a, "constant": np.ones(200), "sum": a + b, "near sum": a + b + 1e-3 * c}
+        incumbent = np.column_stack([a * 2.0**power, b * 2.0**-power] + ([extra[third]] if third in extra else []))
+        assert not make_scorer("correlation").score_batch(rng.normal(size=(200, 3)), 3 * b, incumbent).any()
+
+    def test_only_a_fit_that_lost_a_direction_is_solved_again(self):
+        rng = np.random.default_rng(0)
+        x, y = rng.normal(size=(100, 3)), rng.normal(size=100)
+
+        def plain(columns):
+            design = np.column_stack([np.ones(100), columns])
+            return design @ np.linalg.lstsq(design, y, rcond=None)[0]
+
+        for columns, rank in ((x, 4), (x[:, [0, 1, 0]], 3)):  # the copy adds no direction in any units
+            fitted, found = _fitted(columns, y)
+            np.testing.assert_array_equal(fitted, plain(columns))
+            assert found == rank
+        fitted, found = _fitted(x * [1e12, 1e-12, 1.0], y)
+        np.testing.assert_allclose(fitted, plain(x), atol=1e-10)
+        assert found == 4

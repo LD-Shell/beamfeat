@@ -149,21 +149,21 @@ def equations():
         (
             "gaussian", lambda X: np.exp(-(X[:, 0] ** 2) / 2.0), 1,
             None,
-            "no exact form available: needs exp, and the exponent's 1/2 scale is not representable; "
-            "smooth surrogates can still clear the numeric criterion on a bounded domain",
+            "exact form not scored: the paper's release fitted no constant inside an expression, so 1/2 was "
+            "out of reach; since 0.6.0 the search writes exp(-0.5*(x0)^2)",
         ),
         (
             "relativistic_velocity",
             lambda X: (X[:, 0] + X[:, 1]) / (1.0 + X[:, 0] * X[:, 1]), 2,
             None,
-            "no exact form available: a literal constant inside the expression; smooth "
-            "surrogates can clear the numeric criterion on a bounded domain",
+            "exact form not scored: the paper's release could not write the 1 inside the expression; since "
+            "0.6.0 the search writes (x0 + x1)/((x0*x1) + 1)",
         ),
         (
             "distance_2d",
             lambda X: np.sqrt((X[:, 0] - X[:, 1]) ** 2 + (X[:, 2] - X[:, 3]) ** 2), 4,
             None,
-            "no exact form at depth 3: the law needs depth-4 nesting",
+            "exact form not scored: deeper than the search's depth 3; since 0.11.0 a whole equation writes it",
         ),
     ]
 

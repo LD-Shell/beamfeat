@@ -53,8 +53,8 @@ These options work with the default search or with size costs.
 | :-- | :-- | :-- | :-- |
 | the best prediction | `BeamFeatRegressor()` | the formulas that predict best; on a noisy target, some extra terms | none |
 | a short equation | `BeamFeatRegressor(parsimony_alpha=0.05)` | usually one to three terms | some accuracy where the target is not one compact formula |
-| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject | 2.5 to 7 times the fit time, and some accuracy on real data |
-| every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 1.7 times the fit time, 5 to 9 times on tables of thousands of rows, and a little accuracy on some real data |
+| every column tested | `BeamFeatRegressor(input_test=True)` | no formula with a column whose null the test fails to reject, unless that would leave none | 2.5 to 7 times the fit time, and some accuracy on real data |
+| every column tested in the whole equation | `BeamFeatRegressor(input_test="equation")` | as above, each column tested given the whole equation; regression only | about 1.9 times the fit time, 6 to 8 times on tables of thousands of rows, and a little accuracy on some real data |
 
 The stopping rules and column tests also work on `BeamFeatClassifier`
 and `BeamFeatTransformer`, except for `input_test="equation"`.
@@ -143,10 +143,13 @@ true discovery when `y = x0 * x1`, however unrelated `x6` is.
 `input_test=True` tests each column inside each formula and drops a formula
 when the test fails to reject the null for one of its columns.
 
-- **Use it** when every column in the equation must be shown to matter.
+- **Use it** when every column in the equation should have evidence of its own.
+  Formulas of one column are left to the screen, which tests them already.
 - **Cost:** 2.5 to 7 times the fit time, more on more rows (`n_jobs` threads
-  share the tests); held-out score fell on 7 of 12 real datasets, by 0.04 at
-  most.
+  share the tests); held-out score fell on 7 of 12 real datasets, by up to
+  0.044. The [exact formulas](#exact-formulas-exact_form) are off with it.
+- When no formula would be left, the filter is not applied and the fit warns:
+  [When it is not applied](guarantees.md#columns-inside-a-term-input_test).
 - A junk column correlated with a real one is not null in its sense, and it
   does not remove riders built only from the target's own columns.
   [Every column tested](guide/printed-equation.md#every-column-tested-input_test)
@@ -161,10 +164,10 @@ column that helps only together with the other terms is kept. It needs
 
 - **Use it** as `input_test=True` above, on regression data with more than
   a few hundred rows.
-- **Cost:** about 1.7 times the fit time; on small data it can lower the score.
-  On 138 PMLB regression datasets it lowered held-out R² by more than 0.02
-  on 20, mostly ones with under 200 training rows. On two tables of about
-  14,000 training rows a fit took 5 and 9 times as long.
+- **Cost:** about 1.9 times the fit time, 6.3 times on a table of 3,500
+  training rows and 8.3 times on one of 14,448; on small data it can lower the
+  score. On 138 PMLB regression datasets it lowered held-out R² by more than
+  0.02 on 20, mostly ones with under 200 training rows.
 - [`benchmarks/equation_input_test/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_input_test)
   and [`benchmarks/equation_default/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/equation_default)
   have the tables.
@@ -206,39 +209,46 @@ y = - 2*(x0 * x1) - (x0)^2 + 3*x0   [3 of 53 certified terms]
 
 - **Where it applies.** The lists cover squares and products of up to seven
   inputs, fractions of up to four, and cubes, sines and cosines of up to
-  three, not counting inputs in a power that multiplies the whole law. With
-  five to twelve inputs and at least 200 search rows, the two to four most
-  associated with the target are also tried on their own, with the longer
-  lists. Beyond that, or with fewer than 50 selection rows, the search's
-  formulas are kept and only their constants are rounded.
+  three, or four when `angle_columns` names the angles, not counting inputs in
+  a power that multiplies the whole law. Only relevant inputs count. Among more
+  than 12 columns, the 12 that follow the target most closely one at a time are
+  taken first; a quick smooth fit then picks those the target depends on
+  given the others, and of more than three or
+  four the most useful are also tried on their own. An input that matters only
+  together with others can be missed at the first step. With fewer than 50
+  selection rows the search's formulas are kept and only their constants are
+  rounded.
 - **Gain:** on 246 published laws that played no part in choosing the lists,
-  1,000 rows each, exact formulas rose from 8.8% to 18.3% without noise and
+  1,000 rows each, exact formulas rose from 8.8% to 18.1% without noise and
   from 0.3% to 6.4% at 10% noise. On the 130 ground-truth problems of SRBench
   2021, with which the lists were chosen, they rose from 43.3% to 60.5% and
-  from 20.3% to 50.4%. On 43 PMLB tables with at most seven inputs, 16 of
-  them Friedman simulations, mean held-out R² over 20 splits rose by more than
-  0.005 on 8, 3 of them simulations, and fell by as much on none.
+  from 20.3% to 49.9%, over ten seeds with a search of `max_depth=3` and fitted
+  sines and cosines. On 43 PMLB tables with at most seven inputs, mean held-out
+  R² over 20 splits rose by more than 0.005 on 14 and fell by as much on none;
+  on 78 tables with more inputs it rose on 42 and fell on none. At least 50 of
+  those 56 are simulated data, 47 of them one series of Friedman simulations.
 - **Cost:** a median of 1.4 times the fit time on the 246 laws, most of few
-  inputs: about 0.1 seconds on several hundred rows. On PMLB tables
-  of five to twelve inputs it was 1.35 times above 5,000 rows, at most 1.6,
-  and next to none below; with more than twelve inputs there is none. The
+  inputs: about 0.1 seconds on several hundred rows. On 78 PMLB tables of
+  eight inputs or more it was a median of 1.2 times, about 0.2 seconds on
+  up to 1,000 rows, and at most 2.3 times above 5,000 rows. The
   test of a whole equation's terms is approximate where the screen's is exact:
   [Whole equations](guarantees.md#whole-equations-exact_form).
-- **Turn it off** with `exact_form=False` to print the least-squares constants
-  as fitted, to use the search's formulas only, or to keep the finite-sample
-  guarantee for the whole screened set.
+- **Turn it off** with `exact_form=False` to print the fitted ridge
+  coefficients without rounding, to use the search's formulas only, or to keep
+  the finite-sample guarantee for the whole screened set.
 - **With columns that may be irrelevant,** add `input_test="equation"`,
   which then tests the columns of both equations. On the SRBench laws with
   three junk columns added and 10% noise, 0.8% of the equations read a junk
-  column, against 33.8% with neither option, and 41.3% were exact, against
-  10.8%. On small tables the input test costs accuracy: on the 43 above,
-  held-out R² fell by more than 0.005 on 13, once by 0.89, and rose on 12.
+  column, against 33.8% with neither option, and 46.2% were exact, against
+  10.8%. On small tables the input test can cost accuracy: on the 43 above,
+  held-out R² fell by more than 0.005 on 8, once by 0.19, and rose on 20.
 - **To look for a short law in very noisy data,** use
   `BeamFeatRegressor(input_test="equation", parsimony_alpha=0.05)`. On the
-  same laws at 100% noise, 5.4% of the equations read a junk column, against
-  95.4% with neither option and `exact_form=False`, and 3.6% were exact,
+  same laws at 100% noise, 4.1% of the equations read a junk column, against
+  95.4% with neither option and `exact_form=False`, and 3.8% were exact,
   against none. It is a setting for finding a law, not for prediction: on the
-  43 tables held-out R² fell by more than 0.005 on 19 and rose on 12.
+  43 tables held-out R² fell by more than 0.005 on 12, once by 0.79, and rose
+  on 20.
 - `whole_equation_used_` says whether the whole equation was the one kept:
   every one of its terms must have its null rejected, and it must be the
   better equation by BIC.
@@ -301,8 +311,9 @@ radians, and the search tries `sin` and `cos` of it and of no other column,
 so a law such as `x0*x1*sin(x2)` can be built. On 12 AI Feynman laws with an
 angle the search printed the exact law in 27 of 60 fits with it, and in none
 without. [Whole equations](#exact-formulas-exact_form) try sines and cosines
-of up to three inputs unasked, and find those laws too (29 of 60 with or
-without it), so name an angle when the law has more inputs than that. A named
+of up to three inputs unasked, and find those laws too (29 of 60, and 30 with
+the angles named), so name an angle when the law has more inputs than that.
+They then take sines and cosines of the named columns only. A named
 column with values beyond 2π draws a warning that it is likely in
 degrees. [Angles](guide/search.md#angles) has the details.
 
@@ -320,13 +331,15 @@ gives an example and the grid limits.
 
 `BeamFeatRegressor(categorical_columns=["subject", "rater"])` names columns
 whose values are category codes. Each also enters the search as one
-indicator `[x = c]` per value, so a law that jumps between groups can be
+indicator `[x = c]` per value, for 3 to 100 values on the rows the search
+sees, so a law that jumps between groups can be
 built.
 
 - **Use it** for columns whose numbers are labels: a subject, a site, a
   rater. Leave ratings and counts as numbers.
 - **Gain:** on two sleep-apnea tables of PMLB, held-out R² rose from 0.0 to
-  0.86 and 0.88; over 20 PMLB regression datasets it rose on 7 and fell on 4.
+  0.86 and 0.88, on new rows of the same subjects; over 20 PMLB regression
+  datasets it rose by more than 0.005 on 7 and fell by as much on 4.
 - **Cost:** about 1.8 times the fit time in regression, 1.25 in
   classification.
 - [`benchmarks/categorical_columns/`](https://github.com/LD-Shell/beamfeat/tree/main/benchmarks/categorical_columns)

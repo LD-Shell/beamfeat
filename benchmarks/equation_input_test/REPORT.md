@@ -4,7 +4,7 @@ The studies of `benchmarks/release_comparison/` (its data, rows, splits, seeds a
 
 ## 1. Planted-law designs (20 cells x 50 seeds)
 
-FDR marginal = terms built only from columns outside a*b/c (the guarantee's sense); conditional = terms using any column outside it (riders). Power = a term equivalent to a*b/c printed. R² on 2,000 held-out rows.
+FDR marginal = terms built only from columns outside a*b/c (the guarantee's sense); conditional = terms using any column outside it (riders), the proxy included, which is associated with y. Power = a term whose correlation with a*b/c is at least 0.999 printed. R² on 2,000 held-out rows.
 
 | design | setting | terms | FDR marginal | FDR conditional | power | held-out R² |
 | :-- | --: | --: | --: | --: | --: | --: |

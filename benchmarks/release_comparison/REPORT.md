@@ -10,6 +10,8 @@ studies (`benchmarks/categorical_columns/`, `benchmarks/equation_default/`),
 as do 0.10.0's diagnostics, prediction policies and equation factoring
 (`benchmarks/domain_stability/`, `benchmarks/operating_bounds/`,
 `benchmarks/symbolic_simplification/`). About 50,000 fits, none of which raised.
+Each signal-to-noise ratio of the calibration designs has 200 draws, each
+fitted without and with a proxy column, so its 400 fits are 200 pairs.
 `TABLES.md` has every table and `PROVENANCE.md` how the run was made and how
 to repeat it.
 
@@ -41,9 +43,10 @@ paper's numbers).
   that are off by default. 0.10.0 gives 0.9.0's fits on all 1,430 items: its
   new options are off by default and its default prediction policy warns as
   0.9.0 did. 0.11.0 turns `exact_form` on for regression: with
-  `exact_form=False` it gives 0.10.0's fits on all 1,430. At its default 1,013
-  items are 0.10.0's fits; on 366 only the constants differ, rounded to the
-  simplest values the data do not rule out, and on 51 the formulas do.
+  `exact_form=False` it gives 0.10.0's fits on all 1,430. At its default 1,002
+  items keep 0.10.0's formulas and score; on 356 only the constants differ,
+  rounded to the simplest values the data do not rule out, and on 72 the
+  formulas do.
 - **Accuracy.** Between releases at their defaults, held-out accuracy moves
   little. `fitted_ops` solves three more of the 60 Feynman-panel fits,
   slightly lowers the conditional false rate (riders), and gains on
@@ -59,8 +62,9 @@ paper's numbers).
   threshold_step split (0.887 → 0.851) and one communities split (+0.003);
   what it is for, small first-principles samples such as PMLB's Kepler
   data, is measured in `benchmarks/denominator_gaps/`. 0.11.0's default solves
-  all 60 Feynman-panel fits, against 50, raised friedman1 (0.796 → 0.817) and
-  moved no other dataset by more than 0.005 (penguins −0.004 the most).
+  all 60 Feynman-panel fits, against 50, raised friedman1 (0.796 → 0.867) and
+  threshold_step (0.838 → 0.901), both simulated, and moved no other dataset
+  by more than 0.005 (tips −0.003 the most).
 - **Speed and memory.** 0.5.0 fits 3.2 times faster than 0.4.2, with a fifth
   of its memory. 0.6.0 and 0.6.1 take 1.5 times 0.5.0's time and about 10%
   more memory, the cost of `fitted_ops`; 0.7.0 takes 1.25 times 0.6.1's time
@@ -71,10 +75,10 @@ paper's numbers).
   takes 1.02 times 0.8.3's time (1.07 on riboflavin, the most) with the
   same memory, and 0.10.0 takes 1.03 times 0.9.0's time (1.09 on diabetes,
   1.07 on tecator) with the same memory. On the eight items
-  timed here 0.11.0 takes 0.97 times 0.10.0's time and 0.86 times its memory,
-  but seven of them have eight inputs or more. Over 70 datasets it takes 1.11
-  times 0.10.0's time: 1.34 times with one to four inputs at the default
-  search, and 0.87 times with 81 or more (`benchmarks/speed_by_dataset/`).
+  timed here 0.11.0 takes 1.01 times 0.10.0's time and 0.86 times its memory.
+  Over 70 datasets it takes 1.09 times 0.10.0's time: 1.16 times with one to
+  four inputs at the default search, and 0.90 times with 81 or more
+  (`benchmarks/speed_by_dataset/`).
 - **Fixed along the way.** 0.4.2 replaced a formula that fails on any
   prediction row with zeros on every row (fixed in 0.5.0); on one California
   split that cost it 0.045 of R². 0.6.0's `input_test` ran out of memory on
@@ -82,12 +86,14 @@ paper's numbers).
   same fits.
 - **Guarantee.** No design fit at the defaults printed a term outside the
   generating columns' set (marginal FDR 0 everywhere), and under the global
-  null every release printed a term in 2 of 200 fits, against q = 0.1.
+  null every release printed a term in 2 of 200 fits, 0.11.0 in 1, against
+  q = 0.1.
 - **0.8.0's options.** `sign_shift` builds a switch at a fitted threshold:
   on `threshold_step` it raised held-out score from 0.841 to 0.999, and it
   changed the other datasets little. `residual_slots` keeps a weak term
-  beside a dominant one; on its own it adds riders (a term from unrelated
-  columns in 19 of 800 design fits), and beside `parsimony_alpha` it scores
+  beside a dominant one; on its own it adds terms from outside the law (in
+  19 of 800 design fits, 8 of them from noise alone and 11 from the proxy,
+  which is associated with the target), and beside `parsimony_alpha` it scores
   as that option does. Neither did better than the default across the
   board, so both are off by default; their use is measured in
   `benchmarks/weak_terms_and_switches/`.
@@ -120,15 +126,19 @@ paper's numbers).
   real datasets (lowering 1, riboflavin −0.023), at 1.10 times the default's
   fit time. Both are off by default.
 - **0.11.0's default.** `exact_form` solved all 60 Feynman-panel fits against
-  50 without it, with the same 40 the panel counts as exact, raised friedman1
-  by 0.021, moved no other dataset by more than 0.005, and took equations with
-  a junk column from 27 to 22 of 40, at 1.08 times the time (1.51 on
+  50 without it. The panel checks the form of 45 of them and counts 40 as
+  exact, as before: the other five print the weighted mean as two fractions
+  whose sum is the law. It raised friedman1
+  by 0.071 and threshold_step by 0.063, with fewer terms, moved no other
+  dataset by more than 0.005, and took equations with a junk column from 27 to
+  22 of 40, at 1.11 times the time (1.60 on
   california_housing, the most). Most data here have
   more columns than its term lists cover; `benchmarks/exact_form/` measures it
   on laws of a few inputs. With `input_test="equation"` as well, equations with
-  a junk column fell to 1 of 40 and riders at signal to noise 1 by 0.611;
-  held-out score fell by more than 0.005 on 3 of 11 real regression datasets,
-  and a fit took 1.72 times as long, up to 9 times on california_housing.
+  a junk column fell to 1 of 40 and riders at signal to noise 1 by 0.612;
+  held-out score fell by more than 0.005 on 3 of 11 real regression datasets
+  (diabetes, mpg and tips),
+  and a fit took 1.91 times as long, up to 8 times on california_housing.
 
 ## The releases at their defaults
 
@@ -139,15 +149,15 @@ paper's numbers).
 | &nbsp;&nbsp;power (generating term printed) | 0.895 | 0.895 | 0.892 | 0.892 | 0.890 | 0.890 | 0.890 | 0.887 | 0.887 | 0.887 | 0.887 |
 | &nbsp;&nbsp;held-out R² | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 | 0.481 |
 | Calibration designs, snr 3: terms printed | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 3.9 | 4.0 | 4.0 | 4.0 | 4.0 |
-| &nbsp;&nbsp;conditional FDR | 0.437 | 0.437 | 0.424 | 0.424 | 0.428 | 0.428 | 0.428 | 0.425 | 0.425 | 0.425 | 0.425 |
+| &nbsp;&nbsp;conditional FDR | 0.437 | 0.437 | 0.424 | 0.424 | 0.428 | 0.428 | 0.428 | 0.425 | 0.425 | 0.425 | 0.423 |
 | Global null: fits printing any term | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 2/200 | 1/200 |
 | Search stress laws: exact | 0.883 | 0.883 | 0.883 | 0.883 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
-| Feynman panel: solved / exact form (of 60) | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 60 / 40 |
-| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 | 0.9624 | 0.9637 |
-| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 | 0.7268 | 0.7257 |
+| Feynman panel: solved, of 60 / exact form, of the 45 it checks | 47 / 40 | 47 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 50 / 40 | 60 / 40 |
+| Suite, 18 synthetic datasets: mean score | 0.9625 | 0.9625 | 0.9627 | 0.9627 | 0.9626 | 0.9626 | 0.9626 | 0.9628 | 0.9624 | 0.9624 | 0.9700 |
+| Suite, 7 real datasets: mean score | 0.7246 | 0.7259 | 0.7263 | 0.7263 | 0.7270 | 0.7270 | 0.7270 | 0.7268 | 0.7268 | 0.7268 | 0.7263 |
 | High-dimensional, 5 datasets: mean R² | 0.609 | 0.585 | 0.600 | 0.600 | 0.645 | 0.645 | 0.645 | 0.644 | 0.644 | 0.644 | 0.644 |
 | Junk-column equations (of 40) | 21 | 21 | 23 | 23 | 27 | 27 | 27 | 27 | 27 | 27 | 22 |
-| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 | 2.02 | 1.97 |
+| Fit time (× 0.5.0, geometric mean of 8 items) | 3.18 | 1.00 | 1.53 | 1.54 | 1.93 | 1.97 | 1.95 | 1.92 | 1.96 | 2.02 | 2.04 |
 | Peak fit memory (× 0.5.0) | 5.27 | 1.00 | 1.08 | 1.10 | 1.07 | 1.08 | 1.07 | 1.07 | 1.07 | 1.07 | 0.92 |
 
 The high-dimensional means differ mostly through riboflavin, whose five
@@ -166,7 +176,7 @@ Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 | breast_cancer | 0.979 | 0.979 | 0.974 | 0.974 | 0.971 | 0.971 | 0.971 | 0.975 | 0.975 | 0.975 | 0.975 |
 | mpg | 0.864 | 0.864 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 | 0.868 |
 | diamonds | 0.850 | 0.850 | 0.853 | 0.853 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 | 0.852 |
-| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.799 |
+| penguins | 0.797 | 0.797 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 | 0.803 |
 | tips | 0.462 | 0.462 | 0.461 | 0.461 | 0.472 | 0.472 | 0.472 | 0.470 | 0.470 | 0.470 | 0.467 |
 | california_housing | 0.691 | 0.699 | 0.695 | 0.695 | 0.690 | 0.690 | 0.690 | 0.686 | 0.686 | 0.686 | 0.686 |
 | communities | 0.644 | 0.646 | 0.648 | 0.648 | 0.648 | 0.648 | 0.648 | 0.646 | 0.647 | 0.647 | 0.647 |
@@ -174,8 +184,8 @@ Held-out score by dataset (R², accuracy for breast_cancer; mean of 5 splits):
 | tecator | 0.991 | 0.991 | 0.991 | 0.991 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 | 0.992 |
 | eyedata (84 training rows) | 0.145 | 0.145 | 0.110 | 0.110 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 | 0.321 |
 | riboflavin (49 training rows) | 0.526 | 0.405 | 0.506 | 0.506 | 0.516 | 0.516 | 0.516 | 0.513 | 0.513 | 0.513 | 0.513 |
-| friedman1 | 0.786 | 0.786 | 0.798 | 0.798 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 | 0.817 |
-| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.838 | 0.838 | 0.838 |
+| friedman1 | 0.786 | 0.786 | 0.798 | 0.798 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 | 0.796 | 0.867 |
+| threshold_step | 0.849 | 0.849 | 0.841 | 0.841 | 0.841 | 0.841 | 0.841 | 0.845 | 0.838 | 0.838 | 0.901 |
 | distractors_noise50 | 0.811 | 0.811 | 0.811 | 0.811 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 | 0.808 |
 
 The other 15 synthetic suite datasets score the same in every release.
@@ -245,8 +255,8 @@ means over the 8 items, where the option was timed.
 | HC3 statistic, re-testing with `parsimony_alpha` (0.9.0, against 0.8.3's) | 3 / 6 / 2 | california_housing -0.017 | 6.8 → 9.1 | +0.001 | 1.03 | 1.00 |
 | `node_penalty=0.0001, beam_penalty=0.002` (0.10.0) | 0 / 6 / 5 | eyedata -3.002 | 12.6 → 9.3 | -0.071 | 0.99 | 0.99 |
 | `sin_scaled`, `cos_scaled` in `fitted_ops` (0.10.0) | 3 / 8 / 1 | riboflavin -0.023 | 13.6 → 14.2 | -0.018 | 1.10 | 1.02 |
-| `exact_form` (0.11.0's default, against `exact_form=False`) | 0 / 11 / 0 | penguins -0.004 | 12.6 → 12.5 | 0.000 | 1.08 | 1.00 |
-| `input_test="equation"` (0.11.0) | 0 / 8 / 3 | tips -0.024 | 12.5 → 11.2 | -0.611 | 1.72 | 1.00 |
+| `exact_form` (0.11.0's default, against `exact_form=False`) | 0 / 11 / 0 | tips -0.003 | 12.6 → 12.6 | 0.000 | 1.11 | 1.01 |
+| `input_test="equation"` (0.11.0) | 0 / 8 / 3 | tips -0.018 | 12.6 → 11.3 | -0.612 | 1.91 | 0.99 |
 
 The two 0.7.0 rows take its changes one at a time: the magnitude slots are
 0.7.0 against 0.7.0 with `magnitude_slots=0`, and the guard is 0.7.0 with
@@ -330,8 +340,8 @@ What they are for, as these results show it:
   search's final ranking the first terms of a forward path through its
   candidates, so that a term much weaker than the leading one is not cut.
   Here, where no such term hides, it changed little on average but printed a
-  term built only from unrelated columns in 19 of 800 design fits (none by
-  default; marginal FDR 0.002) and in 4 of 200 global-null fits (2 by
+  term built only from columns outside the law in 19 of 800 design fits (none
+  by default; marginal FDR 0.002), in 11 of them the proxy's, and in 4 of 200 global-null fits (2 by
   default), and one eyedata split fell from 0.016 to -4.3, through a
   quotient both fits share whose denominator nears zero on a test row. With
   `parsimony_alpha` beside it, it printed such a term in 1 of 800 design
@@ -377,13 +387,14 @@ What they are for, as these results show it:
   times the default. `benchmarks/fitted_frequency/` measures them on periodic
   targets and tests their bounds.
 - **`KnockoffSelector(s_method="ci")`** helps when some columns are near-copies
-  of others: power with knockoff+ rose from 0 to 0.22 on the constructed
+  of others: power with knockoff+ rose from 0 to 0.21 on the constructed
   design of `benchmarks/knockoff_s_method.py`, and was within a few points of
   the default on Gaussian block and factor designs (`TABLES.md`, section 7).
 
 The knockoff statistic changed in 0.6.0 to one the fixed-X guarantee covers.
 On correlated designs that costs power against 0.4.2 and 0.5.0 (block
 correlation 0.9: 0.84 → 0.43 with knockoff+; factor design 1.00 → 0.28).
-The permutation selector, the default, is unaffected; none of 0.7.0, 0.8.0,
-0.8.2, 0.8.3, 0.9.0, 0.10.0 and 0.11.0 changes the knockoff selector, which was not
-run again.
+The permutation selector, the default, is unaffected. None of 0.7.0, 0.8.0,
+0.8.2, 0.8.3, 0.9.0 and 0.10.0 changed the knockoff selector. 0.11.0 dropped a
+ridge that had broken the identities behind the fixed-X guarantee. That moved
+only the constructed design with `s_method="ci"`, by about one point of power.

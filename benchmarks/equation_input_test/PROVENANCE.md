@@ -56,4 +56,8 @@ python classification_report.py
 python check_identity.py
 ```
 
-`--part i/k` splits a study across processes.
+`--part i/k` splits a study across processes. The two run scripts skip the fits
+whose records are already in `results/`; move that folder away first to run them
+again. A rerun with the current release gives slightly different records: 0.11.0
+gives the same terms as `prototype.py` on 19 of the 21 items of
+`check_identity.py`.

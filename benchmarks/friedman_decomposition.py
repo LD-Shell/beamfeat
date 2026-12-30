@@ -1,10 +1,13 @@
 """Friedman #1 gap decomposition: representation oracle vs screening ceiling.
 
 Splits the shortfall on Friedman #1 into two parts. A least-squares oracle on
-the depth-2 basis {ab, (ab)^2, c, c^2, d, e} bounds what any model using that
-representation could reach. The screening-admissible ceiling refits on only
-the terms whose marginal null the screen rejects, bounding what a marginal
-screen could reach. The pipeline is then run on the same draw.
+the depth-2 basis {ab, (ab)^2, c, c^2, d, e} shows what that representation
+can reach. The screening-admissible ceiling refits on only the terms whose
+marginal null the screen rejects, which is what a marginal screen leaves of
+it. Search and screen (``exact_form=False``) are then run on the same draw.
+Both references are fits on one fixed basis, not bounds on every model: the
+default fit, shown beside them, also tests whole equations, whose terms are
+tested given one another, and can pass the second.
 
 Reported over several independent draws with a standard deviation, because the
 oracle and ceiling are least-squares fits on a fixed basis and barely move,
@@ -12,7 +15,8 @@ while the pipeline's score shifts by an order of magnitude more as the search
 makes discrete choices. Which nulls the screen rejects is itself
 draw-dependent, so the ceiling is computed on the terms actually selected
 rather than an assumed set. The script checks the ordering that the argument
-rests on, achieved below ceiling below oracle, and fails if it does not hold.
+rests on, search and screen below ceiling below oracle, and fails if it does
+not hold.
 """
 from __future__ import annotations
 
@@ -65,14 +69,15 @@ def _decompose(train_seed: int, test_seed: int, parsimony: str | None = "forward
         .select(F[holdout], y[holdout])
         .selected.tolist()
     )
-    model = BeamFeatRegressor(
-        max_depth=2, beam_width=40, random_state=0, parsimony=parsimony
-    ).fit(X, y)
+    settings = {"max_depth": 2, "beam_width": 40, "random_state": 0, "parsimony": parsimony}
+    model = BeamFeatRegressor(**settings, exact_form=False).fit(X, y)
     achieved = model.score(X_test, y_test)
+    default = BeamFeatRegressor(**settings).fit(X, y).score(X_test, y_test)
     return {
         "oracle": fit_r2(range(6)),
         "ceiling": fit_r2(admitted),
         "achieved": float(achieved),
+        "default": float(default),
         "admitted": [NAMES[i] for i in admitted],
         "n_terms": model.n_features_out_,
         "fdr_controlled": model.fdr_controlled_,
@@ -83,21 +88,21 @@ def main(n_draws: int = N_DRAWS, parsimony: str | None = "forward") -> dict:
     draws = [_decompose(2 * k, 2 * k + 1, parsimony) for k in range(n_draws)]
 
     print(f"Friedman #1 decomposition over {n_draws} independent draws")
-    print(f"  {'draw':>5} {'oracle':>8} {'ceiling':>8} {'achieved':>9}  admitted by the marginal null")
+    print(f"  {'draw':>5} {'oracle':>8} {'ceiling':>8} {'achieved':>9} {'default':>8}  admitted by the marginal null")
     for k, d in enumerate(draws):
-        print(f"  {k:>5} {d['oracle']:>8.3f} {d['ceiling']:>8.3f} {d['achieved']:>9.3f}"
+        print(f"  {k:>5} {d['oracle']:>8.3f} {d['ceiling']:>8.3f} {d['achieved']:>9.3f} {d['default']:>8.3f}"
               f"  {', '.join(d['admitted'])}")
 
     summary = {}
-    for key in ("oracle", "ceiling", "achieved"):
+    for key in ("oracle", "ceiling", "achieved", "default"):
         values = np.array([d[key] for d in draws])
         summary[key] = {"mean": float(values.mean()),
                         "sd": float(values.std(ddof=1)),
                         "values": values.tolist()}
     print(f"\n  {'mean':>5} {summary['oracle']['mean']:>8.3f} "
-          f"{summary['ceiling']['mean']:>8.3f} {summary['achieved']['mean']:>9.3f}")
+          f"{summary['ceiling']['mean']:>8.3f} {summary['achieved']['mean']:>9.3f} {summary['default']['mean']:>8.3f}")
     print(f"  {'sd':>5} {summary['oracle']['sd']:>8.3f} "
-          f"{summary['ceiling']['sd']:>8.3f} {summary['achieved']['sd']:>9.3f}")
+          f"{summary['ceiling']['sd']:>8.3f} {summary['achieved']['sd']:>9.3f} {summary['default']['sd']:>8.3f}")
 
     screening_gap = summary["oracle"]["mean"] - summary["ceiling"]["mean"]
     search_gap = summary["ceiling"]["mean"] - summary["achieved"]["mean"]

@@ -94,7 +94,7 @@ gaps gives 0.8.3's equation and score on 1428 of 1430 items.
 
 | criterion | met | measured |
 | :-- | :-- | :-- |
-| 1. the four laws | yes | TestInputColumnDenominators passes at ddf5435 |
+| 1. the four laws | yes | TestInputColumnDenominators passes on the code of v0.9.0 |
 | 2. small datasets | no | datasets falling by more than 0.02 against 0.8.3: 678_visualizing_environmental -0.021; kepler and leavitt back within 0.02 of 0.8.2: {'first_principles_kepler': True, 'first_principles_leavitt': False} |
 | 3. PMLB | yes | median +0.0000, 2 up / 2 down by more than 0.02; laws: no fewer solved |
 | 4. release comparison | yes | worse: none; real datasets down by more than 0.005: none |

@@ -20,6 +20,10 @@ environments, every record but the timings was the same
 ../release_comparison/venvs/0.8.0/bin/python -I run.py --report results > TABLES.md
 ```
 
+`run.py` skips the main fits already in its `--out` file, and `--memory` adds to
+its file: give both new paths to run them again. The main runs used two BLAS
+threads (`OPENBLAS_NUM_THREADS=2`) and the memory runs one.
+
 A first run, before the residual slots were turned off by default, found the
 0.5% term in all five full-search fits and in fewer of the sampled ones; it
 is not kept, since 0.8.0's default leaves the slots off.

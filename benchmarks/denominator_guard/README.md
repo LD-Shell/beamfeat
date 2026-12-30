@@ -17,8 +17,8 @@ the mean gap between its ten values nearest zero, and at least the floor,
 which keeps the four laws and restores PMLB's Kepler law on 4 training rows
 (`../denominator_gaps/`).
 
-0.8.3 makes the rule the default. On all 1,430 items of
-`benchmarks/release_comparison/` and all 20 tecator fits here, 0.8.3 gives
+0.8.3 made the rule the default. On all 1,430 items of
+`benchmarks/release_comparison/` and all 20 tecator fits here, 0.8.3 gave
 this study's records for the rule, equation and score; the released rule's
 records are 0.8.2's (`results/reproduction.md`).
 
@@ -166,7 +166,7 @@ margin; this study did not measure them.
 | `guard.py`, `check_guard.py` | the run-time rules on beamfeat 0.8.2, and 16 checks of them |
 | `harness.py`, `run_release.sh` | the release comparison under the three rules |
 | `tecator.py`, `cases.py` | tecator, and the four laws |
-| `check_reproduction.py`, `report.py` | the arms against 0.8.2's and 0.8.3's records, and the tables |
+| `check_reproduction.py`, `report.py` | the arms against 0.8.2's and 0.8.3's records (tecator's as of commit 7b42a91), and the tables |
 | `results/` | records, `reproduction.md`, `summary.md` |
 | `environment.txt` | the packages of the run's environment |
 | `PROVENANCE.md` | sources, environment, rerun |

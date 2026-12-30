@@ -44,9 +44,9 @@ pip install -e ".[all]"
 pytest
 ```
 
-The 1,568 tests include scikit-learn's `check_estimator` conformance
-suite and one optional script test. Set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`
-to run the latter with Node installed. Run `pytest --cov=beamfeat`
+The tests include scikit-learn's `check_estimator` conformance
+suite and one optional script test. To run the latter, install Node and
+`pip install openpyxl`, and set `BEAMFEAT_SCRIPT_BUILDER_RUN=1`. Run `pytest --cov=beamfeat`
 to measure statement coverage.
 
 The `units` extra matters here: without `pint`, every unit-aware test skips
@@ -58,10 +58,10 @@ The `units` extra matters here: without `pint`, every unit-aware test skips
 Only needed to regenerate the published comparison figures. The competing
 tools constrain the environment sharply, so this gets its own:
 
-- `autofeat` 2.1.3 requires scikit-learn below 1.8 and, through `numba`,
-  numpy 2.2 or lower
-- current `knockpy` releases require numpy 2 or newer, and must therefore be
-  installed under the same pins rather than added afterwards
+- `autofeat` 2.1.3 requires numpy below 2 and Python below 3.13, and works with
+  scikit-learn below 1.8
+- current `knockpy` releases require numpy 2 or newer, so an older one is
+  pinned beside it
 
 ```bash
 conda create -n af315 python=3.11 -y
@@ -79,7 +79,7 @@ Then, in that kernel:
 
 | notebook | what it does | runtime |
 |---|---|---|
-| `benchmarks/reproduce_all.ipynb` | regenerates every figure in the paper and on the [Benchmarks](benchmarks.md) page except those of the two studies below, and asserts the load-bearing ones | 20-30 min |
+| `benchmarks/reproduce_all.ipynb` | reruns the scripts of the paper's own studies except the two below, and asserts the figures they rest on | 20-30 min |
 | `benchmarks/independent/beamfeat_benchmark.ipynb` | the comparison against autofeat, OpenFE, featuretools and raw baselines | 2 min from archived results, 45-70 min with `FULL_RUN = True` |
 
 The higher-dimensional studies have their own driver,

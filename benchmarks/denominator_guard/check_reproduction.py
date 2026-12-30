@@ -4,7 +4,8 @@ Release comparison: the printed equations and held-out scores of results/<study>
 arm by arm, against the records of ../release_comparison/results: the default arm against
 0.8.2's, the fix arm against 0.8.3's. tecator: results/tecator.jsonl against the records of
 ../tecator_chemometrics: the default arm against results_0.8.2.jsonl (the documented split),
-the fix arm against results.jsonl (0.8.3, both protocols). Writes results/reproduction.md.
+the fix arm against results.jsonl (0.8.3, both protocols; the file has since been
+replaced by 0.9.0's fits, so take it from commit 7b42a91). Writes results/reproduction.md.
 """
 from __future__ import annotations
 

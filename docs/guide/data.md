@@ -24,8 +24,13 @@ model = BeamFeatRegressor(max_depth=2, beam_width=25, random_state=0).fit(X, y)
 by position. For a DataFrame with string column names, the names and
 their order must match the fitted columns.
 
+Two columns of one name are refused, since a formula could not say which it
+means. Rename one first.
+
 If fitting raises an exception, the estimator restores its previous
-fitted attributes. A failed first fit leaves it unfitted.
+fitted attributes. A failed first fit leaves it unfitted. The parameters you
+set for the failed fit stay, so set them back, or use a new estimator for the
+next experiment.
 
 ## Columns that carry no data
 
@@ -48,7 +53,10 @@ data.
 
 The search, permutation screen and forward step assess variation relative
 to magnitude. A target ranging from 0 to 1e-13 still varies. A sensor
-that always reads 9.81 is constant. Use `is_constant` to apply the same
+that always reads 9.81 is constant. So, by the same rule, is a column whose
+spread is under about a trillionth of its size: a time stamp of 1.7 billion
+seconds that varies by a millisecond. Subtract a local origin from such a
+column first. Use `is_constant` to apply the same
 test before fitting.
 
 A constant with a genuine unit is a different matter: gravity is m/s² whether
@@ -71,8 +79,10 @@ pipe = make_pipeline(SimpleImputer(strategy="median"),
 A column whose numbers are labels, such as a subject, a site or a rater's
 choice, means nothing as a quantity, and no smooth formula of it can say
 "high in group 3 only". Name it in `categorical_columns` and the search
-also gets one indicator `[x = c]` per value it takes, 1 in that group and
-0 elsewhere, beside the column itself:
+also gets one indicator `[x = c]` per value, 1 in that group and
+0 elsewhere, beside the column itself. That holds for 3 to 100 values on the
+rows the search sees: with fewer the column does the work of its indicators,
+and with more the fit raises an error.
 
 ```python
 model = BeamFeatRegressor(categorical_columns=["subject", "rater"])
@@ -260,7 +270,8 @@ for slope in growth.sensitivities:
 
 The report checks reference observations and samples the corners of
 each box through five active inputs. With more inputs it samples one
-axis at a time at the midpoint of the other ranges. The reported
+axis at a time at the midpoint of the other ranges, and the corners of up
+to 64 groups of two to five inputs that a term combines. The reported
 derivative maxima cover these finite samples only. They can miss
 interior peaks. Counts give the number of usable slopes. Derivatives
 at unsupported operators or kinks may be unavailable.
@@ -460,7 +471,7 @@ The predictions are returned unchanged. Here the formula is the law itself,
 so 20.0 is right: the warning cannot tell a law from a formula that only
 fits the training range. It says how many rows to check, and
 `feature_ranges_` holds the ranges to find them. A row a little beyond the
-training range does not raise it, and a model saved with an earlier release
+training range does not raise it, and a model saved before 0.7.0
 has no `feature_ranges_` and predicts without the check.
 
 A small denominator can also amplify an exponential while the whole

@@ -137,6 +137,20 @@ def job(task):
     return list(STUDIES[task[0]][0](*task[1:]))
 
 
+def together():
+    """Conditions (a) and (f) over all their fits: the noise levels together, and every study's times."""
+    data = pd.read_csv(HERE / "results/second_3.csv.gz")
+    right = data.pivot_table(index=["name", "seed", "noise"], columns="setting", values="exact").astype(float)
+    gap = right["after"] - right["before"]
+    print(f"\n`second_3`, both noise levels: {(gap > 0).sum()} gained and {(gap < 0).sum()} lost of {len(gap)}, "
+          f"{few.interval(gap)} points.")
+    times = [pd.read_csv(HERE / "results" / f"{name}.csv.gz").pivot_table(
+        index=["name", "seed", "noise"], columns="setting", values="cpu") for name in STUDIES
+        if name != "null" and (HERE / "results" / f"{name}.csv.gz").exists()]
+    times = pd.concat(times)
+    print(f"Fit time, all {len(times):,} pairs of fits: a median of {(times['after'] / times['before']).median():.2f} times that of before.")
+
+
 def report():
     print("# The relevant inputs tried first: tables\n\nWritten by `run.py --report`; `README.md` reads them.\n")
     print("| data | fits | right, before / after | gained / lost | points (95% interval) | reads an added column "
@@ -177,6 +191,7 @@ def report():
                   f"| {(gap > 0).sum()} / {(gap < 0).sum()} | {few.interval(gap)} | {junk['before']:.1f}% / {junk['after']:.1f}% "
                   f"| {(moved > 0.005).sum()} / {(moved < -0.005).sum()} | {moved.min():.3f} ({moved.idxmin()}) "
                   f"| {(wide('cpu', rows)['after'] / wide('cpu', rows)['before']).median():.2f} |")
+    together()
 
 
 def main():

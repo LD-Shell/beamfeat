@@ -115,11 +115,11 @@ a lower ceiling as the price of a guarantee and a floor. Quantified in
   `fdr_controlled_ = False` rather than returning unvetted candidates. Check
   that flag.
 - **Determinism.** `random_state` makes the whole pipeline reproducible,
-  whatever `n_jobs` is set to. autofeat exposes none, and cannot be made reproducible from outside: its
-  noise-injection screen draws decoy features from the global NumPy generator
-  before its own internal seeding applies, so each process starts from
-  different entropy. Six runs of one identical split returned R² from +0.952
-  to −109.8.
+  whatever `n_jobs` is set to. autofeat exposes none. It seeds NumPy itself,
+  but goes through its feature names in an order that changes from process to
+  process, which is enough to change the result: six runs of one identical
+  split, each in a fresh process, returned R² from +0.952
+  to −109.8. Record `PYTHONHASHSEED` with an autofeat result.
 - **Constants inside expressions.** autofeat fits none. `beamfeat` fits one
   constant inside an expression by default, such as
   `exp(-3.2 x)` or `1/(x + a)` (`fitted_ops`; `fitted_ops=()` turns it off).

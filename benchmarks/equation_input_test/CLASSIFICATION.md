@@ -8,6 +8,8 @@ Fits printing any term: **default** 0/150; **input_test** 0/150; **equation** 0/
 
 ## Planted designs (a = 1 weak, a = 4 strong; k = 5 and 20 junk pooled; 30 seeds)
 
+FDR marginal counts the terms built only from columns outside the law; the three terms behind its two nonzero entries read the proxy, which is associated with the label. The labels' cut-off is a quantile of the training and test signal together.
+
 | design | setting | terms | FDR marginal | FDR conditional (riders) | true term | accuracy | log-loss |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | planted_a1 n300 | default | 25.250 ± 1.086 | 0.000 ± 0.000 | 0.820 ± 0.015 | 0.217 ± 0.054 | 0.659 ± 0.002 | 0.626 ± 0.002 |

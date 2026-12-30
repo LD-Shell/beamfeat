@@ -209,7 +209,8 @@ def growth_report(model, names, X, evaluator, checker):
         exponents = {e: _exponent(e, trained.get(e), evaluator, reference, checker) for e in exps}
         for j, term in enumerate(features):
             center, scale, weight = model.scaler_.mean_[j], model.scaler_.scale_[j], model.coef_[j]
-            weights.append(weight / scale)
+            # A pair, since the quotient alone can be too small for float64 where the slope is not.
+            weights.append((float(weight), float(scale)))
             span = _weighted(checker, term, center, scale, weight)
             total = None if span is None or total is None else total + span
             observed = _observed(evaluator, term, center, scale, weight)

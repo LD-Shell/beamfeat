@@ -28,14 +28,17 @@ The tests also check [arithmetic.csv](arithmetic.csv) and
 
 ## Replay clipping and feature warnings
 
-Use the current source with the clipping report and the recorded
-dependency versions. The replay fits the 192 bounded models, verifies
+Use release 0.10.0 or the archived revision, whose fits here are identical, and
+the recorded dependency versions. 0.11.0 gives the same fits only with
+`exact_form=False`: its default changes 69 of the 192. The replay fits the 192 bounded models, verifies
 both prediction fingerprints against the archive for each test and
 prints counts by law and test. It leaves the archive unchanged.
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-PYTHONPATH=src python benchmarks/operating_bounds/clip_counts.py
+work=$(mktemp -d)
+git archive v0.10.0 src | tar -x -C "$work"
+PYTHONPATH="$work/src" python benchmarks/operating_bounds/clip_counts.py
 ```
 
 The fingerprints compare predictions bit for bit, so the replay stops

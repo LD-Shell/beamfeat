@@ -41,11 +41,11 @@ and the worst fit becomes 0.315.
 
 ## What does not
 
-`autofeat`. It exposes no `random_state`, and its noise-injection screen draws
-decoy features from the global NumPy generator before its own internal seeding
-applies, so every process starts from different entropy. The decoys set the
-bar each candidate feature must clear, so a different draw changes which
-features survive.
+`autofeat`. It exposes no `random_state`. It calls `np.random.seed(i)` at the
+start of selection run `i`, before it draws any decoy, but it goes through sets
+of feature names (`feateng.py`, `featsel.py`), and the order of a Python set of
+strings changes from process to process. Another order meets other decoys, which
+set the bar each candidate feature must clear, so other features survive.
 
 Six runs of one identical split of Friedman #1, at the library defaults in
 this environment, each a separate process (`autofeat_repeatability.json`):
@@ -59,7 +59,8 @@ this environment, each a separate process (`autofeat_repeatability.json`):
 | 5 | pinned to 1 | +0.950 | 18 |
 | 6 | pinned to 1 | +0.939 | 20 |
 
-Calling `np.random.seed()` before fitting does not control it, and pinning
+Calling `np.random.seed()` before fitting does not control it, since autofeat
+seeds again itself, and pinning
 `OMP_NUM_THREADS`, `NUMBA_NUM_THREADS` and `MKL_NUM_THREADS` to 1 does not
 either. The effect appears where selection is marginal; on problems with an
 unambiguous signal, repeated processes agree exactly.
@@ -105,7 +106,7 @@ The TMLR paper's comparison-study table reports the archived zero-fill run
 for `featuretools` (mean R² −2.48, worst −57.3, six fits below zero). With
 the training-median fill these read 0.461, −12.882 and one. `beamfeat`
 still beats it in the paired test: Wilcoxon p = 0.0005 (paper: p < 0.0001),
-median difference +0.0046 rather than +0.0080, `beamfeat` ahead on 32 of 45
+median difference +0.0045 rather than +0.0080, `beamfeat` ahead on 31 of 45
 fits rather than 33.
 
 ## Data

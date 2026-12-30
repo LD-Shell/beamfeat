@@ -19,8 +19,8 @@ analysis.
 
 ## Setting up
 
-`autofeat` cannot run on a current stack: it caps `scikit-learn` below 1.8 and,
-through `numba`, `numpy` at 2.2 or lower. The study therefore needs its own
+`autofeat` 2.1.3 cannot run on a current stack: it requires `numpy` below 2 and
+Python below 3.13, and fails with `scikit-learn` 1.8 or newer. The study therefore needs its own
 environment, which `setup_env.sh` builds in one step.
 
 ```bash
@@ -98,9 +98,9 @@ R² 0.355. Two methods did: `autofeat` on two fits and `featuretools` on six.
 Documented in full in `PROVENANCE.md`; in brief:
 
 1. **`autofeat`'s row is one draw, not a measurement.** It exposes no
-   `random_state` and draws its decoy features from the global NumPy generator
-   before any internal seeding applies, so each process starts from different
-   entropy. Four executions of this study returned mean R² of 0.746, −1.694,
+   `random_state`. It seeds NumPy itself, but goes through sets of feature names
+   whose order changes from process to process, and that is enough to change
+   what it selects. Four executions of this study returned mean R² of 0.746, −1.694,
    0.754 and −1.561, with worst fits from −2.28 to −108.9; every other method
    reproduced to four decimals across the same runs. See
    `autofeat_repeatability.json`.

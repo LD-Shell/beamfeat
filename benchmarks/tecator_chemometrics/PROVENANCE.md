@@ -14,11 +14,14 @@ to 1048 nm in 2 nm steps, fat content in percent; it is redistributed under
 the permission note in `data/TECATOR_PERMISSION.txt` there. Column `xk` of a
 formula is channel `k + 1`, at 850 + 2k nm.
 
-Two protocols:
+Three protocols:
 
 - the random splits of `benchmarks/additional_experiments/bench.py`:
   `train_test_split(test_size=0.25, random_state=split)` for splits 0 to 4,
   which gives 180 training and 60 test rows;
+- the same five seeds with the rows of each distinct spectrum kept together
+  (`run.py --grouped`, on 0.11.0): the 240 rows hold 216 spectra, so the random
+  splits put copies of some training rows in the test set;
 - the split of the data's documentation (StatLib), whose sample order the
   CSV keeps: samples 1 to 172 (the sets C and M) to train, 173 to 215 (T) to
   test, and the extrapolation sets E1 (216 to 223) and E2 (224 to 240).
@@ -32,8 +35,8 @@ Two protocols:
 
 ## Environment
 
-beamfeat 0.9.0, its branch as 0.9.0.dev0 at commit ddf5435, which has the
-code of the release, with the stack of `benchmarks/release_comparison/`:
+beamfeat 0.9.0, run from its branch, which called itself 0.9.0.dev0 and had
+the code of tag `v0.9.0`, with the stack of `benchmarks/release_comparison/`:
 Python 3.12, numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, pandas 3.1.0,
 one BLAS thread. Every model is seeded or deterministic, so a rerun on the
 same stack reproduces `results.jsonl`.
@@ -57,6 +60,7 @@ uv pip install --python venv -e . numpy==2.5.4 scipy==1.18.1 scikit-learn==1.9.1
   pandas==3.1.0
 cd benchmarks/tecator_chemometrics
 OPENBLAS_NUM_THREADS=1 ../../venv/bin/python run.py
+OPENBLAS_NUM_THREADS=1 ../../venv/bin/python run.py --grouped   # about a minute on five cores
 ../../venv/bin/python report.py > REPORT.md
 ```
 

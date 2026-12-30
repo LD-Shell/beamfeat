@@ -83,7 +83,7 @@ spend rows instead:
 
 The forward step adds terms one at a time and stops when the next adds less
 than `parsimony_tol` to R². `equations()` shows the step continued through the
-whole screened set, one equation per number of terms, so you can see what the
+terms it chose from, one equation per number of terms, so you can see what the
 stopping point traded away:
 
 ```python
@@ -179,7 +179,7 @@ On 300 new rows
   R^2 0.7974, RMSE 4.048
   0 rows flagged as extrapolation
   1 of 5 nulls rejected again, each term given the equation's others, at nominal false discovery rate 0.1
-  not rejected: the others do about as well without that term; near-copies can each read so
+  not rejected: not enough evidence on these rows that the term adds to the others; near-copies can each read so
   the tests and intervals are approximate, and hold only if these rows played no part in the fit or its settings, which this report cannot check
 
 Defined where x11 != 0; x1 != 0
@@ -198,13 +198,18 @@ Defined where x11 != 0; x1 != 0
 - **The tests and intervals are approximate,** and least reliable for a term
   that few rows determine, such as one that is nonzero on a tenth of them.
   Below 50 such rows a rejection is marked `(few rows)`, and `few_rows` in the
-  export: read it as a hint, not as a confirmation.
+  export: read it as a hint, not as a confirmation. Skewed errors concentrated
+  on a few rows have the same effect and
+  [no mark](../guarantees.md#where-the-approximation-is-poor), so look at the
+  residuals too.
 - **The rows must be new** to the fit and to any choice of settings, and only
-  you can know that. A row equal to one of the fit's in every input and in the
-  target is recognised, in any order, and left out of the scores and tests;
-  `report.new_rows.overlap` says what was found. No match does not show that
-  the rows are independent: repeats of the same experiment with new readings
-  look new.
+  you can know that. Every row with a prediction is scored. When a row equals
+  one of the fit's in every input and in the target, the terms are not tested
+  again, and the report says why. If such a row is a new measurement that
+  happened to repeat an old one, as rounded readings and designed experiments
+  do, say so with `fit_report(X_new, y_new, independent=True)`. The rows the
+  model was fitted on are never tested. No match does not show that the rows
+  are independent; `report.new_rows.overlap` says what was found.
 - **Each stage has its own lines:** the screen, the re-test of
   `parsimony_holdout` when there is one, the input test, and the new rows, with
   the rows each ran on and what each term was tested against.
@@ -309,10 +314,20 @@ The equation predicts the sites it was fitted on, not a new one. `cv` changes ho
 the equation is scored. The screen inside each fit still supposes independent
 rows ([Rows in time order](data.md#rows-in-time-order)).
 
+- **Only a group splitter keeps groups apart:** `GroupKFold`,
+  `GroupShuffleSplit` and their like. `KFold` ignores `groups`, and with a list
+  of (train, test) pairs the grouping is yours to check.
+- **Give a random splitter its own `random_state`.** The report's
+  `random_state` sets the fits' seeds, not the splits of `cv`.
+- **At least two splits,** each with at least two rows on both sides, so
+  `LeaveOneOut` is refused.
+
 ??? note "What the report holds, and how it scores"
 
     Two formulas count as one feature when their values on the rows of `X`
-    correlate above 0.999 in absolute value. A rewriting such as `(x1 - x0)` for
+    correlate above 0.999 in absolute value, over at most 1,500 rows and at
+    least 50 where both are defined. Each new formula is compared with the first
+    of each feature found so far. A rewriting such as `(x1 - x0)` for
     `(x0 - x1)` is then not counted twice, and neither is a rescaling or a
     near-duplicate. An equation is the set of its features, whatever its
     coefficients. The report keeps everything behind the summary:
@@ -415,11 +430,15 @@ prediction = np.column_stack(features(*X.T)) @ raw + offset  # model.predict(X),
 ```
 
 `modules="jax"` or `modules="torch"` (sympy 1.14 or newer) gives the same
-function on JAX or PyTorch arrays, with `jnp.stack(..., axis=1)` or `torch.stack(..., dim=1)` in
-place of `np.column_stack`; the coefficients and offset are plain arrays to
-convert once. Columns of a DataFrame keep their names as symbols when the
-names are valid identifiers, and are sanitised otherwise; read the symbols
-from `free_symbols` of the expressions in that case.
+function on JAX or PyTorch arrays, with `jnp.stack(..., axis=1)` or
+`torch.stack(..., dim=1).to(raw)` in place of `np.column_stack`, `raw` and
+`offset` being converted once to an array of that library. The `.to(raw)`
+matters for an equation of `[x = c]` indicators only, whose features come out
+as integers. JAX computes in single precision unless its 64-bit mode is on. A
+model without terms has no `scaler_`: its prediction is `intercept_`. Columns
+of a DataFrame keep their names as symbols when the names are valid
+identifiers, and are sanitised otherwise; read the symbols from `free_symbols`
+of the expressions in that case.
 
 Two differences from `transform` remain. sympy may rewrite an expression into
 an equivalent form, so a value can overflow in one and not the other. And a

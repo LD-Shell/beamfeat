@@ -13,7 +13,7 @@ target. The test is the one beamfeat's own fits use,
 :class:`~beamfeat.selection.PermutationSelector`: the term's absolute Pearson
 correlation with the target against the same statistic on permuted targets,
 with the add-one p-value. The Benjamini-Yekutieli step-up (``correction="by"``,
-the default) controls the false discovery rate among the kept terms under
+the default) controls the false discovery rate among the terms it rejects under
 any dependence between their p-values; Benjamini-Hochberg (``"bh"``) needs
 positive dependence.
 
@@ -23,7 +23,8 @@ uncorrelated with the target, and the marginal test misses them. The
 conditional test asks of each term whether it adds anything linear given the
 equation's other terms (a Freedman-Lane permutation test with a
 heteroscedasticity-consistent statistic, the one beamfeat's own fits use for
-whole equations). Its p-values are approximate, where the marginal test's are
+whole equations). With the terms it does not reject left out, the others'
+coefficients can change: the evidence is about the equation as given. Its p-values are approximate, where the marginal test's are
 exact, and they depend on which terms the equation has: a term that repeats
 the others cannot be tested and is not kept.
 
@@ -41,7 +42,10 @@ in the same sense). The step-up runs over every (term, variable) pair of
 every term, kept by the marginal test or not, so which pairs are tested does
 not depend on the marginal outcome. A term is kept when the marginal test
 rejects its null and, with the input test, the input test rejects the null
-of each of its variables. A variable correlated with another input is not
+of each of its variables. The level ``q`` then holds for the terms the
+marginal test rejects and for the (term, variable) pairs the input test
+rejects, each on its own. It is not a statement about the kept terms, which
+are where the two lists meet. A variable correlated with another input is not
 null in this sense, so a stand-in for a true input can have its null
 rejected: no test of association can tell the two apart.
 
@@ -53,6 +57,9 @@ kept, and so is every pair of it in the input test.
 them, refit their coefficients on the rows the tool searched, never on the
 rows that screened them: a refit on the screen rows would reuse them.
 
+**Equations are code.** A string is read by sympy, which evaluates it as
+Python. Pass only strings from a source you trust.
+
 **Few rows make a weak test.** A term the screen does not keep has no support
 on these rows, which is not a finding that it is false. With a few dozen rows
 a real term of modest effect is often not kept.
@@ -60,14 +67,16 @@ a real term of modest effect is often not kept.
 
 from __future__ import annotations
 
+import keyword
 import math
+import unicodedata
 import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
-from beamfeat.selection import PermutationSelector, _ConditionalPermutationSelector
+from beamfeat.selection import PermutationSelector, _ConditionalPermutationSelector, _tie_slack
 
 __all__ = ["EquationScreen", "screen_equation"]
 
@@ -98,6 +107,8 @@ class EquationScreen:
         marginal: Indices of the terms whose null is rejected by ``test``.
         kept: Indices of the kept terms: those of :attr:`marginal` and, with
             the input test, whose every variable's null is rejected as well.
+            With the input test ``q`` is the level of :attr:`marginal` and of
+            :attr:`input_rejected`, not of this list.
         untestable: Indices of the terms undefined or constant on the rows;
             with ``test="conditional"``, every term when one is undefined.
         undefined: Indices of the terms undefined on at least one row.
@@ -143,6 +154,8 @@ class EquationScreen:
         """One line per term: its p-value, whether its nulls are rejected, and whether it is kept."""
         method = f"{self.test} {self.correction.upper()} at q = {self.q:g}" + (", input test" if self.input_test else "")
         lines = [f"screen_equation: {len(self.kept)} of {len(self.terms)} terms kept ({method}, {self.n_rows} rows)"]
+        if self.input_test:
+            lines.append("  q is the level of the terms' tests and of the inputs' tests, each on its own, not of the kept list")
         if self.test == "conditional" and self.undefined:
             names = ", ".join(str(self.terms[i]) for i in self.undefined)
             lines.append(f"  no term was tested: {names} is undefined on some rows, and without it the others would "
@@ -186,7 +199,8 @@ def screen_equation(
 
     Args:
         equation: The equation, as a sympy expression or a string sympy can
-            read, in the names of ``X``'s columns (for instance a PySR model's
+            read (which runs it as Python: pass no string you do not
+            trust), in the names of ``X``'s columns (for instance a PySR model's
             ``sympy()``, which names the columns ``x0, x1, ...`` when it was
             fitted on an array); or a list of its terms, each tested whole. A
             list keeps a term such as ``2*(x0 + x1)`` as one, where reading
@@ -200,7 +214,9 @@ def screen_equation(
             the input test's pairs.
         input_test: Also test each variable inside each term of more than one.
         feature_names: The columns' names. Default: a DataFrame's column names,
-            else ``x0, x1, ...``. Each name must be a Python identifier.
+            else ``x0, x1, ...``. Each name must be a Python identifier, and
+            differ from the others as Python reads them: the micro sign and
+            the Greek letter mu are one name.
         random_state: Seed for the permutations.
         test: ``"marginal"`` (each term against the target, exact) or
             ``"conditional"`` (each term given the equation's others,
@@ -232,7 +248,7 @@ def screen_equation(
         raise ValueError(f"X must be 2-D with one column per name; got shape {X.shape} and {len(names)} names")
     if y.shape != (X.shape[0],) or not np.all(np.isfinite(y)):
         raise ValueError(f"y must be finite, of shape ({X.shape[0]},); got shape {y.shape}")
-    columns = {name: j for j, name in enumerate(names)}
+    columns = {_as_read(name): j for j, name in enumerate(names)}
     terms = _terms(sympy, equation, names)
     unknown = sorted({str(s) for term in terms for s in term.free_symbols} - set(columns))
     if unknown:
@@ -270,12 +286,18 @@ def _names(X: Any, feature_names: Any) -> list[str]:
         names = [str(name) for name in X.columns]
     else:
         names = [f"x{j}" for j in range(np.shape(X)[1] if np.ndim(X) == 2 else 0)]
-    bad = [name for name in names if not name.isidentifier()]
+    bad = [name for name in names if not name.isidentifier() or keyword.iskeyword(name)]
     if bad:
         raise ValueError(f"column names must be Python identifiers to be read in an equation; got {bad}")
-    if len(set(names)) < len(names):
-        raise ValueError("column names must be distinct")
+    if len({_as_read(name) for name in names}) < len(names):
+        raise ValueError("column names must be distinct as Python reads them, which takes some characters, such as "
+                         "the micro sign and the Greek letter mu, for the same")
     return names
+
+
+def _as_read(name: str) -> str:
+    """The name as Python's parser, and so sympy's, reads it."""
+    return unicodedata.normalize("NFKC", name)
 
 
 def _terms(sympy: Any, equation: Any, names: list[str]) -> list:
@@ -283,10 +305,19 @@ def _terms(sympy: Any, equation: Any, names: list[str]) -> list:
 
     Each column name is read as a plain symbol, so that ``E`` is not Euler's number.
     """
-    local = {name: sympy.Symbol(name) for name in names}
+    local = {_as_read(name): sympy.Symbol(_as_read(name)) for name in names}
 
     def read(item: Any) -> Any:
-        return sympy.sympify(item, locals=local) if isinstance(item, str) else sympy.sympify(item)
+        try:
+            item = sympy.sympify(item, locals=local) if isinstance(item, str) else sympy.sympify(item)
+            return item.xreplace(
+                {s: sympy.Symbol(_as_read(s.name)) for s in item.free_symbols if _as_read(s.name) != s.name})
+        except TypeError as error:
+            called = [name for name in local if hasattr(sympy, name)]
+            if "not callable" not in str(error) or not called:
+                raise
+            raise ValueError(f"the equation calls {' or '.join(called)}, which is also the name of a column; pass it as "
+                             "a sympy expression, or rename the column") from None
 
     if isinstance(equation, (list, tuple)):
         candidates = [read(item) for item in equation]
@@ -301,7 +332,10 @@ def _compiled(sympy: Any, term: Any, columns: dict[str, int]) -> tuple[list[int]
     # spelling; it is undefined, so it becomes NaN like any other undefined value.
     term = term.xreplace({sympy.zoo: sympy.nan})
     symbols = sorted(term.free_symbols, key=lambda s: columns[str(s)])
-    return [columns[str(s)] for s in symbols], sympy.lambdify(symbols, term, "numpy"), bool(term.has(sympy.I))
+    # Placeholders, since a column named like a function, such as log, would take its place in the code.
+    places = [sympy.Dummy(f"column{k}") for k in range(len(symbols))]
+    function = sympy.lambdify(places, term.xreplace(dict(zip(symbols, places))), "numpy")
+    return [columns[str(s)] for s in symbols], function, bool(term.has(sympy.I))
 
 
 def _call(function: Any, arguments: list, complex_values: bool) -> np.ndarray:
@@ -358,6 +392,9 @@ def _correlations(values: np.ndarray, centred_y: np.ndarray, norm_y: float) -> n
     """|Pearson correlation| of each row of ``values`` with y; inf where a row is not finite everywhere."""
     finite = np.all(np.isfinite(values), axis=-1)
     safe = np.where(finite[..., None], values, 0.0)
+    # Squares of very large or small values leave float64's range; other rows are left as they are, to the last bit.
+    peak = np.max(np.abs(safe), axis=-1, keepdims=True)
+    safe = np.divide(safe, peak, out=safe, where=(peak > 0) & ((peak < 1e-100) | (peak > 1e100)))
     centred = safe - safe.mean(axis=-1, keepdims=True)
     norms = np.linalg.norm(centred, axis=-1) * norm_y
     out = np.divide(np.abs(centred @ centred_y), norms, out=np.zeros(values.shape[:-1]), where=norms > 0)
@@ -380,8 +417,12 @@ def _input_p_values(pairs: list[tuple[int, int]], compiled: list, usable: list, 
         return np.empty(0)
     n = len(y)
     B = _required_permutations(len(pairs), q, correction)
+    peak = float(np.max(np.abs(y)))
+    if peak and not 1e-100 <= peak <= 1e100:
+        y = y / peak
     centred_y = y - y.mean()
     norm_y = float(np.linalg.norm(centred_y))
+    margin = max(1e-12, 2.0 * _tie_slack(n))
     observed = {i: float(_correlations(values[i][None, :], centred_y, norm_y)[0]) for i, _ in pairs if usable[i]}
     exceed = np.zeros(len(pairs), dtype=np.int64)
     stopped_at = np.zeros(len(pairs), dtype=np.int64)  # draws used when the pair stopped; 0 while running
@@ -396,7 +437,7 @@ def _input_p_values(pairs: list[tuple[int, int]], compiled: list, usable: list, 
             indices, function, complex_values = compiled[index]
             arguments = [X[order, j] if j == column else X[:, j] for j in indices]
             draws = _draw(function, arguments, complex_values, block, n)
-            hits = np.cumsum(_correlations(draws, centred_y, norm_y) >= observed[index] - 1e-12)
+            hits = np.cumsum(_correlations(draws, centred_y, norm_y) >= observed[index] - margin)
             if exceed[k] + hits[-1] >= EXCEEDANCES:
                 stopped_at[k] = drawn + int(np.searchsorted(hits, EXCEEDANCES - exceed[k])) + 1
                 exceed[k] = EXCEEDANCES

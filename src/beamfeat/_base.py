@@ -8,6 +8,7 @@ downstream model, prediction and the readable equation.
 
 from __future__ import annotations
 
+import copy
 import logging
 import numbers
 import warnings
@@ -662,6 +663,18 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             return self._problem_type
         return getattr(self, name)
 
+    def _fdr_note(self) -> str:
+        """What the progress message of a fit says about the guarantee."""
+        if self.fdr_controlled_ is None:
+            return ""
+        if not self.fdr_controlled_:
+            return "  [NOT FDR controlled]"
+        retest = self.certification_result_
+        conditional = any(row["test"] == "conditional" for row in self.selection_report_) or (
+            retest is not None and retest.method == _ConditionalPermutationSelector.name)
+        rate = "modified FDR" if getattr(self, "_modified_fdr_", False) else "FDR"
+        return f"  [{rate} {'approximately ' if conditional else ''}controlled over the {self.fdr_scope_}]"
+
     def _resolve_fdr_scope(self) -> None:
         """Record which set :attr:`fdr_controlled_` is a statement about.
 
@@ -678,20 +691,22 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         a ``parsimony_holdout`` re-test that rejected at least one null, which
         certifies the subset on rows of its own. ``"screened set"`` when it
         covers a larger set the returned features were drawn from, as after a
-        re-test that rejected none when ``input_test`` dropped terms. ``None``
-        when nothing is controlled at all.
+        re-test that rejected none when ``input_test`` dropped terms.
+        ``"re-tested terms"`` after a conditional re-test that dropped a term:
+        the guarantee covers the terms returned, but the null of each is
+        about the equation with every term re-tested, not about the one
+        printed. ``None`` when nothing is controlled at all.
         """
         if not self.fdr_controlled_:
             self.fdr_scope_ = None
             return
         # A term can still drop out on final evaluation, for example if
         # it has no value on the separate validation sample.
-        if (
-            self.certification_result_ is not None
-            and self.certification_result_.n_selected
-            and self.certification_result_.n_selected == self.n_features_out_
-        ):
-            self.fdr_scope_ = "printed equation"
+        retest = self.certification_result_
+        if retest is not None and retest.n_selected and retest.n_selected == self.n_features_out_:
+            dropped = retest.n_selected < retest.n_candidates
+            conditional = retest.method == _ConditionalPermutationSelector.name
+            self.fdr_scope_ = "re-tested terms" if dropped and conditional else "printed equation"
             return
         screened = (
             0 if self.selection_result_ is None
@@ -720,7 +735,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             if values is not None:
                 columns.append(values)
                 order.append(index)
-                self._retested_.append(node.name)
+                self._retested_.append(node)
         if not columns:
             return order
         # A lone term is still tested on rows it has not seen; only the
@@ -862,8 +877,9 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             "selection": 0 if self.selector is None else len(rows.selection) if rows.use_holdout else n_samples,
             "retest": len(rows.certify),
         }
-        self._retested_: list[str] = []
+        self._retested_: list[Node] = []
         self._correction_: str | None = None
+        self._modified_fdr_ = False
         self._input_status_ = "not run, the screen rejected no null" if self.input_test else None
         self._condition_: float | None = None
         nodes = self._search(X, y, rows, feature_names, units)
@@ -1112,6 +1128,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
 
         selector = self._make_selector(warn=True)
         self._correction_ = getattr(selector, "correction", None)
+        self._modified_fdr_ = getattr(selector, "offset", 1) == 0
         self.equations_ = []
         # A single candidate is screened like any other set: only the
         # multiplicity correction is trivial for it, not the test.
@@ -1270,6 +1287,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
         extra = np.column_stack(columns)
         n_tests = matrix.shape[1] + extra.shape[1]
         n_permutations, messages = selector._permutation_budget(n_tests)
+        # The search's candidates have a budget for their own number. Where that leaves their smallest
+        # p-value above the joint correction's strictest threshold (which half the joint budget reaches)
+        # they get the joint budget, on a copy: the caller's selector keeps its settings.
+        own = max(selector.n_permutations, selector._required_permutations(matrix.shape[1]))
+        if selector.auto_permutations and own + 1 < selector._required_permutations(n_tests) / 2:
+            selector = copy.copy(selector)
+            selector.n_permutations = n_permutations
         test = _ConditionalPermutationSelector(
             target_fdr=selector.target_fdr,
             random_state=selector.random_state,
@@ -1342,18 +1366,17 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
             f"{selection_result.n_selected} certified",
         )
         if self.verbose >= 2 and selection_result.n_selected:
-            ranked = sorted(
-                selection_result.selected,
-                key=lambda index: float(selection_result.p_values[index]),
-            )
+            p_values, statistics = selection_result.p_values, selection_result.statistics
+            # Knockoffs have no p-values, only the statistic W and a threshold on it.
+            strength = -statistics if p_values is None else p_values
+            ranked = sorted(selection_result.selected, key=lambda index: float(strength[index]))
             for index in ranked[:5]:
-                report(
-                    self.verbose,
-                    2,
-                    f"  {candidate_nodes[index].name}  "
-                    f"p={float(selection_result.p_values[index]):.2e} "
-                    f"q={float(selection_result.q_values[index]):.2e}",
+                evidence = (
+                    f"W={float(statistics[index]):.3g} (threshold {float(selection_result.threshold):.3g})"
+                    if p_values is None
+                    else f"p={float(p_values[index]):.2e} q={float(selection_result.q_values[index]):.2e}"
                 )
+                report(self.verbose, 2, f"  {candidate_nodes[index].name}  {evidence}")
             if len(ranked) > 5:
                 report(self.verbose, 2, f"  ... and {len(ranked) - 5} more")
 
@@ -1429,11 +1452,12 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
     ) -> None:
         """The verbose report of the result set and what the guarantee covers."""
         if retest is not None and retest[0]:
-            given = ", each given the others" if self.certify_test == "conditional" else ""
+            conditional = self.certify_test == "conditional"
+            given = f", each given the other {retest[1] - 1}" if conditional and retest[1] > 1 else ""
+            covers = "those terms, tested in the longer equation" if given and retest[0] < retest[1] else "the fitted equation"
             scope = (
                 f" after the re-test on held-back rows rejected the null for {retest[0]}"
-                f" of {retest[1]} re-tested terms{given}; the guarantee covers the"
-                " fitted equation"
+                f" of {retest[1]} re-tested terms{given}; the guarantee covers {covers}"
             )
         elif retest is not None:
             scope = (
@@ -1517,6 +1541,13 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                 kept_columns.append(values)
 
         self.features_ = kept_nodes
+        # Each feature's row of selection_report_, by structure: two terms can print alike.
+        rows = {
+            node.key: place
+            for place, (node, record) in enumerate(zip(candidate_nodes, getattr(self, "selection_report_", None) or []))
+            if record["kept"]
+        }
+        self._term_places_ = [rows.get(node.key) for node in kept_nodes]
         self.feature_formulas_ = [node.name for node in kept_nodes]
         self.n_features_out_ = len(kept_nodes)
         # Each feature's smallest and largest value on the training rows, which
@@ -1822,7 +1853,7 @@ class _BeamFeatBase(_EquationsMixin, BaseEstimator):
                     stacklevel=3,
                 )
         else:
-            output = _classifier_output(matrix, self.scaler_, self.model_, method)
+            output = _classifier_output(matrix, self.scaler_, self.model_, method, getattr(self, "_class_order_", None))
             if method == "decision_function":
                 nonfinite = ~np.isfinite(output) if output.ndim == 1 else ~np.isfinite(output).all(axis=1)
                 failed = defined & nonfinite

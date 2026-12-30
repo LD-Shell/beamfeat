@@ -195,14 +195,25 @@ def _retry_classifier_row(row, evaluators, classes, method):
     return classes[best]
 
 
-def _classifier_output(matrix, scaler, model, method):
-    """Keep ordinary logistic predictions and isolate scaling/logit overflow per row."""
+def _classifier_output(matrix, scaler, model, method, order=None):
+    """Keep ordinary logistic predictions and isolate scaling/logit overflow per row.
+
+    ``order`` lists the classes' positions as the training rows first show
+    them: of classes with equal scores the first of these is predicted, where
+    scikit-learn takes the first by name.
+    """
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
         scaled = scaler.transform(matrix)
         retry = ~np.isfinite(scaled).all(axis=1)
         if retry.any():
             scaled[retry] = 0.0
         output = getattr(model, method)(scaled)
+        if method == "predict" and order is not None and not np.array_equal(order, np.sort(order)):
+            scores = model.decision_function(scaled)
+            if scores.ndim == 1:
+                output[scores == 0] = model.classes_[order[0]]
+            else:
+                output = model.classes_[order[np.argmax(scores[:, order], axis=1)]]
     if method == "decision_function":
         bad = ~np.isfinite(output) if output.ndim == 1 else ~np.isfinite(output).all(axis=1)
         retry |= bad

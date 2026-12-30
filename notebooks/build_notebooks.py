@@ -1078,9 +1078,11 @@ print(f"R^2: {model.score(X, y):.4f}")
 none of the eight noise columns in it.
 
 The suffix is the equation being honest about its own scope: screening
-certified fifty formulas, most of them pairing the physics core with a noise
-column, and the parsimony step kept the one that carries the model. Those
-fifty are the set the guarantee covers. `parsimony=None` prints them all, and
+certified fifty-one formulas, most of them pairing the physics core with a
+noise column, and one carries the model. Those fifty-one are the set the
+guarantee covers. The one printed is a *whole equation*: besides its search,
+the default fits short fixed lists of terms at once (`exact_form`), and such a
+list held this law. `parsimony=None` prints the search's formulas, and
 the section below on the marginal null explains why the noisy ones are there
 and why rejecting their nulls is not an error.
 
@@ -1105,13 +1107,16 @@ miss. Check the coefficient before concluding a factor was lost.
 ## Searching harder makes it worse
 
 Five variables feels like it should need a deep search. Let us give it one:
-depth 3, and a wider beam. `verbose=1` shows what each stage did.
+depth 3, and a wider beam. `exact_form=False` leaves the whole equations out,
+from here to the end of the section on units: they would print this law
+whatever the search did, and a law that is not on their lists has only the
+search. `verbose=1` shows what each stage did.
         """
     ),
     code(
         """
 deep = BeamFeatRegressor(
-    random_state=99, max_depth=3, beam_width=60, verbose=1
+    random_state=99, max_depth=3, beam_width=60, exact_form=False, verbose=1
 ).fit(X, y)
 
 print()
@@ -1192,7 +1197,7 @@ units = {
 }
 
 gated = BeamFeatRegressor(
-    random_state=99, max_depth=3, beam_width=60, units=units
+    random_state=99, max_depth=3, beam_width=60, exact_form=False, units=units
 ).fit(X, y)
 
 print(gated.equation())
@@ -1275,7 +1280,7 @@ partial = {
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     half_gated = BeamFeatRegressor(
-        random_state=99, max_depth=3, beam_width=60, units=partial
+        random_state=99, max_depth=3, beam_width=60, exact_form=False, units=partial
     ).fit(X, y)
 
 for entry in caught:
@@ -1346,12 +1351,14 @@ when you need the guarantee; use the equation when you need something to read.
 The forward step adds terms one at a time and stops when the next would add
 less than `parsimony_tol` to R^2. `equations()` continues it through the whole
 screened set, one equation per number of terms, so you can see what the
-stopping point traded away. On the default fit from the start:
+stopping point traded away. When a whole equation is printed, the path holds
+its terms only; `exact_form=False` shows the search's:
         """
     ),
     code(
         """
-print(model.equations(max_n_terms=4))
+searched = BeamFeatRegressor(random_state=99, exact_form=False).fit(X, y)
+print(searched.equations(max_n_terms=4))
         """
     ),
     markdown(
@@ -1433,7 +1440,7 @@ print(model.latex_formulas())
     markdown(
         """
 `latex(note=False)` leaves the note off, for pasting into a document. The
-guarantee still covers the fifty screened terms, so say so wherever the
+guarantee still covers the fifty-one screened terms, so say so wherever the
 equation appears. `latex_formulas()` gives the features alone, and the
 transformer has it too. Both need sympy (`pip install "beamfeat[display]"`, or
 `conda install -c conda-forge sympy`), as `to_sympy()` does.

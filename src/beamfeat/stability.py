@@ -50,10 +50,9 @@ member it correlates with above 0.999 in absolute value, on at least 50 rows
 value-equivalence of the paper's study. It merges rewritings, and rescalings,
 shifts and sign flips, which a linear model's coefficient and intercept
 absorb. It also merges near-duplicates whose values agree that closely on the
-data, such as one expression on two almost identical columns. Identical
-formulas are always one class, and a feature that cannot be compared, being
-defined on too few rows or constant on them, shares its class only with
-identical formulas. An equation is the set of the classes of its features:
+data, such as one expression on two almost identical columns. One expression
+is always one class, and a feature that cannot be compared, being defined on
+too few rows or constant on them, shares its class only with itself. An equation is the set of the classes of its features:
 two splits print the same equation when their features fall in the same
 classes, whatever the coefficients.
 """
@@ -507,8 +506,9 @@ def stability_report(
     )
 
     formulas = [tuple(model.formulas()) for model, *_ in outcomes]
+    # By structure: a column may be named like another feature's formula.
     labels, n_classes = _feature_labels(
-        formulas, [values for *_, values in outcomes], min(MIN_PROBE_ROWS, len(probe))
+        [tuple(node.key for node in model.features_) for model, *_ in outcomes], [values for *_, values in outcomes], min(MIN_PROBE_ROWS, len(probe))
     )
 
     # Features: the splits and the spellings of each class, then the classes
@@ -776,13 +776,13 @@ class _Representatives:
 
 
 def _feature_labels(
-    formulas: list[tuple[str, ...]], values: list[np.ndarray], min_rows: int
+    keys: list[tuple[str, ...]], values: list[np.ndarray], min_rows: int
 ) -> tuple[list[list[int]], int]:
     """Assign every selected feature to an equivalence class.
 
-    ``formulas`` and ``values`` hold, split by split, the selected formulas
-    and their values on the probe rows, one column per formula. Returns the
-    class of each formula, split by split, with classes numbered in order of
+    ``keys`` and ``values`` hold, split by split, the selected features'
+    structural keys and their values on the probe rows, one column per
+    feature. Returns the class of each feature, split by split, with classes numbered in order of
     first appearance, and the number of classes.
     """
     n_rows = values[0].shape[0] if values else 0
@@ -790,10 +790,10 @@ def _feature_labels(
     known: dict[str, int] = {}
     labels: list[list[int]] = []
     n_classes = 0
-    for split_formulas, split_values in zip(formulas, values, strict=True):
+    for split_keys, split_values in zip(keys, values, strict=True):
         split_labels = []
-        for formula, column in zip(split_formulas, split_values.T, strict=True):
-            label = known.get(formula)
+        for key, column in zip(split_keys, split_values.T, strict=True):
+            label = known.get(key)
             if label is None:
                 finite = np.isfinite(column)
                 comparable = (
@@ -806,7 +806,7 @@ def _feature_labels(
                     label, n_classes = n_classes, n_classes + 1
                     if comparable:
                         representatives.add(column, label)
-                known[formula] = label
+                known[key] = label
             split_labels.append(label)
         labels.append(split_labels)
     return labels, n_classes
