@@ -5,7 +5,7 @@ Notable changes to `beamfeat`. Format follows
 [Semantic Versioning](https://semver.org/). Each change gives its headline
 measurement; the full study is in the `benchmarks/` folder it names.
 
-## [0.11.0] - unreleased
+## [0.11.0] - 2026-12-30
 
 `BeamFeatRegressor` now aims to print a compact law exactly, by a new setting,
 `exact_form`, that is on by default. With `exact_form=False` the fits are
